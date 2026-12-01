@@ -238,7 +238,7 @@
         <option value="short">Rövid (1 ütem, visszaszámlálás nélkül)</option>
         <option value="chords">2 ütem, akkordokkal + visszaszámlálás</option>
       </select></label>
-    <label class="opt"><input type="checkbox" id="autoCChk"> Akkordok magától C-dúrba (moll dal: a-mollba) — ha a dalnál nincs külön beállítva</label>
+    <label class="opt"><input type="checkbox" id="autoCChk"> Akkordok magától C-dúrba (moll dal: a-mollba) — ha a dalnál nincs külön beállítva (a kézzel írt akkordú dalok ✍ alapból az eredetiben maradnak)</label>
     <label class="opt"><input type="checkbox" id="fullChk"> Zenei részek akkordjai is (ének nélkül)</label>
     <label class="opt"><input type="checkbox" id="favOnlyChk" checked> ⭐ Lapozás csak a kedvencek között (K1, K2, … sorrendben)</label>
 
@@ -278,7 +278,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-songs.js?v=202611200027"></script>
-<script src="karaoke-core.js?v=202611031110"></script>
+<script src="karaoke-core.js?v=202612011545"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script>
@@ -534,7 +534,7 @@
   //    auto: új dal magától C-dúrba / a-mollba (alapból be)
   //    dal/<fájl>: az adott dalhoz kézzel beállított eltolás (félhang, 0 = eredeti)
   //  Ha a Firebase nem engedi, ezen az eszközön akkor is megmarad (böngésző tároló).
-  let songKey = null;
+  let songKey = null, songHand = false;   // songHand: Ferenc kézzel írt akkordjai → alapból az eredeti hangnemben
   const hnRef = db.ref('karaokeHangnem');
   let hnData = (() => { try { return JSON.parse(localStorage.getItem('karaokeHangnem')) || {}; } catch(e){ return {}; } })();
   const hnAuto = () => hnData.auto !== false;
@@ -543,14 +543,15 @@
   function curShift(){
     const k = hnSongKey(), d = hnData.dal || {};
     if(k && typeof d[k] === 'number') return d[k];
-    return hnAuto() ? hnShiftToC(songKey) : 0;
+    return hnAuto() && !songHand ? hnShiftToC(songKey) : 0;
   }
   function applyKey(){
     const has = chordList.length > 0 && !!songKey, s = has ? curShift() : 0, tgt = hnShiftKey(songKey, s);
     view.setChords(chordList.map(c => ({ t: c.t, c: hnChord(c.c, s, tgt) })));
     ['keyDown', 'keyUp', 'keyC', 'keyReset'].forEach(id => $(id).disabled = !has);
     $('keyVal').textContent = !has ? (state && state.url && loadedUrl === state.url ? 'nincs akkord' : '—')
-      : hnKeyName(tgt) + (s ? ' (eredeti: ' + hnKeyName(songKey) + ')' : ' (eredeti)');
+      : hnKeyName(tgt) + (s ? ' (eredeti: ' + hnKeyName(songKey) + ')' : ' (eredeti)') + (songHand ? ' ✍' : '');
+    $('keyVal').title = songHand ? 'Kézzel írt akkordok — alapból az eredeti hangnemben maradnak' : '';
     $('keyVal').style.color = s ? 'var(--yellow)' : '';
     $('autoCChk').checked = hnAuto();
   }
@@ -599,7 +600,7 @@
       songKey = null; applyKey();
       Promise.all([fetchLrc(url), fetchChords(url)]).then(([lrc, ch]) => {
         if(my !== loadToken) return;
-        songKey = hnDetectKey(ch, lrc.length);                       // a dal eredeti hangneme (becslés)
+        songKey = hnDetectKey(ch, lrc.length); songHand = !!(ch && ch.handEdited);                       // a dal eredeti hangneme (becslés)
         if(!full) ({ lrc, chords: ch } = compressKaraoke(lrc, ch, gap));   // szöveg nélküli részek lerövidítve
         $('previewMsg').textContent = lrc.lines.length ? '' : 'A dalszöveg üres.';
         chordList = ch; songLength = lrc.length; lrcMeta = lrc.meta || {};

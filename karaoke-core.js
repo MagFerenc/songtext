@@ -319,7 +319,12 @@ function chordUrlFor(url){ return url.replace(/\.lrc$/i, '') + '.akkord.lrc'; }
 function fetchChords(url){
   return fetch(encodeURI(chordUrlFor(url)), { cache: 'no-cache' })
     .then(r => r.ok ? r.text() : '')
-    .then(txt => txt ? parseLrc(txt).lines.map(l => ({ t: l.t, c: l.syl.map(x => x.s).join('').trim() })).filter(x => x.c) : [])
+    .then(txt => {
+      if(!txt) return [];
+      const p = parseLrc(txt), list = p.lines.map(l => ({ t: l.t, c: l.syl.map(x => x.s).join('').trim() })).filter(x => x.c);
+      list.handEdited = /ferenc|kézzel/i.test(p.meta.by || '');   // az akkord szerkesztőben kézzel javított / beírt akkordok
+      return list;
+    })
     .catch(() => []);
 }
 
