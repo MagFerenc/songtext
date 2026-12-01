@@ -58,7 +58,40 @@ function parseLrc(text){
   // a dal hossza: [length:] mezőből, ha nincs, az utolsó szótag + 10 mp
   let length = meta.length ? parseLrcTime(meta.length) : null;
   if(!length && lines.length){ const l = lines[lines.length - 1]; length = l.syl[l.syl.length - 1].t + 10; }
-  return { meta, lines, length };
+  return { meta, lines, length, timing: karaokeTiming(meta) };
+}
+
+// ---------- Tempótérkép ----------
+// A MIDI menet közben válthat tempót (és ritkán ütemmutatót). Ha a dal fájljában van
+// [tempomap:mp=BPM;mp=BPM;…] (és [metermap:mp=3/4;…]), az ütemhossz minden helyen a valódi;
+// ha nincs, végig a [tempo:] / [meter:] érvényes (mint régen).
+// "Negyed" = a BPM egysége (a MIDI tempó negyedhangra vonatkozik).
+function karaokeTiming(meta){
+  meta = meta || {};
+  const base = parseFloat(meta.tempo) > 0 ? parseFloat(meta.tempo) : 120;
+  const list = (s, f) => String(s || '').split(/[;,]/).map(x => x.split('=')).map(([a, b]) => ({ t: parseFloat(a), v: f(b) }))
+    .filter(x => x.t >= 0 && x.v).sort((a, b) => a.t - b.t);
+  const tm = list(meta.tempomap, b => parseFloat(b) > 0 ? parseFloat(b) : null);
+  if(!tm.length || tm[0].t > 0.001) tm.unshift({ t: 0, v: base });
+  let q = 0; tm.forEach((x, i) => { if(i) q += (x.t - tm[i - 1].t) * tm[i - 1].v / 60; x.q = q; });
+  const mm = list(meta.metermap, b => /^\s*\d+\/\d+\s*$/.test(b || '') ? b.trim() : null);
+  if(!mm.length || mm[0].t > 0.001) mm.unshift({ t: 0, v: meta.meter || '4/4' });
+  const at = (L, t) => { let s = L[0]; for(const x of L){ if(x.t <= t + 1e-9) s = x; else break; } return s; };
+  const qpb = m => { const [n, d] = String(m).split('/').map(Number); const v = (n > 0 ? n : 4) * 4 / (d > 0 ? d : 4); return v > 0 ? v : 4; };
+  // a leghosszabb ideig szóló tempó (a vezérlő ezt írja ki "eredeti" BPM-nek)
+  const dur = {}; tm.forEach((x, i) => { const e = tm[i + 1] ? tm[i + 1].t : x.t + 60; dur[x.v] = (dur[x.v] || 0) + e - x.t; });
+  const main = tm.length > 1 ? +Object.keys(dur).sort((a, b) => dur[b] - dur[a])[0] : base;
+  const T = {
+    hasMap: tm.length > 1 || mm.length > 1,
+    mainBpm: main,
+    bpmAt: t => at(tm, t).v,
+    meterAt: t => at(mm, t).v,
+    barQ: t => qpb(at(mm, t).v),                                 // ütem hossza negyedekben
+    barSec: t => qpb(at(mm, t).v) * 60 / at(tm, t).v,            // ütem hossza másodpercben (ott, ahol vagyunk)
+    beatAt: t => { const s = at(tm, t); return s.q + (t - s.t) * s.v / 60; },   // eltelt negyedek
+    timeAtBeat: b => { let s = tm[0]; for(const x of tm){ if(x.q <= b + 1e-9) s = x; else break; } return s.t + (b - s.q) * 60 / s.v; }
+  };
+  return T;
 }
 
 // ---------- Szöveg nélküli részek kihagyása ----------
@@ -83,15 +116,18 @@ function karaokeBar(meta){                 // egy ütem hossza másodpercben ([t
 function compressKaraoke(lrc, chords, gapMode){
   if(!lrc || !lrc.lines.length) return { lrc, chords };
   if(!KARAOKE_GAP_MODES.includes(gapMode)) gapMode = 'none';
-  const bar = karaokeBar(lrc.meta), L = lrc.lines, cuts = [];
-  const keep = Math.max(KARAOKE_GAP_BARS, Math.ceil(KARAOKE_GAP_MIN / bar)) * bar;   // egész ütemek
+  const TM = lrc.timing || karaokeTiming(lrc.meta), L = lrc.lines, cuts = [];
+  // Az ütemeket "negyedekben" számoljuk a tempótérkép szerint, így tempóváltásnál is pontosan
+  // egész ütemek esnek ki, és a ritmus nem csúszik el.
+  const keepBars = t => Math.max(KARAOKE_GAP_BARS, Math.ceil(KARAOKE_GAP_MIN / TM.barSec(t)));   // egész ütemek
   // dal közben ennyi marad: 'none' → 0 (csak a töredék ütem), 'short' → 1 ütem, 'chords' → mint fent
-  const keepMid = gapMode === 'chords' ? keep : gapMode === 'short' ? bar : 0;
+  const keepMid = t => gapMode === 'chords' ? keepBars(t) : gapMode === 'short' ? 1 : 0;
   const cut = (from, to, middle) => {
-    const n = Math.floor((to - from - (middle ? keepMid : keep)) / bar + 1e-6);
+    const bq = TM.barQ(from), qf = TM.beatAt(from), qt = TM.beatAt(to);
+    const n = Math.floor((qt - qf) / bq - (middle ? keepMid(from) : keepBars(from)) + 1e-6);
     if(n < 1) return;
-    const len = n * bar, a = middle ? from + (to - from - len) / 2 : from;
-    cuts.push([a, a + len]);
+    const lenQ = n * bq, aq = middle ? qf + (qt - qf - lenQ) / 2 : qf;
+    cuts.push([middle ? TM.timeAtBeat(aq) : from, TM.timeAtBeat(aq + lenQ)]);
   };
   cut(0, L[0].t, false);                                              // előjáték
   for(let k = 0; k + 1 < L.length; k++) cut(L[k].end, L[k + 1].t, true); // közjátékok
@@ -101,8 +137,8 @@ function compressKaraoke(lrc, chords, gapMode){
     return t - s;
   };
   const lines = L.map(l => Object.assign({}, l, { t: map(l.t), end: map(l.end), syl: l.syl.map(x => ({ t: map(x.t), s: x.s })) }));
-  const lastEnd = lines[lines.length - 1].end;
-  const length = Math.min(lrc.length ? map(lrc.length) : Infinity, lastEnd + keep);   // utójáték
+  const lastEnd = lines[lines.length - 1].end, lastOrig = L[L.length - 1].end;
+  const length = Math.min(lrc.length ? map(lrc.length) : Infinity, lastEnd + keepBars(lastOrig) * TM.barSec(lastOrig));   // utójáték
   let ch = chords;
   if(chords){
     ch = [];
@@ -113,12 +149,19 @@ function compressKaraoke(lrc, chords, gapMode){
     for(const c of chords){
       const x = { t: map(c.t), c: c.c };
       if(x.t > length) break;
-      if(ch.length && lastCut && x.t - ch[ch.length - 1].t < bar - 1e-3) ch[ch.length - 1] = x; else ch.push(x);
+      if(ch.length && lastCut && x.t - ch[ch.length - 1].t < TM.barSec(c.t) - 1e-3) ch[ch.length - 1] = x; else ch.push(x);
       lastCut = inCut(c.t);
     }
     ch = ch.filter((x, i) => i === 0 || x.c !== ch[i - 1].c);
   }
-  return { lrc: Object.assign({}, lrc, { lines, length, compressed: true, gapMode }), chords: ch };
+  // a lerövidített idővonal tempója: visszaszámoljuk az eredeti időre (a kivágások egész ütemek,
+  // így az ütés helye az ütemen belül ugyanaz marad)
+  const unmap = tc => { let s = 0; for(const [a, b] of cuts){ if(tc + s >= a) s += b - a; else break; } return tc + s; };
+  const timing = Object.assign({}, TM, {
+    bpmAt: t => TM.bpmAt(unmap(t)), meterAt: t => TM.meterAt(unmap(t)), barQ: t => TM.barQ(unmap(t)),
+    barSec: t => TM.barSec(unmap(t)), beatAt: t => TM.beatAt(unmap(t)), timeAtBeat: null
+  });
+  return { lrc: Object.assign({}, lrc, { lines, length, compressed: true, gapMode, timing }), chords: ch };
 }
 
 // Kirajzoló: előző sor, aktuális sor, alatta a következő sorok.
@@ -277,8 +320,10 @@ function KaraokeView(box, opts){
       const cur = lrc.lines[i], nx = lrc.lines[i + 1];
       const midGap = !base.compressed || base.gapMode === 'chords';
       // visszaszámlálás ütésre: az utolsó ütemben 4-3-2-1 (3/4-ben 3-2-1)
-      const beat = karaokeBar(lrc.meta) / (parseInt(((lrc.meta && lrc.meta.meter) || '4/4'), 10) || 4);
-      const beatsLeft = left => (left > 0 && left <= karaokeBar(lrc.meta) + 0.01) ? Math.ceil(left / beat - 1e-3) : 0;
+      // (a következő sor előtti ütem hossza a tempótérkép szerint)
+      const TMv = lrc.timing || karaokeTiming(lrc.meta), barAt = nx ? TMv.barSec(Math.max(0, nx.t - 0.01)) : karaokeBar(lrc.meta);
+      const beat = barAt / (parseInt((nx ? TMv.meterAt(Math.max(0, nx.t - 0.01)) : (lrc.meta && lrc.meta.meter)) || '4/4', 10) || 4);
+      const beatsLeft = left => (left > 0 && left <= barAt + 0.01) ? Math.ceil(left / beat - 1e-3) : 0;
       if(cur.chordOnly && nx){           // akkordsor (csak a vezérlőn): az akkordok fölött ütésre számol
         if(shownIdx !== i){ shownIdx = i; setLines(i - 1, i); el.prev._cd = null; el.prev._txt = el.prev.textContent; }
         const cd = beatsLeft(nx.t - t);

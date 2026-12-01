@@ -264,6 +264,7 @@
     <div class="tools">⭐ <a href="KedvencekKaraoke.html" target="_blank">Kedvencek rendezése</a> (számok, sorrend, mentés)</div>
     <div class="tools">⬆️ <a href="KaraokeFeltoltes.html" target="_blank">Karaoke dal feltöltése</a> (MIDI behúzása → egyből a GitHubra és a listába)</div>
     <div class="tools">🎸 <a id="chEditLink" href="AkkordSzerkeszto.html" target="_blank">Akkordok szerkesztése</a> (a betöltött dalé — javítás, saját akkordok)</div>
+    <div class="tools">🥁 <a href="TempoJavitas.html" target="_blank">Karaoke tempó javítása</a> (MIDI-ből, ha elcsúszik a ritmus)</div>
     <div class="tools">🛠️ <a href="midi2lrc.html" target="_blank">MIDI → LRC átalakító</a> (új karaoke dal készítése)</div>
   </div>
 
@@ -278,7 +279,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-songs.js?v=202611200027"></script>
-<script src="karaoke-core.js?v=202612011545"></script>
+<script src="karaoke-core.js?v=202612011700"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script>
@@ -499,8 +500,9 @@
   //  A dal eredeti tempója (BPM) az LRC [tempo:] mezőjéből jön (a MIDI → LRC átalakító írja bele);
   //  ha egy régi fájlban nincs benne, a gombok %-ban lépnek.
   const rate = () => (state && state.rate) || 1;
-  let lrcMeta = {};
-  function origBpm(){ const m = parseFloat(lrcMeta.tempo); return m > 0 ? m : null; }
+  let lrcMeta = {}, lrcTiming = null;
+  // eredeti tempó: tempótérképes dalnál a leghosszabb ideig szóló tempó
+  function origBpm(){ const m = parseFloat(lrcMeta.tempo); return m > 0 ? (lrcTiming && lrcTiming.hasMap ? lrcTiming.mainBpm : m) : null; }
   function setRate(r){
     if(!state || !state.url) return;
     r = Math.min(1.5, Math.max(0.5, Math.round(r * 10000) / 10000));
@@ -596,14 +598,14 @@
     $('gapSel').value = state.gap || 'none'; $('gapSel').disabled = !!state.full;
     if(state.url !== loadedUrl || !!state.full !== loadedFull || (state.gap || 'none') !== loadedGap){
       const my = ++loadToken, url = state.url, full = !!state.full, gap = state.gap || 'none';
-      loadedUrl = null; loadedFull = full; loadedGap = gap; view.clear(); chordList = []; lrcMeta = {}; $('previewMsg').textContent = 'Betöltés…';
+      loadedUrl = null; loadedFull = full; loadedGap = gap; view.clear(); chordList = []; lrcMeta = {}; lrcTiming = null; $('previewMsg').textContent = 'Betöltés…';
       songKey = null; applyKey();
       Promise.all([fetchLrc(url), fetchChords(url)]).then(([lrc, ch]) => {
         if(my !== loadToken) return;
         songKey = hnDetectKey(ch, lrc.length); songHand = !!(ch && ch.handEdited);                       // a dal eredeti hangneme (becslés)
         if(!full) ({ lrc, chords: ch } = compressKaraoke(lrc, ch, gap));   // szöveg nélküli részek lerövidítve
         $('previewMsg').textContent = lrc.lines.length ? '' : 'A dalszöveg üres.';
-        chordList = ch; songLength = lrc.length; lrcMeta = lrc.meta || {};
+        chordList = ch; songLength = lrc.length; lrcMeta = lrc.meta || {}; lrcTiming = lrc.timing || null;
         view.load(lrc); loadedUrl = url; $('chEditLink').href = 'AkkordSzerkeszto.html#' + encodeURIComponent(url); applyKey(); updateButtons();
       }).catch(e => {
         if(my !== loadToken) return;
@@ -622,9 +624,10 @@
       // Metronóm-LED: ütésenként villan (az ütem első ütése piros); a dal (MIDI) elejétől számolva
       const o = origBpm(), led = $('metro');
       if(running() && o && t !== null && t >= 0){
-        const beats = t * o / 60, frac = beats - Math.floor(beats);
+        // eltelt negyedek a tempótérkép szerint (ha nincs, egyenletes tempó: t × BPM / 60)
+        const beats = lrcTiming ? lrcTiming.beatAt(t) : t * o / 60, frac = beats - Math.floor(beats);
         // ütésszám ütemenként, negyedekben (a BPM negyedekre vonatkozik): 3/4 → 3, 6/8 → 3, 2/4 → 2; hibás (1/4) → 4
-        const [mn, md] = (lrcMeta.meter || '4/4').split('/').map(Number);
+        const [mn, md] = ((lrcTiming ? lrcTiming.meterAt(t) : lrcMeta.meter) || '4/4').split('/').map(Number);
         let per = Math.round((mn || 4) * 4 / (md || 4)); if(!(per >= 2 && per <= 12)) per = 4;
         led.classList.toggle('on', frac < 0.18);
         led.classList.toggle('one', Math.floor(beats) % per === 0);

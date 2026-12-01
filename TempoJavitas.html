@@ -1,0 +1,282 @@
+<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karaoke tempó javítása (MIDI-ből)</title><style>
+body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#ddd;padding:20px;max-width:1300px;font-size:16px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:18px;margin:26px 0 8px;color:#ffcc00}
+p,.hint{color:#999;margin:0 0 10px;font-size:15px;line-height:1.5}
+a{color:#7cf}
+.box{background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:14px 16px}
+input[type=password]{background:#222;color:#fff;border:1px solid #444;border-radius:5px;padding:7px 9px;font-size:15px}
+button{font-size:16px;padding:9px 18px;border:0;border-radius:6px;background:#ffcc00;color:#111;cursor:pointer}
+button.sec{background:#333;color:#ddd}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ok{color:#5c5}.no{color:#e55}.warn{color:#fb4}.mut{color:#888}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+td,th{padding:7px 8px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top;font-size:14.5px}
+th{color:#aaa;font-weight:600}
+.small{font-size:12.5px;color:#888;word-break:break-all}
+.k{color:#ffcc00;font-weight:700;white-space:nowrap}
+#log{white-space:pre-wrap;margin-top:12px}
+#prog{margin-top:10px;color:#ccc}
+code{background:#222;padding:1px 5px;border-radius:4px}
+label.pick{display:inline-block;background:#333;color:#ddd;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;margin-top:4px}
+</style></head><body>
+<h1>🥁 Karaoke tempó javítása a MIDI-ből</h1>
+<p>Ha egy karaoke MIDI menet közben tempót vált, a vezérlő a szöveg nélküli részek kihagyásakor eddig rossz ütemhosszal
+vágott, és ettől elcsúszott a ritmus. Ez a lap a MIDI-kből kiolvassa a <b>pontos tempótérképet</b>, és beírja a GitHubon lévő
+dalokba. A szöveg, az időzítés és az akkordok nem változnak.</p>
+
+<h2>1. Belépés a GitHubra</h2>
+<div class="box">
+  <div class="row">
+    <input type="password" id="tok" placeholder="GitHub kulcs (token)" style="flex:1;min-width:260px" autocomplete="off">
+    <button id="loginBtn">Belépés</button>
+  </div>
+  <div id="loginMsg" class="hint" style="margin-top:8px">Ha a feltöltő vagy az akkord szerkesztő lapon már beléptél ezen a gépen, magától belép.</div>
+</div>
+
+<div id="main" class="hidden">
+<h2>2. Melyik dalok?</h2>
+<div class="box">
+  <label><input type="radio" name="scope" value="fav" checked> Csak a kedvencek (K számok) — <span id="favN">…</span></label><br>
+  <label><input type="radio" name="scope" value="all"> Az összes karaoke dal (<span id="allN"></span> — lassabb)</label>
+</div>
+
+<h2>3. A MIDI mappa</h2>
+<div class="box">
+  <p>Válaszd ki a gépeden a MIDI-k mappáját (pl. <code>F:\__MIDI_KARAOKE</code>). Semmi nem töltődik fel belőle:
+  a lap csak a nevekből keresi meg a dalokat, és a talált MIDI szövegét összeveti a karaoke dal időzítésével,
+  hogy biztosan ugyanaz a felvétel legyen.</p>
+  <div class="row">
+    <label class="pick" style="font-size:16px;padding:9px 18px;background:#ffcc00;color:#111">📁 MIDI mappa kiválasztása
+      <input type="file" id="dir" webkitdirectory directory multiple hidden></label>
+    <span id="dirInfo" class="mut"></span>
+  </div>
+  <div id="prog"></div>
+</div>
+
+<div id="resBox" class="hidden">
+<h2>4. Eredmény</h2>
+<p id="summary"></p>
+<table id="t"><thead><tr><th>K / szám</th><th style="width:28%">Dal</th><th style="width:30%">Talált MIDI</th><th>Tempó</th></tr></thead><tbody></tbody></table>
+<div class="row" style="margin-top:16px">
+  <button id="upBtn" disabled>⬆ Tempótérképek feltöltése a GitHubra</button>
+</div>
+<div id="log"></div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js?v=202611031110"></script>
+<script src="karaoke-kedvencek.js?v=202611041110"></script>
+<script src="karaoke-core.js?v=202612011700"></script>
+<script src="midi2lrc-core.js?v=2"></script>
+<script>
+// ============================================================
+// Tempótérkép pótlása a már feltöltött karaoke dalokba (a gépen lévő MIDI-kből).
+// Csak az LRC fejlécébe kerül [tempomap:] / [metermap:] sor (és ha kell, a [tempo:] javul);
+// a szöveg, az időzítés, az akkordok és a karaoke-songs.js nem változik.
+// ============================================================
+let OWNER='MagFerenc',REPO='songtext',BRANCH='main';
+if(/\.github\.io$/i.test(location.hostname)){const seg=location.pathname.split('/').filter(Boolean);
+  if(seg.length>1||!/\.html$/i.test(seg[0]||''))REPO=seg[0];}
+const $=id=>document.getElementById(id);
+const norm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[õô]/g,'o').replace(/û/g,'u').replace(/[^a-z0-9]+/g,' ').trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let TOKEN='';
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Authorization':'Bearer '+TOKEN,'Accept':opt.accept||'application/vnd.github+json',
+    'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const t=await r.text();const e=new Error('GitHub '+r.status+': '+t.slice(0,200));e.status=r.status;throw e;}
+  return opt.accept==='application/vnd.github.raw+json'?r.text():r.json();
+}
+const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
+const getRaw=(path,ref)=>gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path)}?ref=${encodeURIComponent(ref)}`,{accept:'application/vnd.github.raw+json'});
+const evalList=(txt,name)=>new Function(txt+'\n;return '+name+';')();
+
+let KS=[],FAVS=[],MIDIS=[],rows=[];
+
+// ---------- belépés ----------
+async function login(tok){
+  TOKEN=tok.trim();if(!TOKEN)return;$('loginMsg').textContent='Ellenőrzés…';
+  try{
+    const repo=await gh(`/repos/${OWNER}/${REPO}`);
+    if(!repo.permissions||!repo.permissions.push)throw new Error('Ezzel a kulccsal nincs írási jog a '+OWNER+'/'+REPO+' repóhoz.');
+    BRANCH=repo.default_branch||'main';
+    try{localStorage.setItem('ghToken',TOKEN)}catch(e){}
+    KS=evalList(await getRaw('karaoke-songs.js',BRANCH),'KARAOKE_SONGS');
+    $('allN').textContent=KS.length+' dal';
+    $('loginMsg').innerHTML='<span class="ok">✔ Belépve</span> — '+esc(OWNER+'/'+REPO);$('tok').value='';
+    $('main').classList.remove('hidden');
+    try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+      watchFavorites(firebase.database(),KS,l=>{FAVS=l;$('favN').textContent=FAVS.filter(f=>f.index>=0).length+' dal';});}
+    catch(e){$('favN').innerHTML='<span class="no">a kedvencek most nem érhetők el</span>';}
+  }catch(e){$('loginMsg').innerHTML='<span class="no">✘ '+esc(e.status===401?'Hibás vagy lejárt kulcs.':e.message)+'</span>';
+    if(e.status===401)try{localStorage.removeItem('ghToken')}catch(_){}}
+}
+
+// ---------- MIDI keresés név alapján ----------
+const STOP=new Set(['a','az','es','the','of','mix','remix','karaoke','kar','mid','midi','version','ver','feat','ft','dal','zene','gm','xg','gs','mp3']);
+const toks=x=>norm(x).split(' ').filter(w=>w&&!STOP.has(w)&&!/^\d+$/.test(w));
+function candidates(song){
+  const tt=toks(song.title),at=toks(song.artist||''),ft=toks((song.url||'').replace(/^Karaoke\/(\d+-)?/,'').replace(/\/[^\/]*$/,''));
+  if(!tt.length)return [];
+  const out=[];
+  for(const m of MIDIS){
+    let h=0;for(const w of tt)if(m.base.has(w))h++;
+    if(h/tt.length<0.6)continue;
+    let sc=h/tt.length*3;
+    for(const w of at)if(m.all.has(w))sc+=0.6/at.length;
+    for(const w of ft)if(m.all.has(w))sc+=0.4/ft.length;
+    sc-=Math.max(0,m.base.size-tt.length-at.length)*0.05;   // sok más szó a névben → kicsit kevesebb
+    out.push({m,sc});
+  }
+  return out.sort((a,b)=>b.sc-a.sc).slice(0,8).map(x=>x.m);
+}
+// ---------- ellenőrzés: a MIDI szövegének időzítése egyezik-e a karaoke dallal ----------
+async function readMidi(file){
+  const ev=parseMidi(await file.arrayBuffer());
+  const syl=syllables(ev)||[];
+  return {ev,times:syl.map(x=>x.t).sort((a,b)=>a-b)};
+}
+function matchScore(lrcTimes,midiTimes){
+  if(!lrcTimes.length||!midiTimes.length)return 0;
+  let hit=0,j=0;
+  for(const t of lrcTimes){while(j<midiTimes.length&&midiTimes[j]<t-0.03)j++;if(j<midiTimes.length&&Math.abs(midiTimes[j]-t)<=0.03)hit++;}
+  return hit/lrcTimes.length;
+}
+
+// ---------- tempótérkép az LRC-be ----------
+function lrcTimesOf(txt){return parseLrc(txt).lines.flatMap(l=>l.syl.map(x=>x.t)).sort((a,b)=>a-b);}
+function newLrcText(txt,maps,firstBpm){
+  const nl=/\r\n/.test(txt)?'\r\n':'\n';
+  let L=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>!/^\s*\[(tempomap|metermap):/i.test(l));
+  if(firstBpm){const i=L.findIndex(l=>/^\s*\[tempo:/i.test(l));const line='[tempo:'+firstBpm+']';
+    if(i>=0)L[i]=line;else L.splice(Math.max(0,L.findIndex(l=>/^\s*\[\d/.test(l))),0,line);}
+  const add=[];if(maps.tempomap)add.push('[tempomap:'+maps.tempomap+']');if(maps.metermap)add.push('[metermap:'+maps.metermap+']');
+  if(add.length){let i=L.findIndex(l=>/^\s*\[meter:/i.test(l));if(i<0)i=L.findIndex(l=>/^\s*\[tempo:/i.test(l));
+    if(i<0)i=Math.max(-1,L.findIndex(l=>/^\s*\[\d/.test(l))-1);L.splice(i+1,0,...add);}
+  return L.join(nl);
+}
+function tempoSummary(maps,firstBpm){
+  if(!maps.tempomap)return null;
+  const v=maps.tempomap.split(';').map(x=>+x.split('=')[1]);
+  const lo=Math.min(...v),hi=Math.max(...v);
+  const r1=x=>Math.round(x*10)/10;
+  if(v.length<=4)return v.map(r1).join(' → ')+' BPM';                       // pl. 120 → 112.9 BPM
+  return (v.length-1)+' tempóváltás, '+r1(lo)+'–'+r1(hi)+' BPM között';
+}
+
+// ---------- feldolgozás ----------
+const scope=()=>document.querySelector('input[name=scope]:checked').value;
+async function run(){
+  const songs=scope()==='fav'?FAVS.filter(f=>f.index>=0).map(f=>({s:KS[f.index],k:f.k})):KS.map(s=>({s,k:null}));
+  if(!songs.length){$('prog').innerHTML='<span class="warn">Nincs feldolgozandó dal (a kedvencek még töltődnek? próbáld újra pár mp múlva).</span>';return;}
+  rows=[];const tb=document.querySelector('#t tbody');tb.innerHTML='';$('resBox').classList.remove('hidden');$('log').innerHTML='';
+  let n=0;
+  for(const {s,k} of songs){
+    n++;$('prog').textContent='Feldolgozás: '+n+' / '+songs.length+' — '+s.title;
+    const r={s,k,state:'',file:null,score:0,txt:null};rows.push(r);
+    const tr=tb.insertRow();r.tr=tr;
+    tr.insertCell().innerHTML=(k?'<span class="k">K'+k+'</span><br>':'')+'<span class="small">'+s.id+'</span>';
+    tr.insertCell().innerHTML='<b>'+esc(s.title)+'</b>'+(s.artist?'<br><span class="mut">'+esc(s.artist)+'</span>':'');
+    tr.insertCell();tr.insertCell();
+    try{
+      r.txt=await getRaw(s.url,BRANCH);r.lrcTimes=lrcTimesOf(r.txt);
+      let best=null;
+      for(const m of candidates(s)){
+        let md;try{md=await readMidi(m.file);}catch(e){continue;}
+        const sc=matchScore(r.lrcTimes,md.times);
+        if(!best||sc>best.sc)best={m,md,sc};
+        if(sc>0.97)break;
+      }
+      useMidi(r,best);
+    }catch(e){r.state='err';r.tr.cells[3].innerHTML='<span class="no">✘ '+esc(e.message)+'</span>';}
+    await new Promise(res=>setTimeout(res,0));
+  }
+  $('prog').textContent='Kész: '+songs.length+' dal átnézve.';
+  refresh();
+}
+function useMidi(r,best){
+  const c2=r.tr.cells[2],c3=r.tr.cells[3];
+  const pick='<label class="pick">másik MIDI kiválasztása…<input type="file" accept=".mid,.midi,.kar" hidden></label>';
+  if(!best||best.sc<0.6){
+    r.state='nf';r.maps=null;
+    c2.innerHTML='<span class="warn">Nem találtam biztosan egyező MIDI-t'+(best?' (legjobb: '+esc(best.m.path)+', '+Math.round(best.sc*100)+'% egyezés)':'')+'.</span><br>'+pick;
+    c3.innerHTML='—';
+  }else{
+    r.file=best.m;r.score=best.sc;
+    const maps=tempoMaps(best.md.ev);
+    const te=best.md.ev.find(e=>e.ty===0x51&&e.raw.length===3);
+    const firstBpm=te?Math.round(6e7/((te.raw[0]<<16)|(te.raw[1]<<8)|te.raw[2])*10)/10:null;
+    r.maps=maps;r.firstBpm=firstBpm;
+    const meta=parseLrc(r.txt).meta,same=(meta.tempomap||'')===(maps.tempomap||'')&&(meta.metermap||'')===(maps.metermap||'')&&(!firstBpm||parseFloat(meta.tempo)===firstBpm);
+    c2.innerHTML=esc(best.m.path)+'<br><span class="small">'+Math.round(best.sc*100)+'% egyezés a szöveg időzítésével</span><br>'+pick;
+    if(same){r.state=maps.tempomap||maps.metermap?'done':'steady';
+      c3.innerHTML=r.state==='done'?'<span class="ok">✔ már javítva</span>':'<span class="ok">✔ egyenletes tempó ('+(firstBpm||meta.tempo)+' BPM) — nincs teendő</span>'
+        +'<br><span class="small">Ha ennél a dalnál mégis csúszik, az nem a kihagyásból jön, hanem a felvétel saját ingadozásából.</span>';}
+    else{r.state='fix';
+      c3.innerHTML='<span class="warn">⚠ '+esc(tempoSummary(maps,firstBpm)||('tempó: '+meta.tempo+' → '+firstBpm+' BPM'))+'</span>'
+        +(maps.metermap?'<br><span class="small">ütemmutató is vált: '+esc(maps.metermap.replace(/;/g,', '))+'</span>':'')
+        +'<br><span class="small">javítandó — feltöltéskor bekerül a tempótérkép</span>';}
+  }
+  const inp=c2.querySelector('input[type=file]');
+  if(inp)inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    try{const md=await readMidi(f);const sc=matchScore(r.lrcTimes,md.times);
+      if(sc<0.6&&!confirm('Ennek a MIDI-nek a szövege csak '+Math.round(sc*100)+'%-ban egyezik a karaoke dallal — lehet, hogy más felvétel. Mégis ezt használjam?'))return;
+      useMidi(r,{m:{path:f.name,file:f},md,sc:Math.max(sc,0.6)});refresh();}
+    catch(e){alert('Ezt a fájlt nem tudtam beolvasni: '+e);}};
+}
+function refresh(){
+  const c=st=>rows.filter(r=>r.state===st).length;
+  $('summary').innerHTML='<span class="warn">Javítandó: '+c('fix')+'</span> · <span class="ok">egyenletes tempó: '+c('steady')+'</span> · <span class="ok">már javítva: '+c('done')+'</span> · '
+    +'<span class="no">nem talált MIDI: '+c('nf')+'</span>'+(c('err')?' · <span class="no">hiba: '+c('err')+'</span>':'');
+  $('upBtn').disabled=!c('fix');
+  $('upBtn').textContent='⬆ Tempótérképek feltöltése a GitHubra ('+c('fix')+' dal)';
+}
+
+// ---------- feltöltés (egy commit) ----------
+async function upload(attempt=1){
+  const fix=rows.filter(r=>r.state==='fix');if(!fix.length)return;
+  $('upBtn').disabled=true;const log=t=>{$('log').innerHTML+=t+'\n'};if(attempt===1)$('log').innerHTML='';
+  try{
+    log('Feltöltés előkészítése…');
+    const ref=await gh(`/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`);
+    const head=ref.object.sha,commit=await gh(`/repos/${OWNER}/${REPO}/git/commits/${head}`);
+    const tree=[];
+    for(const r of fix){
+      const cur=await getRaw(r.s.url,head);              // mindig a legfrissebből
+      const nt=newLrcText(cur,r.maps,r.firstBpm);
+      // biztonsági ellenőrzés: a szöveg és az időzítés betűre ugyanaz maradjon
+      const a=parseLrc(cur).lines,b=parseLrc(nt).lines;
+      if(JSON.stringify(a.map(l=>l.syl))!==JSON.stringify(b.map(l=>l.syl)))throw new Error('Ellenőrzés: a '+r.s.id+' dal szövege megváltozna — nem töltöttem fel semmit.');
+      if(nt!==cur)tree.push({path:r.s.url,mode:'100644',type:'blob',content:nt});
+    }
+    if(!tree.length){log('Nincs mit feltölteni.');return;}
+    log('Fájlok küldése ('+tree.length+' db)…');
+    const t2=await gh(`/repos/${OWNER}/${REPO}/git/trees`,{method:'POST',body:JSON.stringify({base_tree:commit.tree.sha,tree})});
+    const msg='Karaoke: tempótérkép '+tree.length+' dalba (a MIDI-ből)\n\n'+fix.map(r=>(r.k?'K'+r.k+' ':'')+r.s.id+' '+r.s.title+' — '+(tempoSummary(r.maps,r.firstBpm)||'')).join('\n')+'\n\nFeltöltve a TempoJavitas.html lapról.';
+    const nc=await gh(`/repos/${OWNER}/${REPO}/git/commits`,{method:'POST',body:JSON.stringify({message:msg,tree:t2.sha,parents:[head]})});
+    try{await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`,{method:'PATCH',body:JSON.stringify({sha:nc.sha,force:false})});}
+    catch(e){if(e.status===422&&attempt<3){log('Közben más is módosított — újrapróbálom…');return upload(attempt+1);}throw e;}
+    log('<span class="ok">✔ Kész: '+tree.length+' dal tempótérképe feltöltve.</span> Kb. 1–2 perc múlva a karaoke vezérlő már ezzel vág (ha nyitva van, töltsd újra).');
+    for(const r of fix){r.state='done';r.tr.cells[3].innerHTML='<span class="ok">✔ javítva ('+esc(tempoSummary(r.maps,r.firstBpm)||'')+')</span>';}
+    refresh();
+  }catch(e){log('<span class="no">✘ '+esc(e.message)+'</span>');refresh();}
+}
+
+// ---------- események ----------
+$('loginBtn').onclick=()=>login($('tok').value);
+$('tok').onkeydown=e=>{if(e.key==='Enter')login($('tok').value)};
+$('dir').onchange=()=>{
+  const fs=[...$('dir').files].filter(f=>/\.(mid|midi|kar)$/i.test(f.name));
+  MIDIS=fs.map(f=>{const path=f.webkitRelativePath||f.name,base=f.name.replace(/(\.(mid|midi|kar))+$/i,'');
+    return {file:f,path,base:new Set(toks(base)),all:new Set(toks(path.replace(/(\.(mid|midi|kar))+$/i,'')))};});
+  $('dirInfo').textContent=MIDIS.length+' MIDI fájl a mappában';
+  if(MIDIS.length)run();
+};
+document.querySelectorAll('input[name=scope]').forEach(x=>x.onchange=()=>{if(MIDIS.length)run();});
+$('upBtn').onclick=()=>upload();
+try{const t=localStorage.getItem('ghToken');if(t)login(t);}catch(e){}
+</script></body></html>

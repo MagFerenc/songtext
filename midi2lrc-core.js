@@ -226,6 +226,8 @@ function makeLrc(m,lines,len){
   if(len)out.push('[length:'+ts(len)+']');   // a dal hossza — a karaoke vezérlő ennél áll le
   if(m.bpm)out.push('[tempo:'+m.bpm+']');     // eredeti tempó (BPM) — a vezérlő ehhez képest állít
   if(m.meter)out.push('[meter:'+m.meter+']'); // ütemmutató (pl. 3/4) — a metronóm-LED ehhez igazodik
+  if(m.tempomap)out.push('[tempomap:'+m.tempomap+']');   // tempóváltások (mp=BPM) — a szünetek kihagyása ezzel pontos
+  if(m.metermap)out.push('[metermap:'+m.metermap+']');   // ütemmutató-váltások (mp=3/4)
   out.push('[by:MIDI → LRC]');
   for(const l of lines)out.push('['+ts(l[0].t)+']'+l.map(x=>'<'+ts(x.t)+'>'+x.s).join('').trimEnd());
   return out.join('\r\n')+'\r\n';
@@ -240,6 +242,23 @@ function makeChords(m,ch,src){
 const safe=n=>n.replace(/[\\\/:*?"<>|#%]/g,'').replace(/\s+/g,' ').trim()||'nevtelen';
 const baseName=m=>m.fromFile?m.title:safe(m.artist?m.artist+' - '+m.title:m.title);
 
+// ---------- tempó- és ütemmutató-térkép ----------
+// Csak akkor ad vissza térképet, ha a MIDI menet közben tényleg vált (különben üres).
+// Formátum: "0=120;12.35=112.9" (másodperc=BPM), ill. "0=4/4;30.5=3/4"
+function tempoMaps(ev){
+  const r={},r2=x=>Math.round(x*100)/100;
+  const pts=(list,val)=>{const out=[];
+    for(const e of list){const v=val(e);if(v===null)continue;const t=r2(e.t);
+      if(out.length&&Math.abs(out[out.length-1].t-t)<0.005)out[out.length-1].v=v;   // ugyanabban a pillanatban: az utolsó érvényes
+      else out.push({t,v});}
+    return out.filter((x,i,a)=>i===0||x.v!==a[i-1].v);};
+  const tp=pts(ev.filter(e=>e.ty===0x51&&e.raw.length===3),e=>Math.round(6e7/((e.raw[0]<<16)|(e.raw[1]<<8)|e.raw[2])*100)/100);
+  if(tp.length>1)r.tempomap=tp.map(x=>x.t+'='+x.v).join(';');
+  const mp=pts(ev.filter(e=>e.ty===0x58&&e.raw.length>=2),e=>e.raw[0]+'/'+Math.pow(2,e.raw[1]));
+  if(mp.length>1)r.metermap=mp.map(x=>x.t+'='+x.v).join(';');
+  return r;
+}
+
 // ---------- egy MIDI fájl átalakítása ----------
 // Eredmény: { lrc, chords, chSrc, chN, lines, meta, name }  — lrc = null, ha nincs benne időzített szöveg
 function convertMidi(buf,fname){
@@ -249,6 +268,7 @@ function convertMidi(buf,fname){
   if(!lines.length)return r;
   const tsg=ev.find(e=>e.ty===0x58&&e.raw.length>=2);if(tsg)m.meter=tsg.raw[0]+'/'+Math.pow(2,tsg.raw[1]);
   const te=ev.find(e=>e.ty===0x51&&e.raw.length===3);if(te){const us=(te.raw[0]<<16)|(te.raw[1]<<8)|te.raw[2];m.bpm=Math.round(6e7/us*10)/10;}
+  Object.assign(m,tempoMaps(ev));
   // a dal hossza: az utolsó hang vége (a fájl végén lévő csendet nem számítjuk)
   const lastNote=ev.reduce((a,e)=>(e.ty==='on'||e.ty==='off')?Math.max(a,e.t):a,0);
   r.lrc=makeLrc(m,lines,lastNote||ev.reduce((a,e)=>Math.max(a,e.t||0),0));r.lines=lines.length;r.name=baseName(m);r.meta=m;
