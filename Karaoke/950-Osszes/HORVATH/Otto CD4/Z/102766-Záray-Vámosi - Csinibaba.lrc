@@ -3,6 +3,7 @@
 [length:02:60.00]
 [tempo:136]
 [meter:4/4]
+[metermap:0=4/4;180=6/4]
 [by:MIDI → LRC]
 [00:03.75]<00:03.75>Csini-csinibab csinibaba
 [00:08.74]<00:08.74>Csini-csinibaba

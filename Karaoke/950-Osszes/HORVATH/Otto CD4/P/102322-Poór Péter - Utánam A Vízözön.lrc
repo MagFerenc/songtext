@@ -3,6 +3,8 @@
 [length:03:02.41]
 [tempo:80]
 [meter:4/4]
+[tempomap:0=80;43.5=172;76.99=79;110.41=172]
+[metermap:0=4/4;3=6/4;7.5=4/4]
 [by:MIDI → LRC]
 [00:01.18]<00:01.18>UTÁNAM A VÍZÖZÖN
 [00:03.83]<00:03.83>Instrumentális

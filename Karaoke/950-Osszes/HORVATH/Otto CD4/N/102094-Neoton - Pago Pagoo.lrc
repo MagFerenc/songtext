@@ -3,6 +3,8 @@
 [length:04:45.76]
 [tempo:90]
 [meter:4/4]
+[tempomap:0=90;22.01=121]
+[metermap:0=4/4;2.67=1/4;3.33=4/4]
 [by:MIDI → LRC]
 [00:03.06]<00:03.06>Pago pago,
 [00:08.80]<00:08.80>pago pago
