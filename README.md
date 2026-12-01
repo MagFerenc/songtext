@@ -7,7 +7,6 @@
 - ⭐ **[Kedvencek rendezése](https://magferenc.github.io/songtext/KedvencekKaraoke.html)** — a karaoke kedvencek K számai, sorrendje, mentése
 - ⬆️ **[Karaoke dal feltöltése](https://magferenc.github.io/songtext/KaraokeFeltoltes.html)** — MIDI behúzása → LRC + akkord + szám + lista, egy kattintással a GitHubra
 - 🎸 **[Akkordok szerkesztése](https://magferenc.github.io/songtext/AkkordSzerkeszto.html)** — a karaoke dalok akkordjainak javítása / saját akkordok beírása, mentés a GitHubra
-- 🥁 **[Karaoke tempó javítása](https://magferenc.github.io/songtext/TempoJavitas.html)** — a MIDI-kből pontos tempótérkép a dalokba (hogy a szünetek kihagyásakor ne csússzon el a ritmus)
 - 🛠️ **[MIDI → LRC átalakító](https://magferenc.github.io/songtext/midi2lrc.html)** — karaoke-MIDI-ből időzített dalszöveg
 
 ---
