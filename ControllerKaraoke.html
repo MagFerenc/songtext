@@ -174,6 +174,9 @@
   .status{margin-top:10px; padding:9px 12px;}
   .tempoRow button{white-space:nowrap; padding:8px 10px;}
   #tempoVal, #keyVal{font-size:.95rem; line-height:1.15;}
+  .tempoRow #metroBtn{flex:0 0 auto; display:flex; align-items:center; gap:4px; padding:6px 7px; background:#111827; border:1px solid #374151;}
+  .tempoRow #metroBtn.on{border-color:var(--accent);}
+  #metroIco{font-size:.95rem; line-height:1;}
   .songInfo{display:flex; gap:8px; align-items:center; margin-top:12px; min-width:0;}
   .songInfo #categoryBadge{margin-top:0; overflow:hidden; text-overflow:ellipsis; min-width:0;}
   @media (max-width: 600px){
@@ -219,7 +222,7 @@
       <span class="tlabel">Tempó</span>
       <button id="tempoDown" disabled title="lassabb">−<span class="w"> lassabb</span></button>
       <span id="tempoVal">—</span>
-      <span id="metro" class="led" title="metronóm: az ütem első ütése piros"></span>
+      <button id="metroBtn" title="metronóm: az ütem első ütése piros — koppints a dobhang be/ki kapcsolásához"><span id="metro" class="led"></span><span id="metroIco">🔇</span></button>
       <button id="tempoUp" disabled title="gyorsabb">+<span class="w"> gyorsabb</span></button>
       <button id="tempoReset" disabled title="vissza az eredeti tempóra">↺</button>
     </div>
@@ -667,6 +670,73 @@
     updateButtons();
   });
 
+  // ---- Metronóm dobhang (csak ezen az eszközön szól; a nézőknél nem) ----
+  //  Az ütem első ütése: mély lábdob, a többi: rövid dobverő-koppanás.
+  //  A hangot a Web Audio előre, pontos időre ütemezi (nem a képernyő-frissítéshez kötve), így nem csúszik.
+  //  Be/ki: a LED-es gomb; a beállítás ezen az eszközön megmarad.
+  let mCtx = null, metroOn = false, metroLast = -1;
+  try { metroOn = localStorage.getItem('karaokeMetroHang') === '1'; } catch(e){}
+  function metroCtx(){
+    if(!mCtx){
+      const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null;
+      try { if(navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}   // iPhone: némító kapcsolóval is szóljon
+      mCtx = new AC();
+    }
+    if(mCtx.state !== 'running') mCtx.resume().catch(() => {});
+    return mCtx;
+  }
+  function metroUi(){
+    $('metroBtn').classList.toggle('on', metroOn);
+    $('metroIco').textContent = metroOn ? '🥁' : '🔇';
+  }
+  metroUi();
+  $('metroBtn').addEventListener('click', () => {
+    metroOn = !metroOn; metroLast = -1;
+    try { localStorage.setItem('karaokeMetroHang', metroOn ? '1' : '0'); } catch(e){}
+    if(metroOn){ const c = metroCtx(); if(c) metroHit(c, c.currentTime + 0.02, true); }   // próbahang
+    metroUi();
+  });
+  // a böngésző csak érintés/kattintás után enged hangot: az első érintésnél felébresztjük
+  document.addEventListener('pointerdown', () => { if(metroOn) metroCtx(); }, { capture: true });
+  function metroHit(c, when, accent){
+    const out = c.createGain(); out.gain.value = 0.9; out.connect(c.destination);
+    if(accent){                                        // lábdob: lecsengő mély szinusz
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(160, when); o.frequency.exponentialRampToValueAtTime(48, when + 0.12);
+      g.gain.setValueAtTime(1, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.22);
+      o.connect(g).connect(out); o.start(when); o.stop(when + 0.25);
+    }
+    // dobverő / pergő-koppanás: rövid zajlöket sávszűrővel (az első ütésnél halkabban, a lábdob mellé)
+    const len = Math.floor(c.sampleRate * 0.05), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
+    n.buffer = buf; f.type = 'bandpass'; f.frequency.value = accent ? 1800 : 2600; f.Q.value = 1.2;
+    g2.gain.value = accent ? 0.35 : 0.8;
+    n.connect(f).connect(g2).connect(out); n.start(when);
+  }
+  // t: dal-idő (mp), beats: eddig eltelt negyedek, o: eredeti BPM, per: ütésszám ütemenként
+  function metroSchedule(t, beats, o, per){
+    if(!metroOn) return;
+    const c = metroCtx(); if(!c || c.state !== 'running') return;
+    const AHEAD = 0.12;                                // ennyivel előre ütemezünk (mp, valós idő)
+    let idx, songDt;
+    if(beats === null){ if(metroLast > 0) metroLast = -1; idx = 0; songDt = -t; }        // még a dal eleje előtt: az első ütés t = 0-nál
+    else {
+      if(beats < metroLast - 1) metroLast = Math.floor(beats);   // visszaugrott (pl. szöveg későbbre)
+      // a pillanatnyi tempó (negyed / dal-mp), tempótérképnél a következő kis szakaszból
+      const bps = lrcTiming ? (lrcTiming.beatAt(t + 0.05) - beats) / 0.05 : o / 60;
+      if(!(bps > 0)) return;
+      idx = Math.floor(beats) + 1;
+      if(beats - Math.floor(beats) < 0.02 && Math.floor(beats) > metroLast) idx = Math.floor(beats);  // épp most van ütés
+      songDt = Math.max(0, (idx - beats) / bps);
+    }
+    if(idx <= metroLast) return;
+    const realDt = songDt / rate();
+    if(realDt > AHEAD) return;
+    metroLast = idx;
+    metroHit(c, c.currentTime + realDt, idx % per === 0);
+  }
+
   function fmt(t){ const s = Math.max(0, t); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); }
   function tick(){
     if(state && loadedUrl === state.url){
@@ -682,7 +752,12 @@
         let per = Math.round((mn || 4) * 4 / (md || 4)); if(!(per >= 2 && per <= 12)) per = 4;
         led.classList.toggle('on', frac < 0.18);
         led.classList.toggle('one', Math.floor(beats) % per === 0);
-      } else led.classList.remove('on', 'one');
+        metroSchedule(t, beats, o, per);
+      } else {
+        led.classList.remove('on', 'one');
+        if(running() && o && t !== null && t < 0) metroSchedule(t, null, o, 4);   // az első ütés a dal legelején
+        else if(!running()) metroLast = -1;
+      }
       $('clock').textContent = t === null ? '' : fmt(t) + (songLength ? ' / ' + fmt(songLength).replace(/\.\d$/, '') : '');
       // A dal végén magától leáll (egyszer küldjük el)
       if(t !== null && songLength && t > songLength + 1 && running()){
