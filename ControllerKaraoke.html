@@ -222,7 +222,7 @@
       <span class="tlabel">Tempó</span>
       <button id="tempoDown" disabled title="lassabb">−<span class="w"> lassabb</span></button>
       <span id="tempoVal">—</span>
-      <button id="metroBtn" title="metronóm: az ütem első ütése piros — koppints a dobhang be/ki kapcsolásához"><span id="metro" class="led"></span><span id="metroIco">🔇</span></button>
+      <button id="metroBtn" title="metronóm: az ütem első ütése piros — koppints a metronómhang be/ki kapcsolásához"><span id="metro" class="led"></span><span id="metroIco">🔇</span></button>
       <button id="tempoUp" disabled title="gyorsabb">+<span class="w"> gyorsabb</span></button>
       <button id="tempoReset" disabled title="vissza az eredeti tempóra">↺</button>
     </div>
@@ -671,11 +671,10 @@
   });
 
   // ---- Metronóm dobhang (csak ezen az eszközön szól; a nézőknél nem) ----
-  //  Az ütem első ütése: mély lábdob, a többi: rövid dobverő-koppanás.
+  //  Halk metronóm-tikk; az ütem első ütése kicsit magasabb hangú.
   //  A hangot a Web Audio előre, pontos időre ütemezi (nem a képernyő-frissítéshez kötve), így nem csúszik.
-  //  Be/ki: a LED-es gomb; a beállítás ezen az eszközön megmarad.
-  let mCtx = null, metroOn = false, metroLast = -1;
-  try { metroOn = localStorage.getItem('karaokeMetroHang') === '1'; } catch(e){}
+  //  Be/ki: a LED-es gomb (nem mentődik: az oldal betöltésekor mindig ki van kapcsolva).
+  let mCtx = null, metroOn = false, metroLast = -1;      // betöltéskor mindig kikapcsolva, nem mentjük
   function metroCtx(){
     if(!mCtx){
       const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null;
@@ -687,32 +686,25 @@
   }
   function metroUi(){
     $('metroBtn').classList.toggle('on', metroOn);
-    $('metroIco').textContent = metroOn ? '🥁' : '🔇';
+    $('metroIco').textContent = metroOn ? '🔊' : '🔇';
   }
   metroUi();
   $('metroBtn').addEventListener('click', () => {
     metroOn = !metroOn; metroLast = -1;
-    try { localStorage.setItem('karaokeMetroHang', metroOn ? '1' : '0'); } catch(e){}
     if(metroOn){ const c = metroCtx(); if(c) metroHit(c, c.currentTime + 0.02, true); }   // próbahang
     metroUi();
   });
   // a böngésző csak érintés/kattintás után enged hangot: az első érintésnél felébresztjük
   document.addEventListener('pointerdown', () => { if(metroOn) metroCtx(); }, { capture: true });
   function metroHit(c, when, accent){
-    const out = c.createGain(); out.gain.value = 0.9; out.connect(c.destination);
-    if(accent){                                        // lábdob: lecsengő mély szinusz
-      const o = c.createOscillator(), g = c.createGain();
-      o.frequency.setValueAtTime(160, when); o.frequency.exponentialRampToValueAtTime(48, when + 0.12);
-      g.gain.setValueAtTime(1, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.22);
-      o.connect(g).connect(out); o.start(when); o.stop(when + 0.25);
-    }
-    // dobverő / pergő-koppanás: rövid zajlöket sávszűrővel (az első ütésnél halkabban, a lábdob mellé)
-    const len = Math.floor(c.sampleRate * 0.05), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    const n = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
-    n.buffer = buf; f.type = 'bandpass'; f.frequency.value = accent ? 1800 : 2600; f.Q.value = 1.2;
-    g2.gain.value = accent ? 0.35 : 0.8;
-    n.connect(f).connect(g2).connect(out); n.start(when);
+    // halk, rövid „tikk” (mint egy hagyományos metronóm / fakoppanás); az ütem első ütése kicsit magasabb
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(accent ? 1600 : 1150, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(accent ? 0.32 : 0.22, when + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.045);
+    o.connect(g).connect(c.destination); o.start(when); o.stop(when + 0.06);
   }
   // t: dal-idő (mp), beats: eddig eltelt negyedek, o: eredeti BPM, per: ütésszám ütemenként
   function metroSchedule(t, beats, o, per){
