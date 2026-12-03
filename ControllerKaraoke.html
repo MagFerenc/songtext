@@ -671,7 +671,7 @@
   });
 
   // ---- Metronóm dobhang (csak ezen az eszközön szól; a nézőknél nem) ----
-  //  Halk metronóm-tikk; az ütem első ütése kicsit magasabb hangú.
+  //  Puha, fás metronóm-koppanás; az ütem első ütése kicsit erősebb és magasabb.
   //  A hangot a Web Audio előre, pontos időre ütemezi (nem a képernyő-frissítéshez kötve), így nem csúszik.
   //  Be/ki: a LED-es gomb (nem mentődik: az oldal betöltésekor mindig ki van kapcsolva).
   let mCtx = null, metroOn = false, metroLast = -1;      // betöltéskor mindig kikapcsolva, nem mentjük
@@ -696,15 +696,30 @@
   });
   // a böngésző csak érintés/kattintás után enged hangot: az első érintésnél felébresztjük
   document.addEventListener('pointerdown', () => { if(metroOn) metroCtx(); }, { capture: true });
+  let metroNoise = null;                               // rövid, előre elkészített zaj a koppanáshoz
   function metroHit(c, when, accent){
-    // halk, rövid „tikk” (mint egy hagyományos metronóm / fakoppanás); az ütem első ütése kicsit magasabb
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(accent ? 1600 : 1150, when);
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(accent ? 0.32 : 0.22, when + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.045);
-    o.connect(g).connect(c.destination); o.start(when); o.stop(when + 0.06);
+    // puha, fás koppanás: kis mély test + fás hangszín + halk zaj-koppanás; az ütem első ütése kicsit erősebb, magasabb
+    const env = (g, peak, dec) => {                      // 2 ms felfutás, gyors lecsengés
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(peak, when + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 0.002 + dec);
+    };
+    const body = c.createOscillator(), gb = c.createGain();
+    body.frequency.setValueAtTime(240, when); body.frequency.exponentialRampToValueAtTime(150, when + 0.05);
+    env(gb, accent ? 0.26 : 0.18, 0.055);
+    body.connect(gb).connect(c.destination); body.start(when); body.stop(when + 0.08);
+    const tone = c.createOscillator(), gt = c.createGain();
+    tone.frequency.value = accent ? 1300 : 1000;
+    env(gt, accent ? 0.14 : 0.10, 0.04);
+    tone.connect(gt).connect(c.destination); tone.start(when); tone.stop(when + 0.06);
+    if(!metroNoise){
+      const len = Math.floor(c.sampleRate * 0.03); metroNoise = c.createBuffer(1, len, c.sampleRate);
+      const d = metroNoise.getChannelData(0); for(let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), gn = c.createGain();
+    n.buffer = metroNoise; f.type = 'lowpass'; f.frequency.value = 3500;
+    env(gn, accent ? 0.30 : 0.22, 0.008);
+    n.connect(f).connect(gn).connect(c.destination); n.start(when); n.stop(when + 0.03);
   }
   // t: dal-idő (mp), beats: eddig eltelt negyedek, o: eredeti BPM, per: ütésszám ütemenként
   function metroSchedule(t, beats, o, per){
