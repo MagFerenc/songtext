@@ -160,10 +160,17 @@
   #searchIn{padding:8px 36px 8px 12px;}
   #searchClr{top:2px;}
   /* A kereső egyben a kiválasztott dal kijelzője: amíg nincs benne gépelés, a dal neve látszik benne */
-  #searchIn.hasSong{padding-right:96px;}
+  #searchIn.hasSong{padding-right:54px;}
   #searchIn.hasSong::placeholder{color:var(--text); font-weight:600; opacity:1;}
   #searchIn.hasSong.playing::placeholder{color:var(--accent);}
-  #clock{position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:.8rem; pointer-events:none;}
+  #clock{position:absolute; right:8px; top:50%; transform:translateY(-50%); pointer-events:none;
+    display:flex; flex-direction:column; align-items:flex-end; font-size:.66rem; line-height:1.15;}
+  #clock span + span{color:var(--muted); font-weight:600;}
+  /* lenyíló mappa-böngésző a kereső alatt (üres keresőnél) */
+  .srF{padding:8px 12px; cursor:pointer; border-bottom:1px solid #1f2937; color:var(--muted); font-weight:700; font-size:.92rem; user-select:none;}
+  .srF:hover{background:#1f2937;}
+  .srF .cnt{font-weight:400; font-size:.8rem; margin-left:4px;}
+  .sr.cur{box-shadow:inset 3px 0 0 var(--accent);}
   .searchBox:focus-within #clock{display:none;}
   .searchBox:focus-within #searchIn{padding-right:36px;}
   .row.topRow{margin-top:6px; gap:6px;}
@@ -196,7 +203,7 @@
   <div class="card">
     <!-- ===== FENT: csak a legfontosabbak, vékony gombokkal ===== -->
     <div class="searchBox">
-      <input type="text" id="searchIn" placeholder="🔍 Keresés: cím, előadó, szám vagy K szám…" autocomplete="off">
+      <input type="text" id="searchIn" placeholder="🔍 Keresés vagy böngészés…" autocomplete="off">
       <span id="clock"></span>
       <button id="searchClr" title="Törlés">✕</button>
       <div id="searchRes"></div>
@@ -246,8 +253,8 @@
       <span id="categoryBadge"></span>
     </div>
 
-    <label for="songSelect" style="margin:14px 0 4px;">Böngészés mappák szerint</label>
-    <select id="songSelect"></select>
+    <!-- a mappás böngészés a felső mezőbe került (koppintásra lenyílik); a régi legördülő rejtve marad -->
+    <select id="songSelect" style="display:none;"></select>
 
     <!-- a régi „Dal száma” mező: a felső kereső kiváltja (számot és K számot is keres), ezért rejtve -->
     <div class="numrow" style="display:none;">
@@ -465,7 +472,7 @@
     updateSearchLabel();
   }
   // A kereső mezőben (amíg nem gépelnek bele) a kiválasztott dal látszik; koppintásra kereső lesz
-  const SEARCH_PH = '🔍 Keresés: cím, előadó, szám vagy K szám…';
+  const SEARCH_PH = '🔍 Keresés: cím, előadó, szám…';
   function updateSearchLabel(){
     const inp = $('searchIn');
     const has = currentIndex >= 0 && currentIndex < SONGS.length;
@@ -766,7 +773,7 @@
         if(running() && o && t !== null && t < 0) metroSchedule(t, null, o, 4);   // az első ütés a dal legelején
         else if(!running()) metroLast = -1;
       }
-      $('clock').textContent = t === null ? '' : fmt(t) + (songLength ? ' / ' + fmt(songLength).replace(/\.\d$/, '') : '');
+      $('clock').innerHTML = t === null ? '' : '<span>' + fmt(t) + '</span>' + (songLength ? '<span>' + fmt(songLength).replace(/\.\d$/, '') + '</span>' : '');
       // A dal végén magától leáll (egyszer küldjük el)
       if(t !== null && songLength && t > songLength + 1 && running()){
         if(!autoStopped){ autoStopped = true; stop(); }
@@ -860,10 +867,64 @@
     }
     const box = $('searchRes'), inp = $('searchIn');
     let hits = [], sel = -1;
+    // ---- Böngészés: üres keresőnél lenyíló lista — Kedvencek, majd a mappák (kattintásra nyílnak/csukódnak) ----
+    const fKey = (path, d) => path.slice(0, d + 1).map(p => p.num + p.name).join('/');
+    const openF = new Set(['fav']);
+    const tree = { kids: new Map(), songs: [], n: 0 };
+    SONGS.forEach((song, i) => {
+      let node = tree; tree.n++;
+      folderPath(song).forEach((p, d, path) => {
+        const key = fKey(path, d);
+        if(!node.kids.has(key)) node.kids.set(key, { key, label: (p.num ? p.num + ' ' : '') + p.name, kids: new Map(), songs: [], n: 0 });
+        node = node.kids.get(key); node.n++;
+      });
+      node.songs.push(i);
+    });
+    // a főmappák szám szerint sorban (100, 150, … 950)
+    tree.kids = new Map([...tree.kids.entries()].sort((x, y) => x[1].label.localeCompare(y[1].label, 'hu', { numeric: true })));
+    function openCurrent(){
+      if(currentIndex < 0 || !SONGS[currentIndex]) return;
+      const path = folderPath(SONGS[currentIndex]); path.forEach((p, d) => openF.add(fKey(path, d)));
+    }
+    function songRow(i, depth, k){
+      const s = SONGS[i], f = favOf(i);
+      return `<div class="sr${k === sel ? ' sel' : ''}${i === currentIndex ? ' cur' : ''}" data-k="${k}" style="padding-left:${14 + depth * 16}px">` +
+        (f ? `<span class="fk">★ K${f.k}</span>` : `<span class="num">${s.id}.</span>`) + `<b>${esc(s.title)}</b>` +
+        (s.artist && !s.title.includes(s.artist) ? ` <span class="ar">– ${esc(s.artist)}</span>` : '') + '</div>';
+    }
+    function renderBrowse(){
+      const keep = box.style.display === 'block' ? box.scrollTop : null;
+      hits = []; sel = -1;
+      let html = '';
+      const fl = favs.filter(f => f.index >= 0);
+      if(fl.length){
+        const o = openF.has('fav');
+        html += `<div class="srF" data-f="fav">${o ? '▾' : '▸'} ⭐ Kedvencek<span class="cnt">(${fl.length})</span></div>`;
+        if(o) for(const f of fl){ html += songRow(f.index, 1, hits.length); hits.push({ i: f.index }); }
+      }
+      // mappák fája: minden mappa csukva indul, koppintásra nyílik lefelé (a 950 Összes is, almappánként)
+      const walk = (node, d) => {
+        for(const c of node.kids.values()){
+          const o = openF.has(c.key);
+          html += `<div class="srF" data-f="${esc(c.key)}" style="padding-left:${12 + d * 16}px">${o ? '▾' : '▸'} 📁 ${esc(c.label)}<span class="cnt">(${c.n})</span></div>`;
+          if(o) walk(c, d + 1);
+        }
+        for(const i of node.songs){ html += songRow(i, d, hits.length); hits.push({ i }); }
+      };
+      walk(tree, 0);
+      box.innerHTML = html;
+      box.style.display = 'block';
+      if(keep !== null) box.scrollTop = keep;
+      else { const c = box.querySelector('.sr.cur'); if(c) c.scrollIntoView({ block: 'center' }); }
+    }
+
     function search(){
       const q = norm(inp.value), words = q.split(' ').filter(Boolean);
       $('searchClr').style.display = inp.value ? 'block' : 'none';
-      if(!words.length){ box.style.display = 'none'; hits = []; return; }
+      if(!words.length){
+        if(document.activeElement === inp) renderBrowse(); else { box.style.display = 'none'; hits = []; }
+        return;
+      }
       hits = [];
       // Csak szám vagy K szám („151”, „K7”, „k 15”): az így kezdődő számú dalok, pontos egyezés előre
       //   „K15” → csak kedvencek; „15” → előbb a K15… kedvencek, utána a 15… számú dalok
@@ -899,18 +960,22 @@
     }
     function pick(k){
       const h = hits[k]; if(!h) return;
-      selectSong(h.i); inp.value = ''; search(); inp.blur();
+      selectSong(h.i); inp.value = ''; inp.blur(); box.style.display = 'none'; $('searchClr').style.display = 'none';
     }
     function mark(){ box.querySelectorAll('.sr').forEach((d, k) => { d.classList.toggle('sel', k === sel); if(k === sel) d.scrollIntoView({ block: 'nearest' }); }); }
     inp.addEventListener('input', search);
-    inp.addEventListener('focus', () => { if(inp.value) search(); });
+    inp.addEventListener('focus', () => { box.style.display = 'none'; openCurrent(); search(); });
     inp.addEventListener('keydown', e => {
       if(e.key === 'ArrowDown'){ e.preventDefault(); if(hits.length){ sel = (sel + 1) % hits.length; mark(); } }
       else if(e.key === 'ArrowUp'){ e.preventDefault(); if(hits.length){ sel = (sel - 1 + hits.length) % hits.length; mark(); } }
       else if(e.key === 'Enter'){ e.preventDefault(); pick(sel); }
       else if(e.key === 'Escape'){ inp.value = ''; search(); inp.blur(); }
     });
-    box.addEventListener('mousedown', e => { const d = e.target.closest('.sr'); if(d){ e.preventDefault(); pick(+d.dataset.k); } });
+    box.addEventListener('mousedown', e => {
+      const h = e.target.closest('.srF');
+      if(h){ e.preventDefault(); const k = h.dataset.f; openF.has(k) ? openF.delete(k) : openF.add(k); renderBrowse(); return; }
+      const d = e.target.closest('.sr'); if(d){ e.preventDefault(); pick(+d.dataset.k); }
+    });
     inp.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; }, 150));
     $('searchClr').addEventListener('click', () => { inp.value = ''; search(); inp.focus(); });
   }
