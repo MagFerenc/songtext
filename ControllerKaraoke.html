@@ -154,6 +154,36 @@
   #bigQrOverlay p{margin:0; font-size:1rem; color:var(--text); font-weight:600;}
   #bigQrOverlay small{color:var(--muted); font-size:.8rem;}
   #qrLink{display:block; margin-top:8px; font-size:.75rem; color:#93c5fd; word-break:break-all;}
+  /* ---- Kompakt elrendezés (2026-12): fent csak kereső, előző/következő, start/stop, alatta a dal ---- */
+  button{padding:9px 12px;}
+  .searchBox{margin-bottom:6px;}
+  #searchIn{padding:8px 36px 8px 12px;}
+  #searchClr{top:2px;}
+  /* A kereső egyben a kiválasztott dal kijelzője: amíg nincs benne gépelés, a dal neve látszik benne */
+  #searchIn.hasSong{padding-right:96px;}
+  #searchIn.hasSong::placeholder{color:var(--text); font-weight:600; opacity:1;}
+  #searchIn.hasSong.playing::placeholder{color:var(--accent);}
+  #clock{position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:.8rem; pointer-events:none;}
+  .searchBox:focus-within #clock{display:none;}
+  .searchBox:focus-within #searchIn{padding-right:36px;}
+  .row.topRow{margin-top:6px; gap:6px;}
+  .row.topRow button{padding:6px 8px; font-size:.95rem; line-height:1.15;}
+  .row.topRow .btnHint{margin-top:1px; font-size:.72rem;}
+  #startBtn, #stopBtn{font-size:1.05rem; padding:7px 8px;}
+  #previewBox{margin-top:8px;}
+  .status{margin-top:10px; padding:9px 12px;}
+  .tempoRow button{white-space:nowrap; padding:8px 10px;}
+  #tempoVal, #keyVal{font-size:.95rem; line-height:1.15;}
+  .songInfo{display:flex; gap:8px; align-items:center; margin-top:12px; min-width:0;}
+  .songInfo #categoryBadge{margin-top:0; overflow:hidden; text-overflow:ellipsis; min-width:0;}
+  @media (max-width: 600px){
+    .tempoRow{gap:5px;}
+    .tempoRow .w{display:none;}             /* telefonon csak − / + , hogy egy sorba férjen */
+    .tempoRow button{padding:8px 12px; font-size:1.1rem;}
+    .tempoRow .tlabel{font-size:.8rem;}
+    #tempoVal, #keyVal{font-size:.85rem;}
+    #previewBox{padding:14px 8px; min-height:300px;}
+  }
   .tools{margin-top:16px; font-size:.85rem; text-align:center;}
   .tools a{color:#93c5fd; text-decoration:none;}
   .tools a:hover{text-decoration:underline;}
@@ -161,67 +191,73 @@
 </head>
 <body>
   <div class="card">
-    <div class="titleRow">
-      <h1>🎤 Karaoke vezérlő</h1>
-      <span style="display:flex; gap:8px; align-items:flex-start;">
-        <button id="favBtn" title="Kedvencekhez ad / kivesz">☆ Kedvenc</button>
-        <span id="categoryBadge"></span>
-      </span>
-    </div>
-    <p class="sub">Válaszd ki a dalt, majd indítsd el a zenével egyszerre — a nézők telefonján szinkronban fut a szöveg.</p>
-
+    <!-- ===== FENT: csak a legfontosabbak, vékony gombokkal ===== -->
     <div class="searchBox">
-      <input type="text" id="searchIn" placeholder="🔍 Keresés: címrészlet, előadó vagy szám…" autocomplete="off">
+      <input type="text" id="searchIn" placeholder="🔍 Keresés: cím, előadó, szám vagy K szám…" autocomplete="off">
+      <span id="clock"></span>
       <button id="searchClr" title="Törlés">✕</button>
       <div id="searchRes"></div>
     </div>
 
-    <select id="songSelect" style="margin-top:4px;"></select>
-
-    <div class="row">
+    <div class="row topRow">
       <button id="prevBtn">← Előző<span class="btnHint" id="prevHint"></span></button>
       <button id="nextBtn">Következő →<span class="btnHint" id="nextHint"></span></button>
     </div>
 
-    <div class="numrow" style="align-items:center; margin-top:12px;">
-      <label for="songNum" style="margin:0; flex:0 0 auto; white-space:nowrap;">Dal száma</label>
-      <div id="numWrap">
-        <input type="text" id="songNum" inputmode="text" autocomplete="off" placeholder="pl. 151 vagy K7 (kedvenc)">
-        <div id="numRes"></div>
-      </div>
-      <button id="selectNumBtn" class="primary">Kiválaszt</button>
+    <div class="row topRow">
+      <button id="startBtn" class="primary" disabled>▶ Start</button>
+      <button id="stopBtn" disabled>■ Stop</button>
     </div>
 
-    <div class="row" style="margin-top:18px;">
-      <button id="startBtn" class="primary big" disabled>▶ Start</button>
-      <button id="stopBtn" class="big" disabled>■ Stop</button>
-    </div>
-    <div class="row">
-      <button id="backBtn" disabled>− 0,25 mp<span class="btnHint">szöveg későbbre</span></button>
-      <button id="fwdBtn" disabled>+ 0,25 mp<span class="btnHint">szöveg előrébb</span></button>
-    </div>
+    <!-- ===== A DAL (előnézet: ugyanaz, amit a nézők látnak, + akkordok) ===== -->
+    <div id="previewBox"><div id="kv"></div><div id="previewMsg"></div></div>
+
+    <!-- ===== LENT: a többi beállítás ===== -->
+    <div class="status" style="display:none;"><span id="status">Nincs kiválasztott dal</span></div>
 
     <div class="tempoRow">
       <span class="tlabel">Tempó</span>
-      <button id="tempoDown" disabled>− lassabb</button>
+      <button id="tempoDown" disabled title="lassabb">−<span class="w"> lassabb</span></button>
       <span id="tempoVal">—</span>
       <span id="metro" class="led" title="metronóm: az ütem első ütése piros"></span>
-      <button id="tempoUp" disabled>+ gyorsabb</button>
+      <button id="tempoUp" disabled title="gyorsabb">+<span class="w"> gyorsabb</span></button>
       <button id="tempoReset" disabled title="vissza az eredeti tempóra">↺</button>
     </div>
 
     <div class="tempoRow">
       <span class="tlabel">Hangnem</span>
-      <button id="keyDown" disabled title="akkordok fél hanggal lejjebb">− lejjebb</button>
+      <button id="keyDown" disabled title="akkordok fél hanggal lejjebb">−<span class="w"> lejjebb</span></button>
       <span id="keyVal">—</span>
-      <button id="keyUp" disabled title="akkordok fél hanggal feljebb">+ feljebb</button>
+      <button id="keyUp" disabled title="akkordok fél hanggal feljebb">+<span class="w"> feljebb</span></button>
       <button id="keyC" disabled title="C-dúrba (moll dalnál a-mollba)">C</button>
       <button id="keyReset" disabled title="vissza az eredeti hangnemre">↺</button>
     </div>
 
-    <div class="status"><span id="status">Nincs kiválasztott dal</span><span id="clock"></span></div>
+    <div class="row">
+      <button id="backBtn" disabled>− 0,25 mp<span class="btnHint">szöveg későbbre</span></button>
+      <button id="fwdBtn" disabled>+ 0,25 mp<span class="btnHint">szöveg előrébb</span></button>
+    </div>
 
-    <div id="previewBox"><div id="kv"></div><div id="previewMsg"></div></div>
+    <div class="songInfo">
+      <button id="favBtn" title="Kedvencekhez ad / kivesz">☆ Kedvenc</button>
+      <span id="categoryBadge"></span>
+    </div>
+
+    <label for="songSelect" style="margin:14px 0 4px;">Böngészés mappák szerint</label>
+    <select id="songSelect"></select>
+
+    <!-- a régi „Dal száma” mező: a felső kereső kiváltja (számot és K számot is keres), ezért rejtve -->
+    <div class="numrow" style="display:none;">
+      <label for="songNum" style="margin:0; flex:0 0 auto; white-space:nowrap;">Dal száma</label>
+      <div id="numWrap">
+        <input type="text" id="songNum" inputmode="text" autocomplete="off" placeholder="pl. 151 vagy K7">
+        <div id="numRes"></div>
+      </div>
+      <button id="selectNumBtn" class="primary">Kiválaszt</button>
+    </div>
+
+    <h1 style="margin-top:22px;">🎤 Karaoke vezérlő</h1>
+    <p class="sub">Válaszd ki a dalt, majd indítsd el a zenével egyszerre — a nézők telefonján szinkronban fut a szöveg.</p>
 
     <div class="hint">
       Billentyű / lapozópedál:
@@ -423,7 +459,23 @@
   function updateNavHints(){
     $('prevHint').textContent = songLabel(stepIndex(-1));
     $('nextHint').textContent = songLabel(stepIndex(+1));
+    updateSearchLabel();
   }
+  // A kereső mezőben (amíg nem gépelnek bele) a kiválasztott dal látszik; koppintásra kereső lesz
+  const SEARCH_PH = '🔍 Keresés: cím, előadó, szám vagy K szám…';
+  function updateSearchLabel(){
+    const inp = $('searchIn');
+    const has = currentIndex >= 0 && currentIndex < SONGS.length;
+    const focused = document.activeElement === inp;
+    inp.classList.toggle('hasSong', has && !focused);
+    inp.classList.toggle('playing', has && running());
+    if(!has || focused){ inp.placeholder = SEARCH_PH; return; }
+    const f = favOf(currentIndex), s = SONGS[currentIndex];
+    const st = running() ? '▶ ' : paused() ? '⏸ ' : '';
+    inp.placeholder = st + (f ? `★ K${f.k} · ` : `${s.id}. `) + fullTitle(s);
+  }
+  $('searchIn').addEventListener('focus', updateSearchLabel);
+  $('searchIn').addEventListener('blur', updateSearchLabel);
   updateNavHints();
 
   // ---- Mentett tempó dalonként ----
@@ -729,15 +781,26 @@
       const q = norm(inp.value), words = q.split(' ').filter(Boolean);
       $('searchClr').style.display = inp.value ? 'block' : 'none';
       if(!words.length){ box.style.display = 'none'; hits = []; return; }
-      // minden beírt szó(részlet)nek szerepelnie kell (sorrend mindegy); előre a címben találtak
       hits = [];
+      // Csak szám vagy K szám („151”, „K7”, „k 15”): az így kezdődő számú dalok, pontos egyezés előre
+      //   „K15” → csak kedvencek; „15” → előbb a K15… kedvencek, utána a 15… számú dalok
+      const nm = /^(k?)\s*(\d+)$/i.exec(inp.value.trim());
+      if(nm){
+        const onlyK = !!nm[1], d = nm[2], seen = new Set(), tmp = [];
+        for(const f of favs) if(f.index >= 0 && String(f.k).startsWith(d)) tmp.push({ i: f.index, tag: String(f.k), fav: true });
+        if(!onlyK) SONGS.forEach((s, i) => { if(String(s.id).startsWith(d)) tmp.push({ i, tag: String(s.id) }); });
+        tmp.sort((a, b) => ((b.tag === d) - (a.tag === d)) || (!!b.fav - !!a.fav) || (a.tag.length - b.tag.length) ||
+          a.tag.localeCompare(b.tag, 'hu', { numeric: true }));
+        for(const h of tmp) if(!seen.has(h.i)){ seen.add(h.i); hits.push({ i: h.i, score: 0 }); }
+      } else
+      // minden beírt szó(részlet)nek szerepelnie kell (sorrend mindegy); előre a címben találtak
       SONGS.forEach((s, i) => {
         const f = favOf(i), fk = f ? ' k' + f.k : '';
         if(!words.every(w => (info[i] + fk).includes(w) || (f && /^k\d+$/.test(w) && w === 'k' + f.k))) return;
         const t = norm(s.title), score = t.startsWith(q) ? 0 : words.every(w => t.includes(w)) ? 1 : 2;
         hits.push({ i, score });
       });
-      hits.sort((a, b) => a.score - b.score || a.i - b.i);
+      if(!nm) hits.sort((a, b) => a.score - b.score || a.i - b.i);
       const total = hits.length; hits = hits.slice(0, 80);
       sel = hits.length ? 0 : -1;
       box.innerHTML = hits.length ? hits.map((h, k) => {
