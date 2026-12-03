@@ -722,26 +722,27 @@
     n.connect(f).connect(gn).connect(c.destination); n.start(when); n.stop(when + 0.03);
   }
   // t: dal-idő (mp), beats: eddig eltelt negyedek, o: eredeti BPM, per: ütésszám ütemenként
+  //  A már beütemezett hangot VALÓS IDŐ szerint tartjuk számon (nem ütésszám szerint): a lerövidített
+  //  közjátékoknál az ütésszám egész ütemekkel előreugrik, és ütésszám alapján ugyanaz az ütés kétszer szólt volna.
+  let metroLastAt = -1;                                // az utolsó beütemezett hang ideje (hangmotor-idő)
   function metroSchedule(t, beats, o, per){
     if(!metroOn) return;
     const c = metroCtx(); if(!c || c.state !== 'running') return;
     const AHEAD = 0.12;                                // ennyivel előre ütemezünk (mp, valós idő)
+    const bpm = (lrcTiming && lrcTiming.bpmAt ? lrcTiming.bpmAt(Math.max(0, t)) : o) || o;   // pillanatnyi tempó
     let idx, songDt;
-    if(beats === null){ if(metroLast > 0) metroLast = -1; idx = 0; songDt = -t; }        // még a dal eleje előtt: az első ütés t = 0-nál
+    if(beats === null){ idx = 0; songDt = -t; }        // még a dal eleje előtt: az első ütés t = 0-nál
     else {
-      if(beats < metroLast - 1) metroLast = Math.floor(beats);   // visszaugrott (pl. szöveg későbbre)
-      // a pillanatnyi tempó (negyed / dal-mp), tempótérképnél a következő kis szakaszból
-      const bps = lrcTiming ? (lrcTiming.beatAt(t + 0.05) - beats) / 0.05 : o / 60;
-      if(!(bps > 0)) return;
-      idx = Math.floor(beats) + 1;
-      if(beats - Math.floor(beats) < 0.02 && Math.floor(beats) > metroLast) idx = Math.floor(beats);  // épp most van ütés
-      songDt = Math.max(0, (idx - beats) / bps);
+      const fl = Math.floor(beats);
+      if(beats - fl < 0.02){ idx = fl; songDt = 0; }   // épp most van ütés
+      else { idx = fl + 1; songDt = (idx - beats) * 60 / bpm; }
     }
-    if(idx <= metroLast) return;
     const realDt = songDt / rate();
     if(realDt > AHEAD) return;
-    metroLast = idx;
-    metroHit(c, c.currentTime + realDt, idx % per === 0);
+    const when = c.currentTime + realDt, beatReal = 60 / (bpm * rate());
+    if(when < metroLastAt + beatReal * 0.5) return;    // erre az ütésre már szól hang
+    metroLastAt = when; metroLast = idx;
+    metroHit(c, when, ((idx % per) + per) % per === 0);
   }
 
   function fmt(t){ const s = Math.max(0, t); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); }
