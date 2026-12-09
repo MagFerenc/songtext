@@ -496,7 +496,7 @@ async function mkSave(attempt = 1){
     }
     mkLog('Mentés…');
     const nt = await gh(`/repos/${OWNER}/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
-    const msg = 'Chord AI karaoke: ' + id + ' ' + title + (artist ? ' — ' + artist : '') + (isNew ? ' (új)' : ' (javítás)') + '\n\nMentve a ChordAIProba.html lapról.';
+    const msg = 'Chord AI karaoke: ' + id + ' ' + title + (artist ? ' — ' + artist : '') + (isNew ? ' (új)' : ' (javítás)') + '\n\nMentve a ChordAIKaraoke.html lapról.';
     const nc = await gh(`/repos/${OWNER}/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message: msg, tree: nt.sha, parents: [head] }) });
     try{ await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha, force: false }) }); }
     catch(e){ if(e.status === 422 && attempt < 3){ mkLog('Közben más is módosított — újrapróbálom…'); return mkSave(attempt + 1); } throw e; }
