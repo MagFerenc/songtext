@@ -185,7 +185,7 @@ button.tg.on{background:#ffcc00;color:#111}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
-<script src="karaoke-core.js?v=202612091800"></script>
+<script src="karaoke-core.js?v=202612091805"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script>
 // ============================================================
@@ -439,6 +439,8 @@ function render(){
   const names=a=>a.map(c=>c.c).join(' ');
   // eltér-e az itteni akkord a régitől? → a régi kicsiben, más színnel
   const oldMark=(cur,old,withTime)=>{
+    // a megjegyzések (zárójeles szöveg) nem számítanak akkordváltozásnak
+    cur=cur.filter(c=>!isChordNote(c.c));old=old.filter(c=>!isChordNote(c.c));
     if(!B||names(cur)===names(old)&&(!withTime||old.every((o,j)=>Math.abs(o.t-cur[j].t)<0.05)))return null;
     if(!old.length)return 'new';
     const o=document.createElement('span');o.className='old';o.title=cmpMode==='bak'?'az eredeti (generált) akkord itt':'a mentés előtti akkord itt';
