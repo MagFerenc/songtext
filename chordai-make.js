@@ -250,10 +250,11 @@ function renderMake(){
     + '<span class="' + (AI && AI.lines.length ? 'ok' : 'no') + '">' + (AI && AI.lines.length ? '✔' : '✘') + ' 📝 ChordPro' + (AI && AI.lines.length ? ': ' + esc(fileName || AI.title || '') : '') + '</span>';
   $('mkAllV').textContent = MKOFF ? '(most: ' + (MKOFF > 0 ? '+' : '') + MKOFF.toFixed(1).replace('.', ',') + ' mp)' : '';
   $('mkTap').disabled = !(MK && !MK.err);
+  ['mkTimeBox', 'mkSave', 'mkPlayBox'].forEach(id => $(id).classList.toggle('hidden', !(MK && !MK.err)));
   const st = [];
   if(mkSaved) st.push('<b style="color:#ffcc00">Elmentett dal javítása: ' + mkSaved.id + '</b> — a mentés ezt a dalt frissíti.');
-  st.push(AI && AI.lines.length ? '✔ Szöveg: <b>' + esc(AI.title || fileName || '') + '</b> · ' + AI.lines.length + ' sor, ' + AI.flat.length + ' akkord' : '<span class="warn">✘ Még nincs szöveg (.txt / .chordpro)</span>');
-  st.push(MID ? '✔ MIDI: ' + esc(MIDNAME) + ' · ' + MID.length + ' hang, ' + Math.round(MID[MID.length - 1].t) + ' mp' : '<span class="warn">✘ Még nincs MIDI (a Chord AI-ból exportált .mid)</span>');
+  if(AI && AI.lines.length && MID) st.push('<b>' + esc(AI.title || fileName || '') + '</b> · ' + AI.lines.length + ' sor, ' + AI.flat.length + ' akkord · ' + Math.round(MID[MID.length - 1].t) + ' mp');
+  else if(AI || MID) st.push('<span class="warn">Még ' + (MID ? 'a ChordPro (.chordpro / .txt)' : 'a MIDI (.mid)') + ' hiányzik.</span>');
   if(MK && MK.err) st.push('<span class="no">' + esc(MK.err) + '</span>');
   else if(MK){
     const pct = Math.round(MK.hit / MK.total * 100);
@@ -383,16 +384,12 @@ async function mkOpenSong(x){
     $('mkTitle').value = x.title; $('mkArtist').value = x.artist || '';
     mkSaved = { id: x.id, path: x.url };
     if(meta.yt) ytLoad(meta.yt);
-    mode = 'make'; setTab(); mkBuild(); render();
+    render();
   }catch(e){ $('mkStat').innerHTML = '<span class="no">✘ Nem sikerült megnyitni: ' + esc(e.message) + '</span>'; }
 }
 
 // ---------- fájlok ----------
-async function mkFiles(files, fromDrop){
-  // csak szöveget húztak rá, és nem a készítés fülön vagyunk: összehasonlításhoz töltjük be
-  if(fromDrop && mode !== 'make' && !files.some(f => /\.(mid|midi)$/i.test(f.name))){
-    const f = files.find(f => /\.(txt|chordpro|cho)$/i.test(f.name)); if(f) f.text().then(t => loadAI(t, f.name)); return;
-  }
+async function mkFiles(files){
   for(const f of files){
     if(/\.(mid|midi)$/i.test(f.name)){
       try{ const b = await f.arrayBuffer(); MID = mkParseMidi(b); MIDBUF = b; MIDNAME = f.name; }catch(e){ alert('A MIDI-t nem sikerült beolvasni: ' + e.message); }
@@ -408,13 +405,13 @@ async function mkFiles(files, fromDrop){
     const i = t.indexOf(' - '); if(i > 0){ a = t.slice(0, i).trim(); t = t.slice(i + 3).trim(); }
     $('mkTitle').value = t.replace(/\s+/g, ' '); $('mkArtist').value = a.replace(/\s+/g, ' ');
   }
-  mode = 'make'; setTab(); mkBuild(); render();
+  render();
 }
 $('mkDrop').onclick = () => $('mkFile').click();
 $('mkFile').onchange = e => { mkFiles([...e.target.files]); e.target.value = ''; };
 ['dragover', 'dragenter'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('mkDrop').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('mkDrop').classList.remove('over'); }));
-document.addEventListener('drop', e => { const fs = [...(e.dataTransfer.files || [])]; if(fs.length) mkFiles(fs, true); });
+document.addEventListener('drop', e => { const fs = [...(e.dataTransfer.files || [])]; if(fs.length) mkFiles(fs); });
 ['mkTitle', 'mkArtist'].forEach(id => $(id).oninput = () => { mkBuild(); $('mkSaveBtn').disabled = !(MK && !MK.err) || !$('mkTitle').value.trim(); });
 $('mkDlBtn').onclick = () => {
   const stem = mkSafe(($('mkArtist').value ? $('mkArtist').value + ' - ' : '') + $('mkTitle').value) || 'chordai';
@@ -470,9 +467,12 @@ async function mkSave(attempt = 1){
       if(after.length !== list.length + 1 || !after.some(s => s.id === id && s.url === path)) throw new Error('A karaoke-songs.js módosítása nem ellenőrizhető — nem mentettem semmit.');
     }else{ id = mkSaved.id; path = mkSaved.path; }
     const stemP = path.replace(/\.lrc$/, '');
+    // ha az akkordokat már kézzel javították az akkordszerkesztőben, azokat nem írjuk felül
+    let keepChords = false;
+    if(!isNew){ try{ const old = await getRaw(stemP + '.akkord.lrc', head); keepChords = /ferenc|kézzel/i.test(parseLrc(old).meta.by || ''); }catch(e){} }
     const tree = [
       { path, mode: '100644', type: 'blob', content: MK.lrc },
-      { path: stemP + '.akkord.lrc', mode: '100644', type: 'blob', content: MK.chordTxt },
+      ...(keepChords ? [] : [{ path: stemP + '.akkord.lrc', mode: '100644', type: 'blob', content: MK.chordTxt }]),
       { path: stemP + '.chordai.chordpro', mode: '100644', type: 'blob', content: rawText }      // a (javított) Chord AI szöveg
     ];
     if(MIDBUF){ // a Chord AI MIDI is mellé kerül (bináris fájl → külön feltöltés)
@@ -494,8 +494,10 @@ async function mkSave(attempt = 1){
     try{ await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha, force: false }) }); }
     catch(e){ if(e.status === 422 && attempt < 3){ mkLog('Közben más is módosított — újrapróbálom…'); return mkSave(attempt + 1); } throw e; }
     mkSaved = { id, path };
+    if(keepChords) mkLog('Az akkordokat az akkordszerkesztőben már kézzel javítottátok — azok maradtak, csak a szöveg és az időzítés frissült.');
     mkLog('<span class="ok">✔ Elmentve: ' + id + ' · ' + esc(title) + '</span>\n' + esc(path) + '\nKb. 1–2 perc múlva megjelenik a <a href="ControllerKaraoke.html" target="_blank">karaoke vezérlőben</a> (a 960 ChordAI mappában).'
-      + '\nHa itt még javítasz, a következő mentés ugyanezt a dalt frissíti.');
+      + '\nHa itt még javítasz, a következő mentés ugyanezt a dalt frissíti.'
+      + '\nAz akkordok javítása: <a href="AkkordSzerkeszto.html#' + encodeURIComponent(path) + '" target="_blank">🎸 megnyitás az akkordszerkesztőben</a>');
   }catch(e){
     mkLog('<span class="no">✘ ' + esc(e.status === 401 ? 'Hibás vagy lejárt GitHub kulcs.' : e.message) + '</span>');
     if(e.status === 401) try{ localStorage.removeItem('ghToken'); }catch(_){}
