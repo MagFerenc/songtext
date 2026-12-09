@@ -12,7 +12,8 @@
 // ============================================================
 const MK_FOLDER = 'Karaoke/960-ChordAI';
 const MK_FROM = 96001, MK_TO = 96999;
-let MID = null, MIDNAME = '', MK = null, OVR = {}, OVRN = -1;
+let mkSaved = null;   // a megnyitott / ebben a menetben elmentett dal: {id, path} — újabb mentés ezt frissíti
+let MID = null, MIDBUF = null, MIDNAME = '', MK = null, OVR = {}, OVRN = -1, MKOFF = 0, YTID = '';
 
 // ---------- MIDI beolvasása (hangok kezdete másodpercben, tempóváltással együtt) ----------
 function mkParseMidi(buf){
@@ -201,12 +202,14 @@ function mkBuild(){
     const need = ix.reduce((s, i) => s + W[i].syl, 0) * d, st = Math.max(from, Math.min(to - need, from + (to - from - need) / 2));
     let t = st; ix.forEach(i => { W[i].t = t; t += W[i].syl * d; });
   });
-  // 3. kézi sor-idők (eltolja a sor szavait)
-  if(OVRN !== lines.length){ OVR = {}; OVRN = lines.length; }
+  // 3. az egész dal eltolása (MKOFF), majd a kézi sor-idők (eltolják a sor szavait).
+  //    Az idő a felvétel (YouTube-videó) ideje, ezért nem toljuk 0-ra: ami 0 elé esne, 0 lesz.
+  W.forEach(w => w.t += MKOFF);
+  if(OVRN !== lines.length){ if(OVRN !== -2) OVR = {}; OVRN = lines.length; }
   lines.forEach((li, n) => { if(OVR[n] === undefined) return; const ix = byLine.get(li), dt = OVR[n] - W[ix[0]].t; ix.forEach(i => W[i].t += dt); });
   // 4. sorrend biztosítása (minden szó legalább 0,1 mp-cel az előző után)
+  if(W[0].t < 0) W[0].t = 0;
   for(let i = 1; i < W.length; i++) if(W[i].t < W[i - 1].t + 0.1) W[i].t = W[i - 1].t + 0.1;
-  const off = Math.min(0, W[0].t); if(off < 0) W.forEach(w => w.t -= off);
 
   // ---------- tempó: amelyik ütésrácsra a legjobban esnek az akkordváltások ----------
   const ct = grp.filter(g => !g.est).map(g => g.t);
@@ -221,7 +224,7 @@ function mkBuild(){
   const shifted = grp.map(g => ({ t: g.t, c: g.c }));
   const key = hnDetectKey(shifted.map(x => ({ t: x.t, c: engChord(x.c, al.shift, null) })), 0);
   const chords = [];
-  occ.forEach(o => { const t = o.t !== null ? o.t : null; if(t === null) return; chords.push({ t: Math.max(0, t - (off < 0 ? off : 0)), c: engChord(o.c, al.shift, key), est: !!o.g.est }); });
+  occ.forEach(o => { const t = o.t !== null ? o.t : null; if(t === null) return; chords.push({ t: Math.max(0, t + MKOFF), c: engChord(o.c, al.shift, key), est: !!o.g.est }); });
   chords.sort((a, b) => a.t - b.t);
   const chOut = chords.filter((c, i) => !i || c.c !== chords[i - 1].c);
 
@@ -232,6 +235,9 @@ function mkBuild(){
   const title = $('mkTitle').value.trim() || 'Chord AI dal', artist = $('mkArtist').value.trim();
   const lrc = ['[ti:' + title + ']', ...(artist ? ['[ar:' + artist + ']'] : []), '[length:' + f(len) + ']', '[tempo:' + tempo + ']', '[meter:' + (AI.meta.time || '4/4') + ']',
     '[highlight:line]', '[by:Chord AI (felvételből) → LRC — soronként, a szótagok ideje becsült]',
+    // a lap ezekből tudja visszaállítani a kézi igazítást, ha később újra megnyitják
+    ...(YTID ? ['[yt:' + YTID + ']'] : []), ...(MKOFF ? ['[eltolas:' + MKOFF.toFixed(2) + ']'] : []),
+    ...(Object.keys(OVR).length ? ['[kezi:' + OVRN + '|' + Object.keys(OVR).map(n => n + '=' + OVR[n].toFixed(2)).join(';') + ']'] : []),
     ...LL.map(L => '[' + f(L.t) + ']' + L.ix.map(i => '<' + f(W[i].t) + '>' + W[i].txt.replace(/\s+$/, ' ')).join('').replace(/\s+$/, ''))].join('\n') + '\n';
   const chordTxt = ['[ti:' + title + ' — akkordok]', '[by:Chord AI akkordok (a felvételből)]', ...chOut.map(c => '[' + f(c.t) + ']' + c.c)].join('\n') + '\n';
   MK = { W, LL, chords: chOut, lrc, chordTxt, tempo, shift: al.shift, key, hit: al.hit, total: grp.length, mcN: mc.length, d, len };
@@ -240,7 +246,12 @@ function mkBuild(){
 // ---------- kirajzolás ----------
 let mkView = null, mkT = 0, mkRun = false, mkStart = 0;
 function renderMake(){
+  $('mkSlots').innerHTML = '<span class="' + (MID ? 'ok' : 'no') + '">' + (MID ? '✔' : '✘') + ' 🎹 MIDI' + (MID ? ': ' + esc(MIDNAME) : '') + '</span>'
+    + '<span class="' + (AI && AI.lines.length ? 'ok' : 'no') + '">' + (AI && AI.lines.length ? '✔' : '✘') + ' 📝 ChordPro' + (AI && AI.lines.length ? ': ' + esc(fileName || AI.title || '') : '') + '</span>';
+  $('mkAllV').textContent = MKOFF ? '(most: ' + (MKOFF > 0 ? '+' : '') + MKOFF.toFixed(1).replace('.', ',') + ' mp)' : '';
+  $('mkTap').disabled = !(MK && !MK.err);
   const st = [];
+  if(mkSaved) st.push('<b style="color:#ffcc00">Elmentett dal javítása: ' + mkSaved.id + '</b> — a mentés ezt a dalt frissíti.');
   st.push(AI && AI.lines.length ? '✔ Szöveg: <b>' + esc(AI.title || fileName || '') + '</b> · ' + AI.lines.length + ' sor, ' + AI.flat.length + ' akkord' : '<span class="warn">✘ Még nincs szöveg (.txt / .chordpro)</span>');
   st.push(MID ? '✔ MIDI: ' + esc(MIDNAME) + ' · ' + MID.length + ' hang, ' + Math.round(MID[MID.length - 1].t) + ' mp' : '<span class="warn">✘ Még nincs MIDI (a Chord AI-ból exportált .mid)</span>');
   if(MK && MK.err) st.push('<span class="no">' + esc(MK.err) + '</span>');
@@ -277,7 +288,7 @@ function renderMake(){
   $('mkDlBtn').disabled = !(MK && !MK.err);
   $('mkLogin').classList.toggle('hidden', !!mkToken());
   $('mkWhere').innerHTML = MK && !MK.err ? 'Ide kerül: <code>' + esc(MK_FOLDER) + '/</code>, ' + MK_FROM + '-tól számozva, „Chord AI” jelöléssel. '
-    + 'A javított szöveg is mellé kerül (.chordai.txt), hogy később újra elő lehessen venni.' : '';
+    + 'Mellé kerül a Chord AI MIDI és a (javított) szöveg is, hogy később itt újra megnyitható és javítható legyen.' : '';
   mkLoadView();
 }
 function mkRebuild(){ mkBuild(); renderMake(); }
@@ -289,12 +300,54 @@ function mkLoadView(){
   mkView.setChords(MK.chords.map(c => ({ t: c.t, c: hnChord(c.c, 0, MK.key) })));
   $('mkPos').max = MK.len; mkView.render(mkT || null);
 }
-function mkSeek(t){ mkT = t; mkStart = performance.now() - t * 1000; $('mkPos').value = t; if(mkView && MK) mkView.render(t); }
-function mkToggle(){ mkRun = !mkRun; mkStart = performance.now() - mkT * 1000; $('mkPlay').textContent = mkRun ? '⏸ Szünet' : '▶ Lejátszás'; }
+// ---------- YouTube (a videó ideje vezeti a próba lejátszást, ha be van töltve) ----------
+let ytP = null, ytReady = false;
+const ytOn = () => ytP && ytReady && typeof ytP.getCurrentTime === 'function';
+function ytId(u){ const m = /(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(u || '') || /^([\w-]{11})$/.exec((u || '').trim()); return m ? m[1] : ''; }
+function ytLoad(id){
+  if(!id){ alert('Ez nem YouTube link.'); return; }
+  YTID = id; $('mkYtUrl').value = 'https://youtu.be/' + id; $('mkYtBox').classList.remove('hidden');
+  const make = () => {
+    if(ytP){ ytP.cueVideoById(id); return; }
+    ytP = new YT.Player('mkYt', { videoId: id, width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1 },
+      events: { onReady: () => { ytReady = true; }, onStateChange: e => { mkRun = e.data === 1; $('mkPlay').textContent = mkRun ? '⏸ Szünet' : '▶ Lejátszás'; } } });
+  };
+  if(window.YT && YT.Player) make();
+  else { window.onYouTubeIframeAPIReady = make; if(!document.getElementById('ytApi')){ const sc = document.createElement('script'); sc.id = 'ytApi'; sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc); } }
+  if(MK) mkBuild();
+}
+$('mkYtGo').onclick = () => ytLoad(ytId($('mkYtUrl').value));
+$('mkYtUrl').onkeydown = e => { if(e.key === 'Enter') ytLoad(ytId($('mkYtUrl').value)); };
+
+function mkSeek(t){ mkT = t; mkStart = performance.now() - t * 1000; $('mkPos').value = t; if(ytOn()) ytP.seekTo(t, true); if(mkView && MK) mkView.render(t); }
+function mkToggle(){
+  if(ytOn()){ if(ytP.getPlayerState() === 1) ytP.pauseVideo(); else ytP.playVideo(); return; }
+  mkRun = !mkRun; mkStart = performance.now() - mkT * 1000; $('mkPlay').textContent = mkRun ? '⏸ Szünet' : '▶ Lejátszás';
+}
+// koppintás: a most elhangzó sor eleje → a legközelebbi sor ideje erre áll
+function mkTapNow(){
+  if(!MK || MK.err) return;
+  const t = ytOn() ? ytP.getCurrentTime() : mkT;
+  let best = null; for(const L of MK.LL) if(!best || Math.abs(L.t - t) < Math.abs(best.t - t)) best = L;
+  if(!best || Math.abs(best.t - t) > 6){ $('mkTapMsg').textContent = 'Nincs sor a közelben (' + t.toFixed(1) + ' mp).'; return; }
+  OVR[best.n] = Math.max(0, t - 0.15);     // a reakcióidő miatt egy kicsit korábbra
+  const txt = best.ix.map(i => MK.W[i].txt).join('').trim();
+  $('mkTapMsg').innerHTML = '✔ <b>' + esc(txt.slice(0, 40)) + (txt.length > 40 ? '…' : '') + '</b> → ' + (t - 0.15).toFixed(1) + ' mp';
+  mkRebuild();
+}
+$('mkTap').onclick = mkTapNow;
+document.addEventListener('keydown', e => {
+  if(mode !== 'make' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if(e.key === ' '){ e.preventDefault(); mkTapNow(); }
+});
+$('mkAllM').onclick = () => { MKOFF = Math.round((MKOFF - 0.5) * 10) / 10; mkRebuild(); };
+$('mkAllP').onclick = () => { MKOFF = Math.round((MKOFF + 0.5) * 10) / 10; mkRebuild(); };
 function mkTick(){
+  if(ytOn() && MK && mkView){ const yt = ytP.getCurrentTime(); if(Math.abs(yt - mkT) > 0.02 || mkRun){ mkT = yt; mkView.render(mkT); $('mkPos').value = mkT;
+    $('mkTime').textContent = Math.floor(mkT / 60) + ':' + String(Math.floor(mkT % 60)).padStart(2, '0'); } }
   if(mkRun && MK && mkView){
-    mkT = (performance.now() - mkStart) / 1000;
-    if(mkT > MK.len){ mkRun = false; $('mkPlay').textContent = '▶ Lejátszás'; }
+    if(!ytOn()) mkT = (performance.now() - mkStart) / 1000;
+    if(mkT > MK.len && !ytOn()){ mkRun = false; $('mkPlay').textContent = '▶ Lejátszás'; }
     mkView.render(mkT); $('mkPos').value = mkT;
     $('mkTime').textContent = Math.floor(mkT / 60) + ':' + String(Math.floor(mkT % 60)).padStart(2, '0');
     const cur = MK.LL.filter(L => L.t <= mkT).pop();
@@ -307,6 +360,33 @@ $('mkPlay').onclick = mkToggle;
 $('mkRew').onclick = () => mkSeek(0);
 $('mkPos').oninput = () => mkSeek(parseFloat($('mkPos').value));
 
+// ---------- elmentett Chord AI dal újra megnyitása ----------
+(function(){
+  const sel = $('mkOpen');
+  KS.filter(x => x.chordai).sort((a, b) => a.id - b.id).forEach(x => { const o = document.createElement('option'); o.value = x.url; o.textContent = x.id + ' · ' + x.title + (x.artist ? ' — ' + x.artist : ''); sel.appendChild(o); });
+  if(sel.options.length === 1) sel.parentNode.classList.add('hidden');
+  sel.onchange = () => { const x = KS.find(k => k.url === sel.value); if(x) mkOpenSong(x); };
+})();
+async function mkOpenSong(x){
+  const stem = x.url.replace(/\.lrc$/, '');
+  $('mkStat').textContent = 'Betöltés…';
+  try{
+    const get = (u, bin) => fetch(encodeURI(u), { cache: 'no-cache' }).then(r => { if(!r.ok) throw new Error(u + ' nem található'); return bin ? r.arrayBuffer() : r.text(); });
+    const [lrcT, midB] = await Promise.all([get(x.url), get(stem + '.chordai.mid', true)]);
+    let txt; try{ txt = await get(stem + '.chordai.chordpro'); }catch(e){ txt = await get(stem + '.chordai.txt'); }
+    const meta = parseLrc(lrcT).meta;
+    MIDBUF = midB; MID = mkParseMidi(midB); MIDNAME = stem.split('/').pop() + '.chordai.mid';
+    rawText = txt; fileName = stem.split('/').pop() + '.chordai.chordpro'; AI = parseChordAI(txt); cur = 0;
+    MKOFF = parseFloat(meta.eltolas) || 0; OVR = {}; OVRN = -1;
+    const kz = /^(\d+)\|(.*)$/.exec(meta.kezi || '');
+    if(kz){ kz[2].split(';').forEach(p => { const [n, t] = p.split('='); if(n !== '' && t) OVR[+n] = parseFloat(t); }); OVRN = -2; }
+    $('mkTitle').value = x.title; $('mkArtist').value = x.artist || '';
+    mkSaved = { id: x.id, path: x.url };
+    if(meta.yt) ytLoad(meta.yt);
+    mode = 'make'; setTab(); mkBuild(); render();
+  }catch(e){ $('mkStat').innerHTML = '<span class="no">✘ Nem sikerült megnyitni: ' + esc(e.message) + '</span>'; }
+}
+
 // ---------- fájlok ----------
 async function mkFiles(files, fromDrop){
   // csak szöveget húztak rá, és nem a készítés fülön vagyunk: összehasonlításhoz töltjük be
@@ -315,11 +395,12 @@ async function mkFiles(files, fromDrop){
   }
   for(const f of files){
     if(/\.(mid|midi)$/i.test(f.name)){
-      try{ MID = mkParseMidi(await f.arrayBuffer()); MIDNAME = f.name; }catch(e){ alert('A MIDI-t nem sikerült beolvasni: ' + e.message); }
+      try{ const b = await f.arrayBuffer(); MID = mkParseMidi(b); MIDBUF = b; MIDNAME = f.name; }catch(e){ alert('A MIDI-t nem sikerült beolvasni: ' + e.message); }
     }else if(/\.(txt|chordpro|cho)$/i.test(f.name)){
       const t = await f.text(); rawText = t; fileName = f.name;
       try{ const saved = localStorage.getItem('chordai:' + fileName); if(saved) rawText = saved; }catch(e){}
-      AI = parseChordAI(rawText); cur = 0; OVR = {};
+      AI = parseChordAI(rawText); cur = 0; OVR = {}; OVRN = -1; MKOFF = 0;
+      if(mkSaved && !confirm('Új dalt kezdesz? (Igen = a mentés új dalként történik; Mégse = a megnyitott ' + mkSaved.id + ' dal szövegét cseréled.)')) {} else mkSaved = null;
     }
   }
   if(AI && AI.title && !$('mkTitle').value){
@@ -364,7 +445,6 @@ function mkInsertEntry(text, line){
   L.splice(last >= 0 ? last + 1 : start + 1, 0, line);
   return L.join('\n');
 }
-let mkSaved = null;   // ebben a menetben már elmentett dal: {id, path} — újabb mentés ezt frissíti
 const mkLog = t => { $('mkLog').innerHTML += t + '\n'; };
 async function mkSave(attempt = 1){
   if(!MK || MK.err) return;
@@ -389,11 +469,17 @@ async function mkSave(attempt = 1){
       const after = evalList(txt, 'KARAOKE_SONGS');
       if(after.length !== list.length + 1 || !after.some(s => s.id === id && s.url === path)) throw new Error('A karaoke-songs.js módosítása nem ellenőrizhető — nem mentettem semmit.');
     }else{ id = mkSaved.id; path = mkSaved.path; }
+    const stemP = path.replace(/\.lrc$/, '');
     const tree = [
       { path, mode: '100644', type: 'blob', content: MK.lrc },
-      { path: path.replace(/\.lrc$/, '.akkord.lrc'), mode: '100644', type: 'blob', content: MK.chordTxt },
-      { path: path.replace(/\.lrc$/, '.chordai.txt'), mode: '100644', type: 'blob', content: rawText }
+      { path: stemP + '.akkord.lrc', mode: '100644', type: 'blob', content: MK.chordTxt },
+      { path: stemP + '.chordai.chordpro', mode: '100644', type: 'blob', content: rawText }      // a (javított) Chord AI szöveg
     ];
+    if(MIDBUF){ // a Chord AI MIDI is mellé kerül (bináris fájl → külön feltöltés)
+      const u8 = new Uint8Array(MIDBUF); let bin = ''; for(let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      const bl = await gh(`/repos/${OWNER}/${REPO}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: btoa(bin), encoding: 'base64' }) });
+      tree.push({ path: stemP + '.chordai.mid', mode: '100644', type: 'blob', sha: bl.sha });
+    }
     if(isNew){
       tree.push({ path: 'karaoke-songs.js', mode: '100644', type: 'blob', content: txt });
       const v = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
@@ -417,3 +503,5 @@ async function mkSave(attempt = 1){
   renderMake();
 }
 $('mkSaveBtn').onclick = () => mkSave();
+
+setTab(); render();

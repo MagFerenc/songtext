@@ -7,7 +7,7 @@
 - ⭐ **[Kedvencek rendezése](https://magferenc.github.io/songtext/KedvencekKaraoke.html)** — a karaoke kedvencek K számai, sorrendje, mentése
 - ⬆️ **[Karaoke dal feltöltése](https://magferenc.github.io/songtext/KaraokeFeltoltes.html)** — MIDI behúzása → LRC + akkord + szám + lista, egy kattintással a GitHubra
 - 🎸 **[Akkordok szerkesztése](https://magferenc.github.io/songtext/AkkordSzerkeszto.html)** — a karaoke dalok akkordjainak javítása / saját akkordok beírása, mentés a GitHubra
-- 🧪 **[Chord AI próba](https://magferenc.github.io/songtext/ChordAIProba.html)** — Chord AI-ból lementett akkordos szöveg kipróbálása, összevetése a MIDI akkordjaival; karaoke készítése a Chord AI MIDI + szöveg exportjából (mentés a `Karaoke/960-ChordAI` mappába)
+- 🎹 **[Chord AI karaoke](https://magferenc.github.io/songtext/ChordAIKaraoke.html)** — karaoke a Chord AI MIDI + ChordPro exportjából (YouTube-ról), soronként sárguló szöveg; mentés a `Karaoke/960-ChordAI` mappába
 - 🛠️ **[MIDI → LRC átalakító](https://magferenc.github.io/songtext/midi2lrc.html)** — karaoke-MIDI-ből időzített dalszöveg
 
 ---
@@ -145,13 +145,14 @@ a nézők kijelzőjén **nem** jelennek meg.
   Az eredeti hangnemet a vezérlő az akkordokból becsüli — ha egy dal hangnemet vált, vagy rosszul
   találja el, a −/+ gombokkal kézzel állítható.
 
-## Chord AI-ból készült karaoke dalok (próba)
+## Chord AI-ból készült karaoke dalok
 
-- A **Chord AI próba** lap „🎤 Karaoke készítése” fülén a Chord AI két exportjából készül karaoke:
+- A **Chord AI karaoke** lapon a Chord AI két exportjából készül karaoke:
   a **MIDI** (a felvétel kísérete, a felvétel időzítésével) és a **.txt / .chordpro** (szöveg az akkordok helyével).
 - A MIDI-ből kiolvasott akkordváltásokhoz illeszti a szöveg akkordjait: az akkordos szavak ideje pontos,
   a többié becsült. Ezért ezek a dalok **soronként sárgulnak** (az LRC-ben `[highlight:line]`), nem szótagonként.
-- A sorok kezdete a lapon kézzel is állítható, a szöveg javítható, és próba-lejátszással ellenőrizhető.
-- Mentéskor a `Karaoke/960-ChordAI/` mappába kerül (960xx számmal), mellé az `.akkord.lrc` és a javított
-  Chord AI szöveg (`.chordai.txt`); a `karaoke-songs.js`-ben `chordai: true` jelöli. A karaoke vezérlő kiírja, hogy Chord AI-ból készült.
+- A sorok kezdete a lapon igazítható: a YouTube-videót betöltve, a sor elején a ⏱ gombot (Szóköz) nyomva; a szöveg javítható, és próba-lejátszással ellenőrizhető.
+- Mentéskor a `Karaoke/960-ChordAI/` mappába kerül (960xx számmal), mellé az `.akkord.lrc`, a Chord AI MIDI (`.chordai.mid`)
+  és a (javított) szöveg (`.chordai.chordpro`) — így a lapon később újra megnyitható és javítható.
+  A `karaoke-songs.js`-ben `chordai: true` jelöli. A karaoke vezérlő kiírja, hogy Chord AI-ból készült.
 
