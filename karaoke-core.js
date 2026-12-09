@@ -268,7 +268,7 @@ function KaraokeView(box, opts){
       if(l.chordOnly){ const tm = document.createElement('small'); tm.className = 'kv-tm';
         tm.textContent = Math.floor(x.t / 60) + ':' + String(Math.floor(x.t % 60)).padStart(2, '0'); s.appendChild(tm); }
       if(cs[k].length){ const c = document.createElement('i'); c.className = 'kv-ch';
-        cs[k].forEach((x, j) => { if(isChordNote(x)){ const m = document.createElement('small'); m.className = 'kv-cm'; m.textContent = x; c.appendChild(m); }
+        cs[k].forEach((x, j) => { if(isChordNote(x)){ const m = document.createElement('small'); m.className = 'kv-cm'; m.textContent = x.trim().slice(1, -1).trim(); /* zárójel nélkül */ c.appendChild(m); }
           else c.appendChild(document.createTextNode((j && !isChordNote(cs[k][j - 1]) ? ' ' : '') + x)); });
         s.appendChild(c); s.classList.add('kv-w'); }
       target.appendChild(s); sp.push(s);

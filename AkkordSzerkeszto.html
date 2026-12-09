@@ -185,7 +185,7 @@ button.tg.on{background:#ffcc00;color:#111}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
-<script src="karaoke-core.js?v=202612091805"></script>
+<script src="karaoke-core.js?v=202612091815"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script>
 // ============================================================
@@ -427,7 +427,7 @@ const fmtS=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // ---------- kirajzolás ----------
 function chip(c,gap){
   const e=document.createElement('span');e.className='ch'+(c.c==='N.C.'?' nc':'')+(isChordNote(c.c)?' cm':'')+(c.id===selId?' sel':'');e.dataset.id=c.id;
-  e.textContent=disp(c.c);if(gap){const s=document.createElement('small');s.textContent=fmtS(c.t);e.appendChild(s);}
+  e.textContent=isChordNote(c.c)?c.c.trim().slice(1,-1).trim():disp(c.c);if(gap){const s=document.createElement('small');s.textContent=fmtS(c.t);e.appendChild(s);}
   return e;
 }
 function render(){
