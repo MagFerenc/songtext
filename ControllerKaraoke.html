@@ -678,7 +678,7 @@
         if(my !== loadToken) return;
         songKey = hnDetectKey(ch, lrc.length); songHand = !!(ch && ch.handEdited);                       // a dal eredeti hangneme (becslés)
         if(!full) ({ lrc, chords: ch } = compressKaraoke(lrc, ch, gap));   // szöveg nélküli részek lerövidítve
-        $('previewMsg').textContent = !lrc.lines.length ? 'A dalszöveg üres.' : /chord ai/i.test((lrc.meta && lrc.meta.by) || '') ? '🧪 Chord AI-ból készült dal — a szöveg soronként kiemelve, az időzítés becsült.' : '';
+        $('previewMsg').textContent = !lrc.lines.length ? 'A dalszöveg üres.' : /chord ai/i.test((lrc.meta && lrc.meta.by) || '') ? '🧪 Chord AI-ból készült dal — a szöveg soronként halad, az időzítés becsült.' : '';
         chordList = ch; songLength = lrc.length; lrcMeta = lrc.meta || {}; lrcTiming = lrc.timing || null;
         view.load(lrc); loadedUrl = url; $('chEditLink').href = 'AkkordSzerkeszto.html#' + encodeURIComponent(url); applyKey(); updateButtons();
       }).catch(e => {
