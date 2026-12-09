@@ -370,7 +370,7 @@ $('mkPos').oninput = () => mkSeek(parseFloat($('mkPos').value));
 (function(){
   const sel = $('mkOpen');
   KS.filter(x => x.chordai).sort((a, b) => a.id - b.id).forEach(x => { const o = document.createElement('option'); o.value = x.url; o.textContent = x.id + ' · ' + x.title + (x.artist ? ' — ' + x.artist : ''); sel.appendChild(o); });
-  if(sel.options.length === 1) sel.parentNode.classList.add('hidden');
+  if(sel.options.length === 1){ sel.options[0].textContent = '— még nincs elmentett Chord AI dal —'; sel.disabled = true; }
   sel.onchange = () => { const x = KS.find(k => k.url === sel.value); if(x) mkOpenSong(x); };
 })();
 async function mkOpenSong(x){
@@ -488,7 +488,7 @@ async function mkSave(attempt = 1){
     if(isNew){
       tree.push({ path: 'karaoke-songs.js', mode: '100644', type: 'blob', content: txt });
       const v = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
-      for(const f of ['ControllerKaraoke.html', 'KedvencekKaraoke.html']){
+      for(const f of ['ControllerKaraoke.html', 'KedvencekKaraoke.html', 'ChordAIKaraoke.html']){
         try{ const h = await getRaw(f, head), h2 = h.replace(/karaoke-songs\.js\?v=\d+/g, 'karaoke-songs.js?v=' + v); if(h2 !== h) tree.push({ path: f, mode: '100644', type: 'blob', content: h2 }); }catch(e){}
       }
     }
@@ -499,6 +499,8 @@ async function mkSave(attempt = 1){
     try{ await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha, force: false }) }); }
     catch(e){ if(e.status === 422 && attempt < 3){ mkLog('Közben más is módosított — újrapróbálom…'); return mkSave(attempt + 1); } throw e; }
     mkSaved = { id, path };
+    if(isNew){ const sel = $('mkOpen'), o = document.createElement('option'); o.value = path; o.textContent = id + ' · ' + title + (artist ? ' — ' + artist : '');
+      KS.push({ id, title, artist, url: path, chordai: true }); if(sel.disabled){ sel.disabled = false; sel.options[0].textContent = '— válassz —'; } sel.appendChild(o); }
     if(keepChords) mkLog('Az akkordokat az akkordszerkesztőben már kézzel javítottátok — azok maradtak, csak a szöveg és az időzítés frissült.');
     mkLog('<span class="ok">✔ Elmentve: ' + id + ' · ' + esc(title) + '</span>\n' + esc(path) + '\nKb. 1–2 perc múlva megjelenik a <a href="ControllerKaraoke.html" target="_blank">karaoke vezérlőben</a> (a 960 ChordAI mappában).'
       + '\nHa itt még javítasz, a következő mentés ugyanezt a dalt frissíti.'
