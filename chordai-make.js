@@ -287,6 +287,9 @@ function renderMake(){
   $('mkSaveBtn').disabled = !(MK && !MK.err) || !$('mkTitle').value.trim();
   $('mkDlBtn').disabled = !(MK && !MK.err);
   $('mkLogin').classList.toggle('hidden', !!mkToken());
+  const sim = !mkSaved && MK && !MK.err ? findSimilar(KS, $('mkTitle').value, $('mkArtist').value) : [];
+  $('mkSim').innerHTML = sim.length ? '<span class="warn">⚠ Ez a dal talán már fent van:</span><br>' + sim.map(x => '<span class="warn">&nbsp;&nbsp;' + x.id + ' · ' + esc(x.title) + (x.artist ? ' — ' + esc(x.artist) : '')
+    + ' <span class="mut" style="font-size:12px">(' + esc(x.url.replace(/^Karaoke\//, '').replace(/\/[^\/]*$/, '')) + ')</span></span>').join('<br>') + '<br><span class="mut" style="font-size:12px">Elmenthető így is — mentéskor rákérdez.</span>' : '';
   $('mkWhere').innerHTML = MK && !MK.err ? 'Ide kerül: <code>' + esc(MK_FOLDER) + '/</code>, ' + MK_FROM + '-tól számozva, „Chord AI” jelöléssel. '
     + 'Mellé kerül a Chord AI MIDI és a (javított) szöveg is, hogy később itt újra megnyitható és javítható legyen.' : '';
   mkLoadView();
@@ -419,11 +422,31 @@ $('mkFile').onchange = e => { mkFiles([...e.target.files]); e.target.value = '';
 ['dragover', 'dragenter'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('mkDrop').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('mkDrop').classList.remove('over'); }));
 document.addEventListener('drop', e => { const fs = [...(e.dataTransfer.files || [])]; if(fs.length) mkFiles(fs); });
+['mkTitle', 'mkArtist'].forEach(id => $(id).onchange = () => renderMake());
 ['mkTitle', 'mkArtist'].forEach(id => $(id).oninput = () => { mkBuild(); $('mkSaveBtn').disabled = !(MK && !MK.err) || !$('mkTitle').value.trim(); });
 $('mkDlBtn').onclick = () => {
   const stem = mkSafe(($('mkArtist').value ? $('mkArtist').value + ' - ' : '') + $('mkTitle').value) || 'chordai';
   download(stem + '.lrc', MK.lrc); setTimeout(() => download(stem + '.akkord.lrc', MK.chordTxt), 400);
 };
+
+
+// ---------- hasonló dal keresése (hogy ugyanaz a dal ne kerüljön fel véletlenül kétszer) ----------
+// A cím számít (ékezet, kis/nagybetű, zárójeles rész, "karaoke", "remaster" stb. nélkül); ha az előadó
+// is meg van adva mindkét helyen és nagyon eltér, az nem számít találatnak.
+const simNorm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]/g,' ')
+  .replace(/\b(karaoke|remaster(ed)?|hd|official|video|audio|lyrics?|live|mix|version|verzio|feat\.?|ft\.?)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+function simLev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);
+  let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[n];}
+function findSimilar(list,title,artist){
+  const t=simNorm(title),a=simNorm(artist);if(t.length<2)return [];
+  return list.filter(s=>{
+    const st=simNorm(s.title),sa=simNorm(s.artist);if(!st)return false;
+    const tOk=st===t||(Math.min(st.length,t.length)>=6&&Math.min(st.length,t.length)>=0.6*Math.max(st.length,t.length)&&(st.includes(t)||t.includes(st)))||simLev(st,t)/Math.max(st.length,t.length)<=0.2;
+    if(!tOk)return false;
+    if(a&&sa&&!(sa.includes(a)||a.includes(sa))&&simLev(sa,a)/Math.max(sa.length,a.length)>0.4)return false;
+    return true;
+  }).slice(0,6);
+}
 
 // ---------- mentés a GitHubra (mint a Karaoke dal feltöltése lapon) ----------
 let OWNER = 'MagFerenc', REPO = 'songtext', BRANCH = 'main';
@@ -465,6 +488,8 @@ async function mkSave(attempt = 1){
     const title = $('mkTitle').value.trim(), artist = $('mkArtist').value.trim();
     let id, path, isNew = !(mkSaved && list.some(s => s.id === mkSaved.id && s.url === mkSaved.path));
     if(isNew){
+      const sim = findSimilar(list, title, artist);
+      if(attempt === 1 && sim.length && !confirm('„' + title + '” — talán már fent van:\n' + sim.map(x => '   ' + x.id + ' · ' + x.title + (x.artist ? ' — ' + x.artist : '')).join('\n') + '\n\nBiztosan elmented még egyszer, új dalként?')){ mkLog('Nem mentettem.'); renderMake(); return; }
       const used = new Set(list.map(s => s.id)); id = MK_FROM; while(used.has(id)) id++;
       if(id > MK_TO) throw new Error('Betelt a 960-ChordAI mappa számtartománya.');
       path = MK_FOLDER + '/' + id + '-' + mkSafe(artist ? artist + ' - ' + title : title) + '.lrc';

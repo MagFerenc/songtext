@@ -127,6 +127,7 @@ kbd{background:#2a2a2a;border:1px solid #444;border-radius:3px;padding:0 4px;fon
    <h3>Mentés a GitHubra</h3>
    <label class="mut">Cím</label><input type="text" id="mkTitle">
    <label class="mut">Előadó</label><input type="text" id="mkArtist">
+   <div id="mkSim" style="font-size:14px;margin:0 0 6px"></div>
    <div id="mkLogin"><label class="mut">GitHub kulcs (ugyanaz, mint a Karaoke dal feltöltése lapon)</label><input type="password" id="mkTok" autocomplete="off"></div>
    <div id="mkWhere" class="mut" style="font-size:13.5px;margin:4px 0 8px"></div>
    <button id="mkSaveBtn" class="y" disabled>💾 Mentés a GitHubra</button>
@@ -260,5 +261,5 @@ $('applyBtn').onclick=()=>{
 };
 try{const v=+localStorage.getItem('chordaiFs');if(v)setFs(v);}catch(e){}
 </script>
-<script src="chordai-make.js?v=202612091620"></script>
+<script src="chordai-make.js?v=202612091655"></script>
 </body></html>

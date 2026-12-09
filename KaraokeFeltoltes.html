@@ -102,6 +102,25 @@ const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
 const getRaw=(path,ref)=>gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path)}?ref=${encodeURIComponent(ref)}`,{accept:'application/vnd.github.raw+json'});
 const evalList=(txt,name)=>new Function(txt+'\n;return '+name+';')();
 
+
+// ---------- hasonló dal keresése (hogy ugyanaz a dal ne kerüljön fel véletlenül kétszer) ----------
+// A cím számít (ékezet, kis/nagybetű, zárójeles rész, "karaoke", "remaster" stb. nélkül); ha az előadó
+// is meg van adva mindkét helyen és nagyon eltér, az nem számít találatnak.
+const simNorm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]/g,' ')
+  .replace(/\b(karaoke|remaster(ed)?|hd|official|video|audio|lyrics?|live|mix|version|verzio|feat\.?|ft\.?)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+function simLev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);
+  let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[n];}
+function findSimilar(list,title,artist){
+  const t=simNorm(title),a=simNorm(artist);if(t.length<2)return [];
+  return list.filter(s=>{
+    const st=simNorm(s.title),sa=simNorm(s.artist);if(!st)return false;
+    const tOk=st===t||(Math.min(st.length,t.length)>=6&&Math.min(st.length,t.length)>=0.6*Math.max(st.length,t.length)&&(st.includes(t)||t.includes(st)))||simLev(st,t)/Math.max(st.length,t.length)<=0.2;
+    if(!tOk)return false;
+    if(a&&sa&&!(sa.includes(a)||a.includes(sa))&&simLev(sa,a)/Math.max(sa.length,a.length)>0.4)return false;
+    return true;
+  }).slice(0,6);
+}
+
 // ---------- állapot ----------
 let KS=[],SONGS=[],CATS=[],listText='';
 const rows=[]; // {file, r(convert), title, artist, id, el...}
@@ -213,8 +232,9 @@ function updateRow(r,keepNum){
   if(!r.title.trim())w.push('<span class="no">Hiányzik a cím.</span>');
   if(KS.some(s=>s.url===r.path))w.push('<span class="no">Ilyen nevű fájl már van ebben a mappában.</span>');
   r.ok=!w.length;
-  const twin=KS.find(s=>norm(s.title)===norm(r.title)&&norm(s.artist)===norm(r.artist));
-  if(twin)w.push('<span class="warn">⚠ Hasonló dal már van: '+twin.id+' · '+esc(twin.url.replace(/^Karaoke\//,''))+' (ettől még feltölthető)</span>');
+  r.similar=findSimilar(KS,r.title,r.artist);
+  if(r.similar.length)w.push('<span class="warn">⚠ Ez a dal talán már fent van:</span><br>'+r.similar.map(x=>'<span class="warn">&nbsp;&nbsp;'+x.id+' · '+esc(x.title)+(x.artist?' — '+esc(x.artist):'')+' <span class="small">('+esc(x.url.replace(/^Karaoke\//,'').replace(/\/[^\/]*$/,''))+')</span></span>').join('<br>')
+    +'<br><span class="small">Feltölthető így is — feltöltéskor rákérdez.</span>');
   r.tr.querySelector('.pth').textContent=r.path;r.tr.querySelector('.wr').innerHTML=w.join('<br>');
   refreshUp();
 }
@@ -272,6 +292,9 @@ function insertEntry(text,r){
 const log=t=>{$('log').innerHTML+=t+'\n'};
 async function upload(attempt=1){
   const good=rows.filter(r=>r.r.lrc);
+  // ha már van ilyen (vagy nagyon hasonló) dal, csak tudatosan töltjük fel még egyszer
+  if(attempt===1){const dup=good.filter(r=>r.similar&&r.similar.length);
+    if(dup.length&&!confirm(dup.map(r=>'„'+r.title+'” — talán már fent van:\n'+r.similar.map(x=>'   '+x.id+' · '+x.title+(x.artist?' — '+x.artist:'')).join('\n')).join('\n\n')+'\n\nBiztosan feltöltöd még egyszer?'))return;}
   $('upBtn').disabled=true;if(attempt===1)$('log').innerHTML='';
   try{
     log('Feltöltés előkészítése…');
