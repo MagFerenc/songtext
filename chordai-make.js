@@ -294,7 +294,7 @@ function renderMake(){
 }
 function mkRebuild(){ mkBuild(); renderMake(); }
 function mkLoadView(){
-  if(!mkView) mkView = KaraokeView($('mkKv'), { next: 3 });
+  if(!mkView) mkView = KaraokeView($('mkKv'), { next: 6 });
   if(!MK || MK.err){ mkView.clear(); return; }
   const p = parseLrc(MK.lrc);
   mkView.load(p);
@@ -302,7 +302,7 @@ function mkLoadView(){
   $('mkPos').max = MK.len; mkView.render(mkT || null);
 }
 // ---------- YouTube (a videó ideje vezeti a próba lejátszást, ha be van töltve) ----------
-let ytP = null, ytReady = false;
+let ytP = null, ytReady = false, mkLastCur = -1;
 const ytOn = () => ytP && ytReady && typeof ytP.getCurrentTime === 'function';
 function ytId(u){ const m = /(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(u || '') || /^([\w-]{11})$/.exec((u || '').trim()); return m ? m[1] : ''; }
 function ytLoad(id){
@@ -351,8 +351,13 @@ function mkTick(){
     if(mkT > MK.len && !ytOn()){ mkRun = false; $('mkPlay').textContent = '▶ Lejátszás'; }
     mkView.render(mkT); $('mkPos').value = mkT;
     $('mkTime').textContent = Math.floor(mkT / 60) + ':' + String(Math.floor(mkT % 60)).padStart(2, '0');
+  }
+  if(MK && !MK.err){
     const cur = MK.LL.filter(L => L.t <= mkT).pop();
     document.querySelectorAll('#mkLines tr').forEach(tr => tr.classList.toggle('cur', !!cur && +tr.dataset.n === cur.n));
+    // az aktuális sor maradjon látható a listában (kivéve, ha épp egy időt írsz át)
+    if(cur && cur.n !== mkLastCur){ mkLastCur = cur.n; const tr = document.querySelector('#mkLines tr.cur');
+      if(tr && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#mkLines'))) tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
   requestAnimationFrame(mkTick);
 }

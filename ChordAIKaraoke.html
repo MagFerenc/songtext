@@ -43,10 +43,12 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 #mkLines input{width:5.2em;text-align:right;font-size:14px;padding:3px 5px}
 #mkLines input.ovr{border-color:#ffcc00;color:#ffcc00}
 #mkLines button{padding:2px 7px;font-size:13px}
-#mkLines tr.cur td{background:#2b2500}
+#mkLines tr.cur td{background:#4a3c00;border-top:2px solid #ffcc00;border-bottom:2px solid #ffcc00}
+#mkLines tr.cur td:last-child{color:#fff;font-weight:700;font-size:1.1em}
+#mkLines tr.cur td:first-child{box-shadow:inset 5px 0 0 #ffcc00}
 #mkLines .src{color:#666;font-size:12px}
 #mkLines .ch{color:#5ad1ff;font-weight:700;font-size:.85em}
-#mkSide{position:sticky;top:70px}
+#mkSide{position:sticky;top:60px;max-height:calc(100vh - 66px);overflow-y:auto;padding-right:4px}
 #mkPlayer{background:#0b1220;border-radius:10px;padding:10px 14px;min-height:300px;color:#f9fafb}
 .kv > div, .kv-nexts > div{min-height:1.35em;line-height:1.3;margin:.1em 0}
 .kv-prev{font-size:1.05rem;color:#6b7280}
@@ -56,9 +58,9 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 .kv-cd{color:#ffcc00;font-weight:700;font-size:1.4em}
 .kv-hasch{padding-top:.2em;line-height:2.75 !important}
 .kv-w{position:relative}
-.kv-ch{position:absolute;left:0;bottom:100%;font-style:normal;font-weight:800;font-size:1.05em;line-height:1;color:#5ad1ff;white-space:nowrap}
+.kv-ch{position:absolute;left:0;bottom:100%;font-style:normal;font-weight:800;font-size:1.05em;line-height:1;color:#fca5a5;white-space:nowrap}   /* mint a karaoke vezérlőn */
 .kv-cur .kv-ch{font-size:.85em}
-.kv-cur span.on .kv-ch{color:#6b7280}.kv-cur span.kv-now .kv-ch{color:#ef4444}
+.kv-cur span.on .kv-ch{color:#6b7280}.kv-cur span.kv-now .kv-ch{color:#dc2626;font-weight:900}
 .kv-chline span{color:#fca5a5;font-weight:800;margin:0 .5em}
 #mkCtl{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
 #mkPos{flex:1;min-width:140px}
@@ -256,5 +258,5 @@ $('applyBtn').onclick=()=>{
 $('dlTxtBtn').onclick=()=>download((fileName||'chordai.chordpro').replace(/(\.chordpro|\.txt)?$/i,'-javitott$1'),$('rawTa').value);
 try{const v=+localStorage.getItem('chordaiFs');if(v)setFs(v);}catch(e){}
 </script>
-<script src="chordai-make.js?v=202612091530"></script>
+<script src="chordai-make.js?v=202612091520"></script>
 </body></html>
