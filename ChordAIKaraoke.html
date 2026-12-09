@@ -182,6 +182,8 @@ function parseChordAI(text){
   // darabok: {c: akkord | null, s: szöveg}
   const lines=[];
   body.forEach(raw=>{
+    // megjegyzés a szövegben sima kerek zárójelben, pl. "felhúzom (f#) a szikrázik" → ugyanaz, mint a [(f#)]
+    raw=raw.split(/(\[[^\]]*\])/).map(p=>p.startsWith('[')?p:p.replace(/\(([^()\[\]]{1,30})\)/g,'[($1)]')).join('');
     const segs=[];let m,re=/\[([^\]]*)\]|([^\[]+)/g,pend=[];
     while((m=re.exec(raw))){
       if(m[1]!==undefined){pend.push(cleanChord(m[1]));continue;}
