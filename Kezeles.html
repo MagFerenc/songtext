@@ -34,9 +34,11 @@ code{background:#222;padding:1px 5px;border-radius:4px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:6px}
 .tiles a{display:block;text-decoration:none;background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:16px 18px;color:#eee;font-size:18px;font-weight:700}
 .tiles a:hover{border-color:#ffcc00;background:#242424}
+#tileDel{border-color:#5a2a2a}#tileDel:hover{border-color:#e55}
 .tiles a small{display:block;font-size:13.5px;font-weight:400;color:#999;margin-top:5px;line-height:1.4}
 </style></head><body>
-<h1>🎛️ Karaoke kezelés</h1>
+<div class="row" style="justify-content:space-between"><h1>🎛️ Karaoke kezelés</h1>
+<span id="who" class="hidden" style="font-size:14px"><span class="ok">✔ Belépve a GitHubra</span> &nbsp;<button class="sec" id="logoutBtn">Kilépés</button></span></div>
 <p>Innen minden elérhető. Érdemes ezt a lapot könyvjelzőbe tenni.</p>
 
 <h2>Élőben</h2>
@@ -55,8 +57,11 @@ code{background:#222;padding:1px 5px;border-radius:4px}
   <a href="ChordAIKaraoke.html">🎹 Új dal Chord AI-ból<small>YouTube-ról: a Chord AI MIDI + ChordPro exportja, soronként sárguló szöveg</small></a>
   <a href="AkkordSzerkeszto.html">🎸 Akkordok javítása<small>a karaoke dalok akkordjainak javítása, saját akkordok beírása</small></a>
   <a href="KedvencekKaraoke.html">⭐ Kedvencek rendezése<small>K számok, sorrend</small></a>
+  <a href="#" id="tileDel">🗑 Dal törlése<small>karaoke dal törlése minden fájljával (a kedvencek közül is)</small></a>
+  <a href="#" id="tileZip">💾 Teljes mentés<small>a teljes GitHub-tartalom egy ZIP-be, dátummal</small></a>
 </div>
 
+<div id="loginSec">
 <h2>Belépés a GitHubra</h2>
 <p>A törléshez és a mentéshez kell. Ugyanaz a kulcs, mint a többi lapon — ha egyszer belépsz, a többi lap is magától belép.</p>
 <div class="box" id="loginBox">
@@ -67,8 +72,10 @@ code{background:#222;padding:1px 5px;border-radius:4px}
   </div>
   <div id="loginMsg" class="hint" style="margin-top:8px"></div>
 </div>
+</div>
 
 <div id="main" class="hidden">
+<div id="delSec" class="hidden">
 <h2>🗑 Karaoke dal törlése</h2>
 <div class="box">
   <input type="text" id="delQ" placeholder="Keresés: szám, cím vagy előadó" style="width:100%;max-width:520px;box-sizing:border-box">
@@ -76,7 +83,9 @@ code{background:#222;padding:1px 5px;border-radius:4px}
   <div id="delSel" class="hidden"></div>
   <div id="delLog"></div>
 </div>
+</div>
 
+<div id="zipSec" class="hidden">
 <h2>💾 Teljes mentés</h2>
 <div class="box">
   <p>A teljes GitHub-tartalom (minden mappa és fájl) egy ZIP-be, a nevében a dátummal és az órával.
@@ -84,8 +93,8 @@ code{background:#222;padding:1px 5px;border-radius:4px}
   <button id="zipBtn">💾 Teljes mentés ZIP-be</button>
   <div id="zipLog"></div>
 </div>
+</div>
 
-<div class="row" style="margin-top:30px"><button class="sec" id="logoutBtn" style="margin-left:auto">Kilépés (kulcs törlése erről a gépről)</button></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -132,7 +141,8 @@ async function login(tok){
     if($('remember').checked)try{localStorage.setItem('ghToken',TOKEN)}catch(e){}
     await loadLists();
     $('loginMsg').innerHTML='<span class="ok">✔ Belépve</span> — '+esc(OWNER+'/'+REPO)+' · '+KS.length+' karaoke dal a listában';
-    $('tok').value='';$('main').classList.remove('hidden');
+    $('tok').value='';$('main').classList.remove('hidden');$('loginSec').classList.add('hidden');$('who').classList.remove('hidden');
+    if(pendingPanel)showPanel(pendingPanel);
   }catch(e){
     $('loginMsg').innerHTML='<span class="no">✘ '+esc(e.status===401?'Hibás vagy lejárt kulcs.':e.message)+'</span>';
     if(e.status===401)try{localStorage.removeItem('ghToken')}catch(_){}
@@ -310,6 +320,20 @@ async function backup(){
   }catch(e){st('<span class="no">✘ A mentés nem sikerült: '+esc(e.message)+'</span>');}
   btn.disabled=false;
 }
+
+// ---------- csempék: törlés / mentés ----------
+let pendingPanel=null;
+function showPanel(which){
+  if($('main').classList.contains('hidden')){ // még nincs belépve: előbb belépés
+    pendingPanel=which;$('loginSec').scrollIntoView({behavior:'smooth',block:'center'});$('tok').focus();
+    $('loginMsg').innerHTML='<span class="warn">Ehhez előbb lépj be.</span>';return;}
+  pendingPanel=null;
+  $('delSec').classList.toggle('hidden',which!=='del');$('zipSec').classList.toggle('hidden',which!=='zip');
+  $(which==='del'?'delSec':'zipSec').scrollIntoView({behavior:'smooth',block:'start'});
+  if(which==='del')$('delQ').focus();
+}
+$('tileDel').onclick=e=>{e.preventDefault();showPanel('del');};
+$('tileZip').onclick=e=>{e.preventDefault();showPanel('zip');};
 
 // ---------- események ----------
 $('delQ').oninput=delSearch;
