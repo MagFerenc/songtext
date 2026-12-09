@@ -58,7 +58,7 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 
 <header>
   <h1>🧪 Chord AI próba</h1>
-  <label class="btn y">📂 Chord AI fájl…<input type="file" id="file" accept=".txt,text/plain" hidden></label>
+  <label class="btn y">📂 Chord AI fájl…<input type="file" id="file" accept=".txt,.chordpro,.cho,.crd,text/plain" hidden></label>
   <button id="pasteBtn">📋 Szöveg beillesztése</button>
   <button id="editBtn" disabled>✏️ Szöveg javítása</button>
   <div id="srchBox">
@@ -139,6 +139,9 @@ function parseChordAI(text){
   const src=text.replace(/^﻿/,'').split(/\r?\n/);
   let title='',meta={},body=[];
   src.forEach((l,i)=>{
+    // ChordPro fájl: {title: …} {key: …} {tempo: …} {time: …}; a többi {…} sor kimarad
+    const d=/^\s*\{\s*([\w-]+)\s*(?::\s*(.*?))?\s*\}\s*$/.exec(l);
+    if(d){const k=d[1].toLowerCase();if(k==='title'||k==='t')title=d[2]||'';else if(d[2]!==undefined)meta[k]=d[2];return;}
     if(!body.length&&!title&&l.trim()&&!l.includes('[')){title=l.trim();return;}
     const m=/key\s*:\s*([^|]+)/i.exec(l);
     if(!body.length&&m&&!l.includes('[')){l.split('|').forEach(p=>{const mm=/^\s*(\w+)\s*:\s*(.*)$/.exec(p);if(mm)meta[mm[1].toLowerCase()]=mm[2].trim();});return;}
@@ -284,7 +287,8 @@ function renderInfo(){
         const st=stats();
         h+='<br>Szöveg-illesztés: <b>'+st.aligned+'</b> / '+AI.words.length+' Chord AI szó egyezik a karaoke szövegével.';
         if(MCH.length){
-          h+=' A Chord AI '+(aiShift===0?'ugyanabban a hangnemben van':'<b>'+Math.abs(aiShift)+' félhanggal '+(aiShift>0?'mélyebben':'magasabban')+'</b> van')+', mint a MIDI.';
+          h+=' A Chord AI akkordjai '+(aiShift===0?'ugyanabban a hangnemben vannak, mint a MIDI-éi.':'<b>'+Math.abs(aiShift)+' félhanggal '+(aiShift>0?'mélyebben':'magasabban')+'</b> vannak leírva, mint a MIDI-éi'
+          +' <span class="mut">(ez gyakran a Chord AI kapodaszter / transzponálás beállítása — a felvétel maga lehet ugyanabban a hangnemben)</span>.');
           h+=' Akkord-egyezés'+($('aiAlign').checked?'':' (eltolás nélkül)')+': <b class="'+(st.pct>=80?'ok':st.pct>=60?'warn':'no')+'">'+st.pct+'%</b> a szavaknál'
             +' <span class="mut">(csak az alapakkord és a dúr/moll számít; a 7-es, maj7 stb. nem)</span>';
         }
