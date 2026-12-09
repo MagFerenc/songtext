@@ -411,6 +411,9 @@ async function deleteSong(song,attempt=1){
     if(hasLrc)entries.push({path:song.url,del:true});else lg('<span class="warn">Az .lrc fájl már nem volt meg, csak a lista sora törlődik.</span>');
     if(hasCh)entries.push({path:chord,del:true});
     if(chord!==song.url&&await fileExists(chord+'.bak',head))entries.push({path:chord+'.bak',del:true});   // az akkord szerkesztő mentése az eredetiről
+    // Chord AI-ból készült dal: a mellé mentett Chord AI MIDI és szöveg is törlődik
+    const stem=song.url.replace(/\.lrc$/i,'');
+    if(stem!==song.url)for(const x of ['.chordai.mid','.chordai.chordpro','.chordai.txt'])if(await fileExists(stem+x,head))entries.push({path:stem+x,del:true});
     try{await commitFiles(head,commit.tree.sha,entries,'Karaoke: törölve '+song.id+' '+song.title+(song.artist?' — '+song.artist:'')+'\n\n'+song.url+'\n\nTörölve a KaraokeFeltoltes.html lapról.');}
     catch(e){if(e.status===422&&attempt<3){lg('Közben más is módosított — újrapróbálom…');return deleteSong(song,attempt+1);}throw e;}
     lg('<span class="ok">✔ Törölve: '+song.id+' · '+esc(song.title)+'</span>');
