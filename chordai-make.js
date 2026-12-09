@@ -261,9 +261,7 @@ function renderMake(){
     st.push('Akkordok illesztése: <b class="' + (pct >= 85 ? 'ok' : pct >= 65 ? 'warn' : 'no') + '">' + MK.hit + ' / ' + MK.total + '</b> akkordváltás megtalálva a MIDI-ben (' + pct + '%)'
       + (pct < 65 ? ' — <span class="no">kevés, az időzítés pontatlan lesz</span>' : ''));
     st.push('Tempó: <b>' + MK.tempo + '</b> BPM' + (AI.meta.tempo ? ' <span class="mut">(Chord AI: ' + esc(AI.meta.tempo) + ')</span>' : '')
-      + ' · hangnem (a felvételé): <b>' + hnKeyName(MK.key) + '</b>'
-      + (hnNorm(MK.shift) ? ' <span class="mut">— a Chord AI szövege ' + Math.abs(hnNorm(MK.shift)) + ' félhanggal ' + (hnNorm(MK.shift) > 0 ? 'mélyebben' : 'magasabban')
-        + ' írja az akkordokat (valószínűleg kapodaszter-beállítás); a felvétel hangnemébe raktam őket</span>' : ''));
+      + ' · hangnem (a felvételé): <b>' + hnKeyName(MK.key) + '</b>');
     st.push('<span class="mut">' + MK.LL.filter(L => L.exact).length + ' sor kezdete pontos (akkorddal kezdődik), ' + MK.LL.filter(L => L.rep).length + ' egy ugyanígy kezdődő sorból, ' + MK.LL.filter(L => !L.exact && !L.rep).length + ' becsült.</span>');
   }
   $('mkStat').innerHTML = st.join('<br>');
