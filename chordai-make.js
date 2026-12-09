@@ -114,6 +114,7 @@ const mkSyl = w => Math.max(1, (w.toLowerCase().match(/[aáeéiíoóöőuúüű]
 // ---------- a karaoke elkészítése ----------
 function mkBuild(){
   MK = null;
+  { const id = ytId($('mkYtUrl').value); YTID = id || ''; }   // a beírt YouTube link akkor is mentődik, ha nem nyomtak Betöltést
   if(!AI || !AI.lines.length || !MID || !MID.length) return;
   const tempo0 = parseFloat(AI.meta.tempo) > 0 ? parseFloat(AI.meta.tempo) : 100;
   const mc = mkMidiChords(MID, 60 / tempo0);
@@ -317,6 +318,7 @@ function ytLoad(id){
 }
 $('mkYtGo').onclick = () => ytLoad(ytId($('mkYtUrl').value));
 $('mkYtUrl').onkeydown = e => { if(e.key === 'Enter') ytLoad(ytId($('mkYtUrl').value)); };
+$('mkYtUrl').oninput = () => { if(AI && MID) mkBuild(); };
 
 function mkSeek(t){ mkT = t; mkStart = performance.now() - t * 1000; $('mkPos').value = t; mkShowTime(); if(ytOn()) ytP.seekTo(t, true); if(mkView && MK) mkView.render(t); }
 function mkToggle(){
@@ -502,7 +504,7 @@ async function mkSave(attempt = 1){
     if(isNew){ const sel = $('mkOpen'), o = document.createElement('option'); o.value = path; o.textContent = id + ' · ' + title + (artist ? ' — ' + artist : '');
       KS.push({ id, title, artist, url: path, chordai: true }); if(sel.disabled){ sel.disabled = false; sel.options[0].textContent = '— válassz —'; } sel.appendChild(o); }
     if(keepChords) mkLog('Az akkordokat az akkordszerkesztőben már kézzel javítottátok — azok maradtak, csak a szöveg és az időzítés frissült.');
-    mkLog('<span class="ok">✔ Elmentve: ' + id + ' · ' + esc(title) + '</span>\n' + esc(path) + '\nKb. 1–2 perc múlva megjelenik a <a href="ControllerKaraoke.html" target="_blank">karaoke vezérlőben</a> (a 960 ChordAI mappában).'
+    mkLog('<span class="ok">✔ Elmentve: ' + id + ' · ' + esc(title) + '</span>\n' + esc(path) + (YTID ? '\nA YouTube link is elmentve (újranyitáskor magától betöltődik).' : '') + '\nKb. 1–2 perc múlva megjelenik a <a href="ControllerKaraoke.html" target="_blank">karaoke vezérlőben</a> (a 960 ChordAI mappában).'
       + '\nHa itt még javítasz, a következő mentés ugyanezt a dalt frissíti.'
       + '\nAz akkordok javítása: <a href="AkkordSzerkeszto.html#' + encodeURIComponent(path) + '" target="_blank">🎸 megnyitás az akkordszerkesztőben</a>');
   }catch(e){
