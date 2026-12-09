@@ -61,6 +61,13 @@
   .f .t b{font-weight:600;}
   .bar{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
   #empty{color:var(--muted); padding:12px 0;}
+  /* Hangos keresés (🎤) */
+  .qRow{display:flex; gap:6px;}
+  .qRow input{flex:1; min-width:0;}
+  .micBtn{flex:0 0 auto; padding:4px 14px; font-size:1.15rem; line-height:1; border-radius:8px;
+    background:#111827; border:1px solid #374151; color:var(--text); cursor:pointer;}
+  .micBtn.listening{background:#7f1d1d; border-color:#ef4444; animation:micPulse 1s ease-in-out infinite;}
+  @keyframes micPulse{50%{box-shadow:0 0 0 6px rgba(239,68,68,.25);}}
   a{color:#60a5fa;}
 </style>
 </head>
@@ -71,7 +78,10 @@
     A változás azonnal megjelenik a vezérlőn és a nézők listáján is. A vezérlő: <a href="ControllerKaraoke.html">Karaoke vezérlő</a></p>
 
   <h2>Dal hozzáadása</h2>
-  <input type="text" id="q" placeholder="🔍 Keresés: címrészlet, előadó, szám vagy mappa…" autocomplete="off">
+  <div class="qRow">
+    <input type="text" id="q" placeholder="🔍 Keresés: címrészlet, előadó, szám vagy mappa…" autocomplete="off">
+    <button id="micBtn" class="micBtn" title="Hangos keresés: mondd be az előadót, a címet vagy a számot">🎤</button>
+  </div>
   <div id="res"></div>
 
   <h2>Böngészés mappák szerint</h2>
@@ -98,6 +108,7 @@
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-songs.js?v=202612091405"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
+<script src="karaoke-hang.js?v=202612091630"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
@@ -168,10 +179,20 @@
     chars.forEach((c, i) => { if(on[i] && !open){ out += '<mark>'; open = true; } if(!on[i] && open){ out += '</mark>'; open = false; } out += esc(c); });
     return out + (open ? '</mark>' : '');
   }
+  // találatok: minden szó(részlet) szerepeljen; a „K12” forma a kedvenc számra is keres
+  function findHits(text){
+    const words = norm(text).split(' ').filter(Boolean), hits = [];
+    if(!words.length) return hits;
+    SONGS.forEach((s, i) => {
+      const f = favOfIndex(i), fk = f ? ' k' + f.k : '';
+      if(words.every(w => (info[i] + fk).includes(w) || (f && w === 'k' + f.k))) hits.push(i);
+    });
+    return hits;
+  }
   function search(){
     const words = norm($('q').value).split(' ').filter(Boolean), box = $('res');
     if(!words.length){ box.innerHTML = ''; return; }
-    const hits = []; SONGS.forEach((s, i) => { if(words.every(w => info[i].includes(w))) hits.push(i); });
+    const hits = findHits($('q').value);
     const next = FAV.nextFree(favs);
     box.innerHTML = hits.slice(0, 50).map(i => {
       const s = SONGS[i], f = favOfIndex(i);
@@ -183,6 +204,11 @@
       (hits.length ? '' : '<div class="r muted">Nincs találat.</div>');
   }
   $('q').addEventListener('input', search);
+  // hangos keresés (🎤) — a felismert szöveg a keresőbe kerül
+  if(window.KaraokeHang) KaraokeHang.attach({
+    input: $('q'), button: $('micBtn'), count: t => findHits(t).length,
+    vocabTexts: () => SONGS.map(s => [s.title, s.artist, folderOf(s)].join(' '))
+  });
   $('res').addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if(!b) return;
     FAV.add(SONGS[+b.dataset.i], FAV.nextFree(favs));

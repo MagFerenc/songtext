@@ -195,6 +195,13 @@
     #tempoVal, #keyVal{font-size:.85rem;}
     #previewBox{padding:14px 8px; min-height:300px;}
   }
+  /* Hangos keresés (🎤) a kereső mellett */
+  .searchBox{display:flex; gap:6px; align-items:stretch;}
+  .sIn{position:relative; flex:1; min-width:0;}
+  .micBtn{flex:0 0 auto; padding:4px 12px; font-size:1.15rem; line-height:1; border-radius:8px;
+    background:#111827; border:1px solid #374151; color:var(--text);}
+  .micBtn.listening{background:#7f1d1d; border-color:#ef4444; animation:micPulse 1s ease-in-out infinite;}
+  @keyframes micPulse{50%{box-shadow:0 0 0 6px rgba(239,68,68,.25);}}
   .tools{margin-top:16px; font-size:.85rem; text-align:center;}
   .tools a{color:#93c5fd; text-decoration:none;}
   .tools a:hover{text-decoration:underline;}
@@ -204,9 +211,12 @@
   <div class="card">
     <!-- ===== FENT: csak a legfontosabbak, vékony gombokkal ===== -->
     <div class="searchBox">
-      <input type="text" id="searchIn" placeholder="🔍 Keresés vagy böngészés…" autocomplete="off">
-      <span id="clock"></span>
-      <button id="searchClr" title="Törlés">✕</button>
+      <div class="sIn">
+        <input type="text" id="searchIn" placeholder="🔍 Keresés vagy böngészés…" autocomplete="off">
+        <span id="clock"></span>
+        <button id="searchClr" title="Törlés">✕</button>
+      </div>
+      <button id="micBtn" class="micBtn" title="Hangos keresés: mondd be az előadót, a címet vagy a számot">🎤</button>
       <div id="searchRes"></div>
     </div>
 
@@ -328,6 +338,7 @@
 <script src="karaoke-core.js?v=202612091330"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
+<script src="karaoke-hang.js?v=202612091630"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
@@ -979,6 +990,30 @@
     });
     inp.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; }, 150));
     $('searchClr').addEventListener('click', () => { inp.value = ''; search(); inp.focus(); });
+
+    // ---- Hangos keresés (🎤): a felismert szöveg a keresőbe kerül; a találati lista ugyanaz, mint gépelésnél ----
+    //   count(): ugyanazzal a szabállyal számol, mint a search(), hogy a javítás csak találatos szót válasszon
+    function countFor(text){
+      const nm = /^(k?)\s*(\d+)$/i.exec((text || '').trim());
+      if(nm){
+        const d = nm[2];
+        if(favs.some(f => f.index >= 0 && String(f.k).startsWith(d))) return 1;
+        return nm[1] ? 0 : SONGS.filter(s => String(s.id).startsWith(d)).length;
+      }
+      const words = norm(text).split(' ').filter(Boolean);
+      if(!words.length) return 0;
+      let n = 0;
+      SONGS.forEach((s, i) => { const f = favOf(i), fk = f ? ' k' + f.k : ''; if(words.every(w => (info[i] + fk).includes(w))) n++; });
+      return n;
+    }
+    if(window.KaraokeHang) KaraokeHang.attach({
+      input: inp, button: $('micBtn'), count: countFor,
+      vocabTexts: () => SONGS.map(s => [s.title, s.artist, ...folderPath(s).map(p => p.name)].join(' '))
+    });
+    // ha a keresőben nincs fókusz (hangos keresés után), a lista máshová koppintva bezárul
+    document.addEventListener('pointerdown', e => {
+      if(document.activeElement !== inp && !e.target.closest('.searchBox')) box.style.display = 'none';
+    });
   }
 
   // ---- Billentyű / Bluetooth lapozópedál ----
