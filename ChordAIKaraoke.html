@@ -64,6 +64,8 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 .kv-chline span{color:#fca5a5;font-weight:800;margin:0 .5em}
 #mkCtl{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
 #mkPos{flex:1;min-width:140px}
+#mkTime{color:#ffcc00;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;min-width:4.2em;text-align:right}
+#mkTime small{font-size:13px;font-weight:400;color:#888}
 #mkSave input[type=text],#mkSave input[type=password]{width:100%;margin:2px 0 6px}
 #mkLog{white-space:pre-wrap;font-size:14px;margin-top:6px}
 #mkSlots{margin-top:8px;display:flex;gap:16px;justify-content:center;font-size:15px}
@@ -114,7 +116,7 @@ kbd{background:#2a2a2a;border:1px solid #444;border-radius:3px;padding:0 4px;fon
   <h3>Próba lejátszás</h3>
   <div id="mkPlayer"><div id="mkKv"></div></div>
   <div id="mkCtl"><button id="mkPlay" class="y">▶ Lejátszás</button><button id="mkRew">⏮ Elejére</button>
-    <input type="range" id="mkPos" min="0" max="100" step="0.1" value="0"><span id="mkTime" class="mut">0:00</span></div>
+    <input type="range" id="mkPos" min="0" max="100" step="0.1" value="0"><span id="mkTime">0.0<small> mp · 0:00</small></span></div>
   <button id="mkTap" style="width:100%;padding:12px;font-size:17px;font-weight:700" disabled>⏱ Sor eleje most (Szóköz)</button>
   <div id="mkTapMsg" class="mut" style="font-size:13.5px;min-height:1.3em;margin-top:4px"></div>
   <p class="mut" style="font-size:13px;margin:4px 0 0">Ha be van töltve a videó, a lejátszás a videóval együtt megy (a videó ideje számít).
@@ -257,5 +259,5 @@ $('applyBtn').onclick=()=>{
 };
 try{const v=+localStorage.getItem('chordaiFs');if(v)setFs(v);}catch(e){}
 </script>
-<script src="chordai-make.js?v=202612091600"></script>
+<script src="chordai-make.js?v=202612091605"></script>
 </body></html>

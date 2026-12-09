@@ -318,7 +318,7 @@ function ytLoad(id){
 $('mkYtGo').onclick = () => ytLoad(ytId($('mkYtUrl').value));
 $('mkYtUrl').onkeydown = e => { if(e.key === 'Enter') ytLoad(ytId($('mkYtUrl').value)); };
 
-function mkSeek(t){ mkT = t; mkStart = performance.now() - t * 1000; $('mkPos').value = t; if(ytOn()) ytP.seekTo(t, true); if(mkView && MK) mkView.render(t); }
+function mkSeek(t){ mkT = t; mkStart = performance.now() - t * 1000; $('mkPos').value = t; mkShowTime(); if(ytOn()) ytP.seekTo(t, true); if(mkView && MK) mkView.render(t); }
 function mkToggle(){
   if(ytOn()){ if(ytP.getPlayerState() === 1) ytP.pauseVideo(); else ytP.playVideo(); return; }
   mkRun = !mkRun; mkStart = performance.now() - mkT * 1000; $('mkPlay').textContent = mkRun ? '⏸ Szünet' : '▶ Lejátszás';
@@ -341,14 +341,16 @@ document.addEventListener('keydown', e => {
 });
 $('mkAllM').onclick = () => { MKOFF = Math.round((MKOFF - 0.5) * 10) / 10; mkRebuild(); };
 $('mkAllP').onclick = () => { MKOFF = Math.round((MKOFF + 0.5) * 10) / 10; mkRebuild(); };
+// időkijelző: másodperc tizedre (ugyanúgy, ahogy a sorok elejére beírható), mellette kicsiben perc:mp
+function mkShowTime(){ $('mkTime').innerHTML = mkT.toFixed(1) + '<small> mp · ' + Math.floor(mkT / 60) + ':' + String(Math.floor(mkT % 60)).padStart(2, '0') + '</small>'; }
 function mkTick(){
   if(ytOn() && MK && mkView){ const yt = ytP.getCurrentTime(); if(Math.abs(yt - mkT) > 0.02 || mkRun){ mkT = yt; mkView.render(mkT); $('mkPos').value = mkT;
-    $('mkTime').textContent = Math.floor(mkT / 60) + ':' + String(Math.floor(mkT % 60)).padStart(2, '0'); } }
+    mkShowTime(); } }
   if(mkRun && MK && mkView){
     if(!ytOn()) mkT = (performance.now() - mkStart) / 1000;
     if(mkT > MK.len && !ytOn()){ mkRun = false; $('mkPlay').textContent = '▶ Lejátszás'; }
     mkView.render(mkT); $('mkPos').value = mkT;
-    $('mkTime').textContent = Math.floor(mkT / 60) + ':' + String(Math.floor(mkT % 60)).padStart(2, '0');
+    mkShowTime();
   }
   if(MK && !MK.err){
     const cur = MK.LL.filter(L => L.t <= mkT).pop();
