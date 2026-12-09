@@ -78,7 +78,11 @@ code{background:#222;padding:1px 5px;border-radius:4px}
 <div id="delSec" class="hidden">
 <h2>🗑 Karaoke dal törlése</h2>
 <div class="box">
-  <input type="text" id="delQ" placeholder="Keresés: szám, cím vagy előadó" style="width:100%;max-width:520px;box-sizing:border-box">
+  <div class="row" style="margin-bottom:8px">
+    <label>Mappa: <select id="delFolder" style="max-width:420px"><option value="">— válassz mappát —</option></select></label>
+    <label>Dal: <select id="delSong" style="max-width:460px" disabled><option value="">—</option></select></label>
+  </div>
+  <input type="text" id="delQ" placeholder="… vagy keresés: szám, cím vagy előadó" style="width:100%;max-width:520px;box-sizing:border-box">
   <div id="delHits" class="small" style="font-size:14px;color:#ccc;max-height:300px;overflow:auto"></div>
   <div id="delSel" class="hidden"></div>
   <div id="delLog"></div>
@@ -148,7 +152,26 @@ async function login(tok){
     if(e.status===401)try{localStorage.removeItem('ghToken')}catch(_){}
   }
 }
-async function loadLists(){KS=evalList(await getRaw(LIST,BRANCH),'KARAOKE_SONGS');}
+async function loadLists(){KS=evalList(await getRaw(LIST,BRANCH),'KARAOKE_SONGS');buildDelFolders();}
+// ---------- törlés lenyíló listából: mappa → dal ----------
+const folderOfUrl=u=>(u||'').replace(/^Karaoke\//,'').replace(/\/[^\/]*$/,'');
+function buildDelFolders(){
+  const sel=$('delFolder'),prev=sel.value,cnt={};
+  KS.forEach(x=>{const f=folderOfUrl(x.url);cnt[f]=(cnt[f]||0)+1;});
+  sel.innerHTML='<option value="">— válassz mappát —</option>';
+  Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'hu',{numeric:true})).forEach(f=>{const o=document.createElement('option');o.value=f;
+    const d=f.split('/').length-1;o.textContent='\u00a0\u00a0'.repeat(d)+f.split('/').pop().replace(/^(\d+)-/,'$1 ')+'  ('+cnt[f]+')';sel.appendChild(o);});
+  if(prev&&cnt[prev])sel.value=prev;
+  fillDelSongs();
+}
+function fillDelSongs(){
+  const f=$('delFolder').value,sel=$('delSong');
+  sel.innerHTML='<option value="">'+(f?'— válassz dalt —':'—')+'</option>';sel.disabled=!f;
+  KS.filter(x=>folderOfUrl(x.url)===f).sort((a,b)=>a.id-b.id).forEach(x=>{const o=document.createElement('option');o.value=x.url;
+    o.textContent=x.id+' · '+x.title+(x.artist?' — '+x.artist:'');sel.appendChild(o);});
+}
+$('delFolder').onchange=fillDelSongs;
+$('delSong').onchange=()=>{const x=KS.find(k=>k.url===$('delSong').value);if(x){$('delQ').value='';delPick(x);}};
 
 // ---------- közös: egy commit a GitHubra (fájlok írása/törlése egyszerre) ----------
 // entries: [{path, content}] írás, [{path, del:true}] törlés
