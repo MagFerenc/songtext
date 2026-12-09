@@ -109,6 +109,7 @@ function karaokeTiming(meta){
 const KARAOKE_GAP_MODES = ['none', 'short', 'chords'];
 const KARAOKE_GAP_BARS = 2;   // legalább ennyi ütem szünet marad
 const KARAOKE_GAP_MIN = 4;    // … és legalább ennyi másodperc (gyors daloknál több ütem)
+const KARAOKE_MID_MIN_BARS = 2;   // dal közben ennél rövidebb szünetet nem vágunk (kitartott hang, nem közjáték)
 function karaokeBar(meta){                 // egy ütem hossza másodpercben ([tempo:] és [meter:] alapján)
   const bpm = parseFloat(meta && meta.tempo) > 0 ? parseFloat(meta.tempo) : 120;
   const [n, d] = ((meta && meta.meter) || '4/4').split('/').map(Number);
@@ -125,6 +126,10 @@ function compressKaraoke(lrc, chords, gapMode){
   const keepMid = t => gapMode === 'chords' ? keepBars(t) : gapMode === 'short' ? 1 : 0;
   const cut = (from, to, middle) => {
     const bq = TM.barQ(from), qf = TM.beatAt(from), qt = TM.beatAt(to);
+    // Dal közben csak a valódi közjátékot (legalább 2 ütem szöveg nélkül) vágjuk. Rövidebb szünet
+    // többnyire csak egy hosszan kitartott hang (a sor vége csak becsült), és ha abból egy ütemet
+    // kivágnánk, a szöveg egy ütemmel előreugrana a zenéhez / Ferenc játékához képest.
+    if(middle && (qt - qf) / bq < KARAOKE_MID_MIN_BARS) return;
     const n = Math.floor((qt - qf) / bq - (middle ? keepMid(from) : keepBars(from)) + 1e-6);
     if(n < 1) return;
     const lenQ = n * bq, aq = middle ? qf + (qt - qf - lenQ) / 2 : qf;
@@ -210,8 +215,8 @@ function KaraokeView(box, opts){
     if(!chords || (base.compressed && base.gapMode !== 'chords')){ lrc = base; return; }
     const L = base.lines, extra = [];
     const chordLines = (from, to) => {
-      let cs = chords.filter(c => c.t >= from - 0.05 && c.t < to - 0.15 && c.c !== 'N.C.');
-      const active = chords.filter(c => c.t < from - 0.05).pop();
+      let cs = chords.filter(c => c.t >= from - 0.05 && c.t < to - 0.15 && c.c !== 'N.C.' && !isChordNote(c.c));
+      const active = chords.filter(c => c.t < from - 0.05 && !isChordNote(c.c)).pop();
       if(active && active.c !== 'N.C.' && (!cs.length || cs[0].t > from + 1)) cs = [{ t: from, c: active.c }, ...cs];
       if(cs.length) extra.push({ t: cs[0].t, end: to, chordOnly: true, syl: cs.map(c => ({ t: c.t, s: c.c })) });
     };
@@ -224,9 +229,11 @@ function KaraokeView(box, opts){
   }
   const lineText = l => l ? (l.chordOnly ? l.syl.map(x => x.s).join('    ') : l.syl.map(x => x.s).join('').trim()) : '';
 
-  // Melyik akkord melyik szótag fölé kerül: a sor első szótagja fölé a
+  // Megjegyzés az akkordsorban: zárójeles szöveg, pl. "(f#)" vagy "(lassan)" — kicsiben, kékkel látszik,
+// nem akkord (nem transzponálódik, és nem számít "most szóló" akkordnak).
+// Melyik akkord melyik szótag fölé kerül: a sor első szótagja fölé a
   // pillanatnyi akkord, a többi fölé csak akkor, ha ott váltás van.
-  function chordAt(t){ let c = null; for(const x of chords){ if(x.t <= t + 0.05) c = x.c; else break; } return c; }
+  function chordAt(t){ let c = null; for(const x of chords){ if(isChordNote(x.c)) continue; if(x.t <= t + 0.05) c = x.c; else break; } return c; }
   function chordsFor(line, nextLine){
     const out = line.syl.map(() => []);
     if(!chords) return out;
@@ -235,6 +242,11 @@ function KaraokeView(box, opts){
     const first = chordAt(syl[0].t + 0.15);
     if(first) out[0].push(first);
     for(const ch of chords){
+      if(isChordNote(ch.c)){             // megjegyzés: ahhoz a szótaghoz, amelyiknél van (a sor elején is)
+        if(ch.t < syl[0].t - 0.3 || ch.t >= end - 0.1) continue;
+        let k = 0; for(let j = 0; j < syl.length; j++){ if(syl[j].t <= ch.t + 0.15) k = j; else break; }
+        out[k].push(ch.c); continue;
+      }
       if(ch.t <= syl[0].t + 0.15 || ch.t >= end - 0.1) continue;
       // az a szótag kapja, amelyik ott (vagy közvetlenül utána) kezdődik
       let k = 0; for(let j = 0; j < syl.length; j++){ if(syl[j].t <= ch.t + 0.15) k = j; else break; }
@@ -255,7 +267,10 @@ function KaraokeView(box, opts){
       s.textContent = k === l.syl.length - 1 ? x.s.replace(/\s+$/, '') : x.s; s._t = x.t;
       if(l.chordOnly){ const tm = document.createElement('small'); tm.className = 'kv-tm';
         tm.textContent = Math.floor(x.t / 60) + ':' + String(Math.floor(x.t % 60)).padStart(2, '0'); s.appendChild(tm); }
-      if(cs[k].length){ const c = document.createElement('i'); c.className = 'kv-ch'; c.textContent = cs[k].join(' '); s.appendChild(c); s.classList.add('kv-w'); }
+      if(cs[k].length){ const c = document.createElement('i'); c.className = 'kv-ch';
+        cs[k].forEach((x, j) => { if(isChordNote(x)){ const m = document.createElement('small'); m.className = 'kv-cm'; m.textContent = x; c.appendChild(m); }
+          else c.appendChild(document.createTextNode((j && !isChordNote(cs[k][j - 1]) ? ' ' : '') + x)); });
+        s.appendChild(c); s.classList.add('kv-w'); }
       target.appendChild(s); sp.push(s);
     });
     if(chords && !l.chordOnly) spaceChords(sp);
@@ -364,6 +379,9 @@ function KaraokeView(box, opts){
     }
   };
 }
+
+// zárójeles megjegyzés az akkordfájlban, pl. "(f#)"
+function isChordNote(c){ return /^\(.*\)$/.test((c || '').trim()); }
 
 // Akkordfájl: ugyanaz a név, csak ".akkord.lrc" végződéssel. Ha nincs ilyen, nincs akkord.
 function chordUrlFor(url){ return url.replace(/\.lrc$/i, '') + '.akkord.lrc'; }

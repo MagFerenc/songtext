@@ -138,12 +138,15 @@ function mkBuild(){
   occ.forEach(o => { if(o.g !== o){ o.t = null; } else o.t = o.g.t; });
 
   // ---------- szavak és idejük ----------
-  const W = [];
+  const W = [], notes = [];   // notes: zárójeles megjegyzések, pl. [(f#)] — a szavuk idejével kerülnek az akkordfájlba
   AI.lines.forEach((L, li) => {
     let cur = null, pend = null;
     L.forEach((g, gi) => {
       const o = occ.find(x => x.li === li && x.gi === gi);
-      if(g.s === '') return;                                   // csupasz akkord (sor végén) — nem szóhoz tartozik
+      const isNote = g.c && isChordNote(g.c);
+      if(g.s === ''){   // csupasz akkord — nem szóhoz tartozik; a megjegyzés a sor elején a következő szóhoz, a sor végén az utolsóhoz
+        if(isNote){ const lw = W.length && W[W.length - 1].li === li ? W[W.length - 1] : null; if(lw && L.slice(gi + 1).every(x => !x.s.trim())) notes.push({ c: g.c, w: lw, late: true }); else (pend = pend || []).push(g.c); }
+        return; }
       let first = true;
       g.s.split(/(\s+)/).forEach(part => {
         if(!part) return;
@@ -151,6 +154,8 @@ function mkBuild(){
         const atStart = !cur;
         if(!cur){ cur = { txt: '', li, anchor: null }; W.push(cur); }
         cur.txt += part;
+        if(first && isNote) notes.push({ c: g.c, w: cur });
+        if(pend && pend.length){ pend.forEach(c => notes.push({ c, w: cur })); pend = null; }
         if(first && o && o.t !== null && atStart && cur.anchor === null) cur.anchor = o.t;
         first = false;
       });
@@ -222,10 +227,13 @@ function mkBuild(){
   tempo = Math.round(tempo * 10) / 10;
 
   // ---------- akkordok a felvétel hangnemében (a MIDI-é), angol jelöléssel ----------
-  const shifted = grp.map(g => ({ t: g.t, c: g.c }));
-  const key = hnDetectKey(shifted.map(x => ({ t: x.t, c: engChord(x.c, al.shift, null) })), 0);
+  // az akkordok abban a hangnemben maradnak, ahogy a Chord AI szövegében írva vannak (szándékosan úgy mentették);
+  // a MIDI-vel való illesztéshez használt eltolás (al.shift) csak az időzítéshez kell
+  const key = hnDetectKey(grp.map(g => ({ t: g.t, c: engChord(g.c, 0, null) })), 0);
+  const recKey = hnDetectKey(grp.map(g => ({ t: g.t, c: engChord(g.c, al.shift, null) })), 0);
   const chords = [];
-  occ.forEach(o => { const t = o.t !== null ? o.t : null; if(t === null) return; chords.push({ t: Math.max(0, t + MKOFF), c: engChord(o.c, al.shift, key), est: !!o.g.est }); });
+  occ.forEach(o => { const t = o.t !== null ? o.t : null; if(t === null) return; chords.push({ t: Math.max(0, t + MKOFF), c: engChord(o.c, 0, key), est: !!o.g.est }); });
+  notes.forEach(n => chords.push({ t: n.w.t + (n.late ? 0.6 : 0.02), c: n.c }));
   chords.sort((a, b) => a.t - b.t);
   const chOut = chords.filter((c, i) => !i || c.c !== chords[i - 1].c);
 
@@ -241,7 +249,7 @@ function mkBuild(){
     ...(Object.keys(OVR).length ? ['[kezi:' + OVRN + '|' + Object.keys(OVR).map(n => n + '=' + OVR[n].toFixed(2)).join(';') + ']'] : []),
     ...LL.map(L => '[' + f(L.t) + ']' + L.ix.map(i => '<' + f(W[i].t) + '>' + W[i].txt.replace(/\s+$/, ' ')).join('').replace(/\s+$/, ''))].join('\n') + '\n';
   const chordTxt = ['[ti:' + title + ' — akkordok]', '[by:Chord AI akkordok (a felvételből)]', ...chOut.map(c => '[' + f(c.t) + ']' + c.c)].join('\n') + '\n';
-  MK = { W, LL, chords: chOut, lrc, chordTxt, tempo, shift: al.shift, key, hit: al.hit, total: grp.length, mcN: mc.length, d, len };
+  MK = { W, LL, chords: chOut, lrc, chordTxt, tempo, shift: al.shift, key, recKey, hit: al.hit, total: grp.length, mcN: mc.length, d, len };
 }
 
 // ---------- kirajzolás ----------
@@ -262,7 +270,7 @@ function renderMake(){
     st.push('Akkordok illesztése: <b class="' + (pct >= 85 ? 'ok' : pct >= 65 ? 'warn' : 'no') + '">' + MK.hit + ' / ' + MK.total + '</b> akkordváltás megtalálva a MIDI-ben (' + pct + '%)'
       + (pct < 65 ? ' — <span class="no">kevés, az időzítés pontatlan lesz</span>' : ''));
     st.push('Tempó: <b>' + MK.tempo + '</b> BPM' + (AI.meta.tempo ? ' <span class="mut">(Chord AI: ' + esc(AI.meta.tempo) + ')</span>' : '')
-      + ' · hangnem (a felvételé): <b>' + hnKeyName(MK.key) + '</b>');
+      + ' · hangnem: <b>' + hnKeyName(MK.key) + '</b>' + (hnNorm(MK.shift) ? ' <span class="mut">(a felvétel ' + hnKeyName(MK.recKey) + ' szól)</span>' : ''));
     st.push('<span class="mut">' + MK.LL.filter(L => L.exact).length + ' sor kezdete pontos (akkorddal kezdődik), ' + MK.LL.filter(L => L.rep).length + ' egy ugyanígy kezdődő sorból, ' + MK.LL.filter(L => !L.exact && !L.rep).length + ' becsült.</span>');
   }
   $('mkStat').innerHTML = st.join('<br>');
