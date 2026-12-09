@@ -7,7 +7,7 @@
 //   - .txt / .chordpro: a szöveg, benne az akkordok helyével
 // A MIDI-ből kiolvassuk, mikor melyik akkord szól; a szöveg akkordjait sorban ehhez illesztjük,
 // így minden akkordos szó kap egy pontos időt. A többi szó ideje becsült (a szomszédokból),
-// ezért a dal [highlight:line] jelölést kap: lejátszáskor soronként sárgul, nem szótagonként.
+// ezért a dal [highlight:line] jelölést kap: lejátszáskor a szöveg soronként van kiemelve, nem szótagonként.
 // Mentés: Karaoke/960-ChordAI/ mappába, a karaoke-songs.js-be "chordai: true" jelöléssel.
 // ============================================================
 const MK_FOLDER = 'Karaoke/960-ChordAI';

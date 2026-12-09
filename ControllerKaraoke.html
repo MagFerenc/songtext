@@ -108,7 +108,7 @@
   .kv-next{font-size:1.3rem; color:#cbd5e1;}
   .kv-cur span.on{color:var(--yellow);}
   .kv-cur.kv-line{color:var(--yellow);}
-  .kv-ch .kv-cm{color:#60a5fa !important; font-size:.4em; font-weight:600; margin-left:.35em; vertical-align:middle;}   /* megjegyzés az akkordsorban, pl. (f#) */   /* soronként sárguló dal (pl. Chord AI) */
+  .kv-ch .kv-cm{color:#60a5fa !important; font-size:.4em; font-weight:600; margin-left:.35em; vertical-align:middle;}   /* megjegyzés az akkordsorban, pl. (f#) */
   .kv-cd{color:var(--yellow); font-weight:700; font-size:1.4em;}
   /* Akkordok a szótagok fölött (csak itt, a nézőknél nem) */
   .kv-hasch{padding-top:.2em; line-height:2.75 !important;}   /* minden (tördelt) sor fölött hely az akkordnak */
@@ -678,7 +678,7 @@
         if(my !== loadToken) return;
         songKey = hnDetectKey(ch, lrc.length); songHand = !!(ch && ch.handEdited);                       // a dal eredeti hangneme (becslés)
         if(!full) ({ lrc, chords: ch } = compressKaraoke(lrc, ch, gap));   // szöveg nélküli részek lerövidítve
-        $('previewMsg').textContent = !lrc.lines.length ? 'A dalszöveg üres.' : /chord ai/i.test((lrc.meta && lrc.meta.by) || '') ? '🧪 Chord AI-ból készült dal — a szöveg soronként vált, az időzítés becsült.' : '';
+        $('previewMsg').textContent = !lrc.lines.length ? 'A dalszöveg üres.' : /chord ai/i.test((lrc.meta && lrc.meta.by) || '') ? '🧪 Chord AI-ból készült dal — a szöveg soronként kiemelve, az időzítés becsült.' : '';
         chordList = ch; songLength = lrc.length; lrcMeta = lrc.meta || {}; lrcTiming = lrc.timing || null;
         view.load(lrc); loadedUrl = url; $('chEditLink').href = 'AkkordSzerkeszto.html#' + encodeURIComponent(url); applyKey(); updateButtons();
       }).catch(e => {
