@@ -4,7 +4,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#ddd}
 a{color:#7cf}
-input[type=text],textarea{background:#222;color:#fff;border:1px solid #444;border-radius:5px;padding:6px 8px;font-size:15px}
+input[type=text],input[type=password],textarea{background:#222;color:#fff;border:1px solid #444;border-radius:5px;padding:6px 8px;font-size:15px}
 button,label.btn{font-size:14px;padding:6px 12px;border:0;border-radius:6px;background:#333;color:#ddd;cursor:pointer;display:inline-block}
 button:hover,label.btn:hover{background:#444}
 button.y,label.btn.y{background:#ffcc00;color:#111}
@@ -54,6 +54,40 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 .sg .t{white-space:pre}
 .sg .t:empty::before{content:"\00a0"}
 #sheet.big .sl{font-size:1.35em}
+
+/* karaoke készítése */
+#makeBox{padding:12px 16px 120px;display:grid;grid-template-columns:minmax(420px,1fr) minmax(380px,560px);gap:18px;align-items:start}
+#makeBox h3{color:#ffcc00;font-size:15px;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}
+#mkDrop{border:2px dashed #444;border-radius:10px;padding:16px;text-align:center;color:#aaa;cursor:pointer}
+#mkDrop.over{border-color:#ffcc00;color:#ffcc00}
+#mkStat{line-height:1.7;font-size:15px}
+#mkLines{width:100%;border-collapse:collapse;font-size:15px}
+#mkLines td{border-bottom:1px solid #222;padding:3px 4px;vertical-align:middle}
+#mkLines td.tm{white-space:nowrap;width:1%}
+#mkLines input{width:5.2em;text-align:right;font-size:14px;padding:3px 5px}
+#mkLines input.ovr{border-color:#ffcc00;color:#ffcc00}
+#mkLines button{padding:2px 7px;font-size:13px}
+#mkLines tr.cur td{background:#2b2500}
+#mkLines .src{color:#666;font-size:12px}
+#mkLines .ch{color:#5ad1ff;font-weight:700;font-size:.85em}
+#mkSide{position:sticky;top:110px}
+#mkPlayer{background:#0b1220;border-radius:10px;padding:10px 14px;min-height:300px;color:#f9fafb}
+.kv > div, .kv-nexts > div{min-height:1.35em;line-height:1.3;margin:.1em 0}
+.kv-prev{font-size:1.05rem;color:#6b7280}
+.kv-cur{font-size:1.6rem;font-weight:700;margin:.3em 0 !important}
+.kv-next{font-size:1.1rem;color:#cbd5e1}
+.kv-cur span.on,.kv-cur.kv-line{color:#ffcc00}
+.kv-cd{color:#ffcc00;font-weight:700;font-size:1.4em}
+.kv-hasch{padding-top:.2em;line-height:2.75 !important}
+.kv-w{position:relative}
+.kv-ch{position:absolute;left:0;bottom:100%;font-style:normal;font-weight:800;font-size:1.05em;line-height:1;color:#5ad1ff;white-space:nowrap}
+.kv-cur .kv-ch{font-size:.85em}
+.kv-cur span.on .kv-ch{color:#6b7280}.kv-cur span.kv-now .kv-ch{color:#ef4444}
+.kv-chline span{color:#fca5a5;font-weight:800;margin:0 .5em}
+#mkCtl{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
+#mkPos{flex:1;min-width:140px}
+#mkSave input[type=text],#mkSave input[type=password]{width:100%;margin:2px 0 6px}
+#mkLog{white-space:pre-wrap;font-size:14px;margin-top:6px}
 </style></head><body>
 
 <header>
@@ -70,7 +104,7 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 </header>
 
 <div class="bar">
-  <div class="grp"><button id="tabCmp" class="on">⚖️ Összehasonlítás</button><button id="tabSheet">🎼 Akkordlap (időzítés nélkül)</button></div>
+  <div class="grp"><button id="tabCmp" class="on">⚖️ Összehasonlítás</button><button id="tabSheet">🎼 Akkordlap (időzítés nélkül)</button><button id="tabMake">🎤 Karaoke készítése (MIDI + szöveg)</button></div>
   <div class="grp">Hangnem: <button id="tDown">−1</button><b id="tVal" style="min-width:3.5em;text-align:center">0</b><button id="tUp">+1</button><button id="tZero">eredeti</button></div>
   <div class="grp" id="aiAlignGrp"><label><input type="checkbox" id="aiAlign" checked> Chord AI átrakva a MIDI hangnemébe</label></div>
   <div class="grp" id="showGrp"><label><input type="checkbox" id="showM" checked> <span class="leg-m">MIDI</span></label> <label><input type="checkbox" id="showA" checked> <span class="leg-a">Chord AI</span></label></div>
@@ -84,6 +118,36 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
   <div style="margin-top:6px;display:flex;gap:8px"><button class="y" id="applyBtn">✔ Alkalmaz</button><button id="cancelBtn">Mégse</button><button id="dlTxtBtn">⬇️ Javított szöveg letöltése (.txt)</button></div>
 </div>
 
+<div id="makeBox" class="hidden">
+ <div>
+  <div id="mkDrop">Húzd ide a Chord AI-ból exportált <b>MIDI</b>-t és a <b>.txt / .chordpro</b> fájlt (egyszerre is lehet), vagy kattints ide
+    <input type="file" id="mkFile" accept=".mid,.midi,.txt,.chordpro,.cho" multiple hidden></div>
+  <div id="mkStat"></div>
+  <h3>Sorok időzítése</h3>
+  <p class="mut" style="margin:0 0 6px;font-size:13.5px">Az idő a sor eleje (mp). Ha egy sor rossz helyen kezdődik, írd át, vagy léptesd ±0,5 mp-cel — a sor szavai együtt mozognak.
+  A sárga keretes idők kézzel állítottak. <span class="src">„akkord”</span> = az akkordból pontos, <span class="src">„becsült”</span> = a szomszédokból számolt.
+  A szöveget a fenti ✏️ Szöveg javítása gombbal lehet javítani (az időzítés újraszámolódik).</p>
+  <table id="mkLines"></table>
+ </div>
+ <div id="mkSide">
+  <h3 style="margin-top:0">Próba lejátszás</h3>
+  <div id="mkPlayer"><div id="mkKv"></div></div>
+  <div id="mkCtl"><button id="mkPlay" class="y">▶ Lejátszás</button><button id="mkRew">⏮ Elejére</button>
+    <input type="range" id="mkPos" min="0" max="100" step="0.1" value="0"><span id="mkTime" class="mut">0:00</span></div>
+  <p class="mut" style="font-size:13px;margin:0">Tipp: a YouTube-felvételt elindítva egyszerre nézhető, jó helyen vált-e a sor.
+  Élőben a karaoke-vezérlőben ugyanígy állítható a tempó.</p>
+  <div id="mkSave">
+   <h3>Mentés a GitHubra</h3>
+   <label class="mut">Cím</label><input type="text" id="mkTitle">
+   <label class="mut">Előadó</label><input type="text" id="mkArtist">
+   <div id="mkLogin"><label class="mut">GitHub kulcs (ugyanaz, mint a Karaoke dal feltöltése lapon)</label><input type="password" id="mkTok" autocomplete="off"></div>
+   <div id="mkWhere" class="mut" style="font-size:13.5px;margin:4px 0 8px"></div>
+   <button id="mkSaveBtn" class="y" disabled>💾 Mentés a GitHubra</button>
+   <button id="mkDlBtn" disabled>⬇️ Letöltés (.lrc + .akkord.lrc)</button>
+   <div id="mkLog"></div>
+  </div>
+ </div>
+</div>
 <div id="info"></div>
 <div id="main"><div id="empty">
   <p><b>Mire jó ez a lap?</b> A Chord AI programmal YouTube-ról lementett akkordos szöveget (.txt) lehet itt kipróbálni,
@@ -97,7 +161,7 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 </div></div>
 
 <script src="karaoke-songs.js"></script>
-<script src="karaoke-core.js?v=202612011700"></script>
+<script src="karaoke-core.js?v=202612091330"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script>
 // ============================================================
@@ -176,6 +240,23 @@ function parseChordAI(text){
     });
     flush();
   });
+  // utómunka: 1) a magában álló sorvég-szó (pl. "én.") az előző sorhoz kerül;
+  // 2) a túl hosszú sor a vessző utáni akkordnál kettéválik (a vessző után hiányzó szóközt pótolja)
+  const txtOf=L=>L.map(g=>g.s).join('');
+  for(let i=1;i<lines.length;i++){
+    const t=txtOf(lines[i]).trim();
+    if(t&&t.split(/\s+/).length<=1&&/[.!?]$/.test(t)){lines[i-1].push(...lines[i].map(g=>({c:g.c,s:g.s})));
+      const last=lines[i-1];const k=last.length-lines[i].length;if(k>0&&!/\s$/.test(last[k-1].s)&&!/^\s/.test(last[k].s))last[k].s=' '+last[k].s;
+      lines.splice(i,1);i--;}
+  }
+  for(let i=0;i<lines.length;i++){
+    const L=lines[i],len=txtOf(L).length;if(len<=48)continue;
+    let best=-1,bd=1e9,acc=0;
+    for(let k=1;k<L.length;k++){acc+=L[k-1].s.length;
+      if(L[k].c&&/,\s*$/.test(L[k-1].s)&&L[k].s.trim()){const d=Math.abs(acc-len/2);if(d<bd&&acc>12&&len-acc>12){bd=d;best=k;}}}
+    if(best>0){L[best-1].s=L[best-1].s.replace(/\s+$/,'');L[best].s=L[best].s.replace(/^\s+/,'');
+      lines.splice(i,1,L.slice(0,best),L.slice(best));}
+  }
   // a csupasz akkord (szöveg nélkül) egy sor végén: a sor végére kerül
   // szavak az összevetéshez
   const words=[],flat=[];
@@ -385,6 +466,9 @@ function render(){
   $('editBtn').disabled=!AI;
   $('showGrp').classList.toggle('hidden',mode!=='cmp');
   renderInfo();
+  $('aiAlignGrp').classList.toggle('hidden',mode==='make');$('dlBtn').parentNode.classList.toggle('hidden',mode==='make');
+  $('makeBox').classList.toggle('hidden',mode!=='make');$('main').classList.toggle('hidden',mode==='make');$('info').classList.toggle('hidden',mode==='make');
+  if(mode==='make'){mkBuild();renderMake();return;}
   if(!AI&&!song)return;
   mode==='cmp'?renderCmp():renderSheet();
 }
@@ -467,7 +551,8 @@ $('q').onkeydown=e=>{
 };
 
 // ---------- vezérlők ----------
-function setTab(){$('tabCmp').classList.toggle('on',mode==='cmp');$('tabSheet').classList.toggle('on',mode==='sheet');}
+function setTab(){$('tabCmp').classList.toggle('on',mode==='cmp');$('tabSheet').classList.toggle('on',mode==='sheet');$('tabMake').classList.toggle('on',mode==='make');}
+$('tabMake').onclick=()=>{mode='make';setTab();render();};
 $('tabCmp').onclick=()=>{mode='cmp';setTab();render();};
 $('tabSheet').onclick=()=>{mode='sheet';setTab();render();};
 $('tUp').onclick=()=>{shift=hnNorm(shift+1);render();};
@@ -486,4 +571,5 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
+<script src="chordai-make.js?v=202612091330"></script>
 </body></html>

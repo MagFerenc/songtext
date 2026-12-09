@@ -6,6 +6,7 @@
 //  - a szöveg kirajzolása: előző sor, aktuális sor (szótagonként
 //    sárgul), és alatta a következő két sor
 //  - visszaszámlálás az első sor előtt (max. 5 mp)
+//  - [highlight:line] az LRC-ben: az aktuális sor egyszerre sárgul (nem szótagonként)
 // ============================================================
 
 const KARAOKE_COUNTDOWN = 5;   // ennyi másodperccel az első sor előtt indul a visszaszámlálás
@@ -307,6 +308,7 @@ function KaraokeView(box, opts){
       if(t !== null) for(let k = 0; k < lrc.lines.length; k++){ if(lrc.lines[k].t <= t) i = k; else break; }
 
       if(i < 0){
+        el.cur.classList.remove('kv-line');
         if(shownIdx !== 'pre'){ shownIdx = 'pre'; setLines(-1, 0); }
         const left = t === null ? Infinity : lrc.lines[0].t - t;
         el.prev.innerHTML = (left <= KARAOKE_COUNTDOWN && left > 0)
@@ -339,6 +341,7 @@ function KaraokeView(box, opts){
       }
       if(midGap && nx && t > cur.end && nx.t - cur.end > 2.5){
         const key = 'gap' + i;
+        el.cur.classList.remove('kv-line');
         if(shownIdx !== key){ shownIdx = key; setLines(i, i + 1); el.prev._txt = el.prev.textContent; }
         const cd = beatsLeft(nx.t - t);
         if(el.prev._cd !== cd){
@@ -350,6 +353,9 @@ function KaraokeView(box, opts){
         return;
       }
       if(shownIdx !== i){ shownIdx = i; setLines(i - 1, i); el.prev._cd = null; }
+      // [highlight:line] (pl. Chord AI-ból készült dal, ahol a szótagok ideje csak becsült):
+      // az egész sor egyszerre sárgul ('kv-line' osztály), az akkordjelek ugyanúgy mennek
+      el.cur.classList.toggle('kv-line', !!(lrc.meta && lrc.meta.highlight === 'line'));
       spans.forEach(sp => sp.classList.toggle('on', sp._t <= t));
       // a most szóló akkord jele (az utolsó elért, akkordot viselő szótag) külön jelölést kap
       const isCh = el.cur.classList.contains('kv-chline');
