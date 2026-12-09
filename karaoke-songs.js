@@ -3812,5 +3812,6 @@ const KARAOKE_SONGS = [
   { id: 105023, title: "Szabadíts Fel", artist: "Mester Tamás", url: "Karaoke/950-Osszes/SCRIDON/Midik 02/Midik 02/105023-Mester Tamás - Szabadíts Fel.lrc" },
   { id: 105025, title: "Lehet Hogy Túlságosan Szerettelek", artist: "Sárosi Katalin", url: "Karaoke/950-Osszes/SCRIDON/Midik 02/Midik 02/105025-Sárosi Katalin - Lehet Hogy Túlságosan Szerettelek.lrc" },
   { id: 105026, title: "Európa Visszavár", artist: "Vincze Lilla", url: "Karaoke/950-Osszes/SCRIDON/Midik 02/Midik 02/105026-Vincze Lilla - Európa Visszavár.lrc" },
-  { id: 96001, title: "Szép nyári nap", artist: "Neoton Familia", url: "Karaoke/960-ChordAI/96001-Neoton Familia - Szép nyári nap.lrc", chordai: true }
+  { id: 96001, title: "Szép nyári nap", artist: "Neoton Familia", url: "Karaoke/960-ChordAI/96001-Neoton Familia - Szép nyári nap.lrc", chordai: true },
+  { id: 96002, title: "Apám hitte", artist: "Zorán", url: "Karaoke/960-ChordAI/96002-Zorán - Apám hitte.lrc", chordai: true }
 ];
