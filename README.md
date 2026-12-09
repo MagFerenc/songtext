@@ -158,3 +158,19 @@ a nézők kijelzőjén **nem** jelennek meg.
   és a (javított) szöveg (`.chordai.chordpro`) — így a lapon később újra megnyitható és javítható.
   A `karaoke-songs.js`-ben `chordai: true` jelöli. A karaoke vezérlő kiírja, hogy Chord AI-ból készült.
 
+
+# Ritmus a keyboardon (MIDI)
+
+A **Dal vezérlő** és a **Karaoke vezérlő** dalváltáskor el tudja küldeni a keyboardnak a dalhoz
+tartozó ritmust — ugyanúgy, mint a BandHelper: **Bank MSB** (CC 0), **Bank LSB** (CC 32) és **Program Change**.
+
+- A vezérlőn a **🎹 Ritmus a keyboardon (MIDI)** sorra kattintva nyílik le.
+- Először a **🎹 MIDI bekapcsolása** gomb (a böngésző engedélyt kér — ezt egyszer kell megadni gépenként).
+  Utána válaszd ki a kimenetet (a keyboardot).
+- A kiválasztott dalnál írd be a **Csatorna / MSB / LSB / Program** számokat (0–127, ugyanúgy, mint a BandHelperben;
+  csatorna üresen = 16), próbáld ki a **▶ Küldés most** gombbal, és ha jó, **💾 Mentés ehhez a dalhoz**.
+- Dalváltáskor magától elküldi (kikapcsolható). Üres mezőt nem küld.
+- A beállítások a Firebase-ben vannak (`midiRitmus`), így minden gépen ugyanazok. A PDF-es és a karaoke
+  változat külön beállítást kap.
+- Csak **Chrome / Edge** böngészőben működik (Windows, Android); iPhone/iPad Safari nem tud MIDI-t küldeni.
+  A keyboard USB-n (vagy USB-MIDI kábellel) csatlakozzon ahhoz a géphez, amin a vezérlő fut.

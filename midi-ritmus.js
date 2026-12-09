@@ -1,0 +1,254 @@
+// ============================================================================
+//  RITMUS VÁLTÁS A KEYBOARDON — MIDI (ugyanúgy, mint a BandHelper)
+// ----------------------------------------------------------------------------
+//  Dalonként megadható: csatorna, Bank MSB, Bank LSB, Program.
+//  Dalváltáskor a vezérlő ezt küldi a keyboardnak (USB-n csatlakoztatva):
+//      Bank Select MSB  (CC 0)
+//      Bank Select LSB  (CC 32)
+//      Program Change
+//  Üres mezőt nem küld (mint a BandHelper). A számokat ugyanúgy kell beírni,
+//  mint a BandHelperben (0–127).
+//
+//  A beállítások a Firebase-ben vannak ('midiRitmus'), így minden gépen ugyanazok.
+//  Ha a Firebase nem engedi, ezen a gépen akkor is megmaradnak (böngésző tároló).
+//  Melyik MIDI kimenetre menjen, és az automatikus küldés be/ki: gépenként külön.
+//
+//  Csak Chrome / Edge böngészőben működik (Windows, Android). iPhone/iPad: nem.
+//
+//  Használat egy oldalon:
+//      const mr = MidiRitmus.init({ mount: elem, db: firebase.database() });
+//      mr.setSong(kulcs, 'dal címe');   // dalváltáskor
+// ============================================================================
+(function(){
+  const LS_DATA = 'midiRitmus', LS_OUT = 'midiRitmusKimenet', LS_AUTO = 'midiRitmusAuto', LS_ON = 'midiRitmusBe';
+  const DEF_CH = 16;
+
+  const css = `
+  .mrBox{margin-top:14px; border:1px solid #374151; border-radius:10px; background:#111827;}
+  .mrBox summary{cursor:pointer; padding:10px 12px; font-size:.95rem; font-weight:600; list-style:none;}
+  .mrBox summary::-webkit-details-marker{display:none;}
+  .mrBox summary .mrSum{font-weight:400; color:var(--muted,#9ca3af); font-size:.85rem; margin-left:6px;}
+  .mrBox summary .mrSum.on{color:var(--accent,#22c55e);}
+  .mrBody{padding:0 12px 12px;}
+  .mrRow{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;}
+  .mrRow label{margin:0; font-size:.85rem; color:var(--muted,#9ca3af); display:flex; align-items:center; gap:4px;}
+  .mrRow input[type=number]{width:70px; padding:6px; margin:0; font-size:1rem;}
+  .mrRow select{width:auto; flex:1; min-width:150px; padding:6px; margin:0; font-size:.9rem;}
+  .mrRow button{padding:8px 12px; font-size:.9rem;}
+  .mrMsg{margin-top:8px; font-size:.82rem; color:var(--muted,#9ca3af);}
+  .mrMsg b{color:var(--text,#f9fafb);}
+  .mrWarn{color:#f59e0b;}
+  .mrOk{color:var(--accent,#22c55e);}
+  `;
+
+  const html = `
+  <details class="mrBox">
+    <summary>🎹 Ritmus a keyboardon (MIDI)<span class="mrSum"></span></summary>
+    <div class="mrBody">
+      <div class="mrRow">
+        <button type="button" class="mrEnable primary">🎹 MIDI bekapcsolása</button>
+        <select class="mrOut" title="Melyik MIDI kimenetre (keyboardra) küldje"></select>
+      </div>
+      <div class="mrMsg mrState"></div>
+      <div class="mrMsg">Ehhez a dalhoz: <b class="mrSong">—</b></div>
+      <div class="mrRow">
+        <label>Csatorna <input type="number" class="mrCh" min="1" max="16" placeholder="${DEF_CH}"></label>
+        <label>MSB <input type="number" class="mrMsb" min="0" max="127"></label>
+        <label>LSB <input type="number" class="mrLsb" min="0" max="127"></label>
+        <label>Program <input type="number" class="mrPc" min="0" max="127"></label>
+      </div>
+      <div class="mrRow">
+        <button type="button" class="mrSave primary">💾 Mentés ehhez a dalhoz</button>
+        <button type="button" class="mrSend">▶ Küldés most</button>
+        <button type="button" class="mrDel" title="A dal ritmus-beállításának törlése">🗑 Törlés</button>
+      </div>
+      <div class="mrRow">
+        <label><input type="checkbox" class="mrAuto"> Dalváltáskor magától küldje a keyboardnak</label>
+      </div>
+      <div class="mrMsg mrInfo"></div>
+      <div class="mrMsg">A számokat ugyanúgy kell beírni, mint a BandHelperben (0–127). Üres mezőt nem küld.
+        A csatorna üresen = ${DEF_CH}. Csak Chrome / Edge böngészőben működik, a keyboard USB-n csatlakozzon ehhez a géphez.</div>
+    </div>
+  </details>`;
+
+  function init(opts){
+    const mount = opts.mount, db = opts.db;
+    if(!document.getElementById('mrCss')){
+      const st = document.createElement('style'); st.id = 'mrCss'; st.textContent = css; document.head.appendChild(st);
+    }
+    mount.innerHTML = html;
+    const q = s => mount.querySelector(s);
+    const el = {
+      box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
+      song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), info: q('.mrInfo')
+    };
+
+    // ---- tároló ----
+    const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+    let data = lsGet(LS_DATA, {}) || {};
+    const ref = db ? db.ref('midiRitmus') : null;
+    let fbOk = true;
+
+    let curKey = null, curLabel = '', dirty = false;
+    let access = null, out = null;
+
+    el.auto.checked = lsGet(LS_AUTO, true) !== false;
+    el.auto.addEventListener('change', () => lsSet(LS_AUTO, el.auto.checked));
+
+    const setting = k => (k && data.dal && data.dal[k]) || null;
+    const num = (v, lo, hi) => { if(v === '' || v === null || v === undefined) return null; const n = parseInt(v, 10); return isNaN(n) ? null : Math.min(hi, Math.max(lo, n)); };
+    function describe(s){
+      if(!s) return 'nincs beállítva';
+      const p = [];
+      if(s.msb != null) p.push('MSB ' + s.msb);
+      if(s.lsb != null) p.push('LSB ' + s.lsb);
+      if(s.pc  != null) p.push('Program ' + s.pc);
+      p.push('Csat. ' + (s.ch || DEF_CH));
+      return p.join(' · ');
+    }
+    function info(txt, cls){ el.info.textContent = txt || ''; el.info.className = 'mrMsg mrInfo' + (cls ? ' ' + cls : ''); }
+
+    function fillFields(){
+      const s = setting(curKey);
+      el.ch.value  = s && s.ch  ? s.ch  : '';
+      el.msb.value = s && s.msb != null ? s.msb : '';
+      el.lsb.value = s && s.lsb != null ? s.lsb : '';
+      el.pc.value  = s && s.pc  != null ? s.pc  : '';
+      dirty = false;
+    }
+    function updateSummary(){
+      const s = setting(curKey);
+      el.song.textContent = curKey ? (curLabel || '') + ' — ' + describe(s) : 'nincs kiválasztott dal';
+      el.sum.textContent = curKey ? '— ' + describe(s) : '';
+      el.sum.className = 'mrSum' + (s ? ' on' : '');
+      [el.save, el.send, el.del].forEach(b => b.disabled = !curKey);
+    }
+    [el.ch, el.msb, el.lsb, el.pc].forEach(i => i.addEventListener('input', () => { dirty = true; }));
+    // gombnyomás után a fókusz ne maradjon a gombon, különben a lapozópedál (Szóköz/Enter) újra megnyomná
+    mount.addEventListener('click', e => { const b = e.target.closest('button, summary'); if(b) setTimeout(() => b.blur(), 0); });
+
+    if(ref){
+      ref.on('value', snap => {
+        data = snap.val() || {}; lsSet(LS_DATA, data);
+        if(!dirty) fillFields();
+        updateSummary();
+      }, e => { fbOk = false; console.warn('MIDI ritmus: Firebase olvasás nem sikerült', e); });
+    }
+
+    function write(k, v){
+      data.dal = Object.assign({}, data.dal);
+      if(v) data.dal[k] = v; else delete data.dal[k];
+      lsSet(LS_DATA, data);
+      if(!ref) return Promise.resolve(false);
+      return (v ? ref.child('dal/' + k).set(v) : ref.child('dal/' + k).remove())
+        .then(() => true)
+        .catch(e => { console.warn('MIDI ritmus: Firebase írás nem sikerült', e); return false; });
+    }
+
+    // ---- MIDI ----
+    function stateText(){
+      if(!navigator.requestMIDIAccess){ el.state.innerHTML = '<span class="mrWarn">Ez a böngésző nem tud MIDI-t küldeni (Chrome vagy Edge kell; iPhone/iPad nem jó).</span>'; return; }
+      if(!access){ el.state.textContent = 'A MIDI még nincs bekapcsolva ezen a gépen.'; return; }
+      el.state.innerHTML = out ? '<span class="mrOk">Kimenet: ' + escapeHtml(out.name) + '</span>' : '<span class="mrWarn">Nincs MIDI kimenet — csatlakoztasd a keyboardot USB-n.</span>';
+    }
+    function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+    function listOutputs(){
+      if(!access){ el.out.style.display = 'none'; return; }
+      const outs = []; access.outputs.forEach(o => outs.push(o));
+      const want = lsGet(LS_OUT, null);
+      el.out.innerHTML = '';
+      outs.forEach(o => { const opt = document.createElement('option'); opt.value = o.id; opt.textContent = o.name; el.out.appendChild(opt); });
+      out = outs.find(o => o.name === want) || outs.find(o => /ketron/i.test(o.name)) || outs[0] || null;
+      if(out) el.out.value = out.id;
+      el.out.style.display = outs.length ? '' : 'none';
+      stateText();
+    }
+    el.out.addEventListener('change', () => {
+      if(!access) return;
+      out = access.outputs.get(el.out.value) || null;
+      if(out) lsSet(LS_OUT, out.name);
+      stateText();
+    });
+    function enable(){
+      if(!navigator.requestMIDIAccess){ stateText(); return; }
+      navigator.requestMIDIAccess({ sysex: false }).then(a => {
+        access = a; lsSet(LS_ON, true);
+        el.enable.style.display = 'none';
+        a.onstatechange = listOutputs;
+        listOutputs();
+      }).catch(e => {
+        el.state.innerHTML = '<span class="mrWarn">Nincs engedély a MIDI-hez. A címsor bal oldalán (lakat ikon) engedélyezd, majd próbáld újra.</span>';
+        console.warn(e);
+      });
+    }
+    el.enable.addEventListener('click', enable);
+    el.out.style.display = 'none';
+    stateText();
+    // ha ezen a gépen már egyszer bekapcsolták, magától újra (a böngésző megjegyzi az engedélyt)
+    if(navigator.requestMIDIAccess && lsGet(LS_ON, false)) enable();
+
+    function sendSetting(s, why){
+      if(!s) return false;
+      if(!out){ info(access ? 'Nem küldtem el: nincs MIDI kimenet.' : 'Nem küldtem el: a MIDI nincs bekapcsolva ezen a gépen.', 'mrWarn'); return false; }
+      const c = ((s.ch || DEF_CH) - 1) & 15;
+      const t0 = performance.now();
+      let n = 0;
+      const at = () => t0 + (n++) * 15;           // kis szünet az üzenetek között (a hangszernek kell)
+      try {
+        if(s.msb != null) out.send([0xB0 | c, 0, s.msb], at());
+        if(s.lsb != null) out.send([0xB0 | c, 32, s.lsb], at());
+        if(s.pc  != null) out.send([0xC0 | c, s.pc], at());
+      } catch(e){ info('Küldési hiba: ' + e.message, 'mrWarn'); return false; }
+      info((why ? why + ': ' : 'Elküldve: ') + describe(s), 'mrOk');
+      return true;
+    }
+    function fieldsSetting(){
+      const s = { ch: num(el.ch.value, 1, 16), msb: num(el.msb.value, 0, 127), lsb: num(el.lsb.value, 0, 127), pc: num(el.pc.value, 0, 127) };
+      if(s.msb == null && s.lsb == null && s.pc == null) return null;
+      if(!s.ch) delete s.ch;
+      Object.keys(s).forEach(k => s[k] == null && delete s[k]);
+      if(curLabel) s.nev = curLabel;
+      return s;
+    }
+
+    el.save.addEventListener('click', () => {
+      if(!curKey) return;
+      const s = fieldsSetting();
+      if(!s){ info('Írj be legalább egy számot (MSB, LSB vagy Program).', 'mrWarn'); return; }
+      write(curKey, s).then(ok => {
+        dirty = false; fillFields(); updateSummary();
+        info(ok ? 'Elmentve (minden gépen elérhető).' : 'Elmentve, de csak ezen a gépen — a központi mentés nem sikerült.', ok ? 'mrOk' : 'mrWarn');
+      });
+    });
+    el.send.addEventListener('click', () => {
+      const s = fieldsSetting();
+      if(!s){ info('Nincs mit küldeni — írj be számokat.', 'mrWarn'); return; }
+      sendSetting(s, 'Elküldve (próba)');
+    });
+    el.del.addEventListener('click', () => {
+      if(!curKey || !setting(curKey)) { fillFields(); return; }
+      if(!confirm('Törlöd ennek a dalnak a ritmus-beállítását?')) return;
+      write(curKey, null).then(() => { fillFields(); updateSummary(); info('Törölve.'); });
+    });
+
+    fillFields(); updateSummary();
+
+    return {
+      // dalváltáskor hívja a vezérlő; ugyanarra a dalra nem küld újra
+      setSong(key, label){
+        if(key === curKey){ curLabel = label || curLabel; updateSummary(); return; }
+        curKey = key; curLabel = label || '';
+        fillFields(); updateSummary(); info('');
+        const s = setting(key);
+        if(s && el.auto.checked && out) sendSetting(s, 'Ritmus elküldve');
+      }
+    };
+  }
+
+  // Firebase-kulcs egy URL-ből (ugyanaz a forma, mint a kedvenceknél)
+  function keyOfUrl(url){ return encodeURIComponent(url).replace(/\./g, '%2E'); }
+
+  window.MidiRitmus = { init, keyOfUrl };
+})();

@@ -123,6 +123,8 @@
 
     <div class="status" id="status">Nincs kiválasztott dal</div>
 
+    <div id="midiRitmus"></div>
+
     <div id="previewBox">
       <iframe id="previewFrame"></iframe>
       <div id="previewPdf"></div>
@@ -157,6 +159,7 @@
 <script src="firebase-config.js"></script>
 <script src="songs.js"></script>
 <script src="categories.js"></script>
+<script src="midi-ritmus.js?v=202612091920"></script>
 <script>
   // PDF.js — a PDF-et közvetlenül ezen az oldalon rajzoljuk ki, így nincs
   // külső átirányítás és nem indul el letöltés. Ha a könyvtár valamiért nem
@@ -170,6 +173,8 @@
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
   const songRef = db.ref('currentSong');
+  // Ritmus a keyboardon (MIDI): dalváltáskor elküldi a dalhoz mentett MSB/LSB/Program értéket
+  const midiRitmus = MidiRitmus.init({ mount: document.getElementById('midiRitmus'), db });
 
   // QR kód, ami a viewer.html oldalra mutat (feltételezve, hogy ugyanabban
   // a mappában van, mint ez a controller.html)
@@ -279,6 +284,7 @@
       updatedAt: Date.now()
     });
     statusEl.innerHTML = `Most szól: <b>${song.title}</b>`;
+    midiRitmus.setSong('pdf' + song.id, `${song.id}. ${song.title}`);
     updateCategory(song);
     updateNavHints();
     updateMediaMetadata(song);

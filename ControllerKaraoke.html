@@ -265,6 +265,8 @@
       <span id="categoryBadge"></span>
     </div>
 
+    <div id="midiRitmus"></div>
+
     <!-- a mappás böngészés a felső mezőbe került (koppintásra lenyílik); a régi legördülő rejtve marad -->
     <select id="songSelect" style="display:none;"></select>
 
@@ -340,9 +342,12 @@
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612091630"></script>
+<script src="midi-ritmus.js?v=202612091920"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
+  // Ritmus a keyboardon (MIDI): dalváltáskor elküldi a dalhoz mentett MSB/LSB/Program értéket
+  const midiRitmus = MidiRitmus.init({ mount: document.getElementById('midiRitmus'), db });
   const kRef = db.ref('karaoke');
   const SV = firebase.database.ServerValue;
 
@@ -664,6 +669,7 @@
     state = snap.val();
     if(!state || !state.url){ view.clear(); $('status').textContent = 'Nincs kiválasztott dal'; updateButtons(); return; }
     currentIndex = SONGS.findIndex(s => s.url === state.url);
+    midiRitmus.setSong(MidiRitmus.keyOfUrl(state.url), state.title || '');
     if(currentIndex >= 0){ songSelect.value = currentIndex; updateCategory(SONGS[currentIndex]); }
     updateNavHints(); updateFavBtn(); updateMediaMetadata();
     $('status').innerHTML = (running() ? '▶ Most szól: ' : paused() ? '⏸ Szünet: ' : 'Kiválasztva: ') + '<b></b>';
