@@ -157,13 +157,15 @@
     function listOutputs(){
       if(!access){ el.out.style.display = 'none'; return; }
       const outs = []; access.outputs.forEach(o => outs.push(o));
-      const want = lsGet(LS_OUT, null);
+      const want = lsGet(LS_OUT, null), had = out;
       el.out.innerHTML = '';
       outs.forEach(o => { const opt = document.createElement('option'); opt.value = o.id; opt.textContent = o.name; el.out.appendChild(opt); });
       out = outs.find(o => o.name === want) || outs.find(o => /ketron/i.test(o.name)) || outs[0] || null;
       if(out) el.out.value = out.id;
       el.out.style.display = outs.length ? '' : 'none';
       stateText();
+      // ha most dugták be a keyboardot, az éppen kiválasztott dal ritmusát rögtön elküldi
+      if(!had && out && el.auto.checked && setting(curKey)) sendSetting(setting(curKey), 'Keyboard csatlakoztatva, ritmus elküldve');
     }
     el.out.addEventListener('change', () => {
       if(!access) return;
