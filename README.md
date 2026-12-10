@@ -10,6 +10,7 @@
 - ⬆️ **[Karaoke dal feltöltése](https://magferenc.github.io/songtext/KaraokeFeltoltes.html)** — MIDI behúzása → LRC + akkord + szám + lista, egy kattintással a GitHubra (a törlés és a ZIP-mentés a Kezelés lapon van)
 - 🎸 **[Akkordok szerkesztése](https://magferenc.github.io/songtext/AkkordSzerkeszto.html)** — a karaoke dalok akkordjainak javítása / saját akkordok beírása, mentés a GitHubra
 - 🎹 **[Chord AI karaoke](https://magferenc.github.io/songtext/ChordAIKaraoke.html)** — karaoke a Chord AI MIDI + ChordPro exportjából (YouTube-ról), a szöveg soronként halad; mentés a `Karaoke/960-ChordAI` mappába
+- 🎹 **[MIDI híd](https://magferenc.github.io/songtext/MidiHid.html)** — a keyboardra (USB) dugott Android telefonon / gépen nyitva hagyva: ha bármelyik vezérlőn (iPaden is) dalt váltanak, innen küldi a ritmust
 - 🛠️ **[MIDI → LRC átalakító](https://magferenc.github.io/songtext/midi2lrc.html)** — karaoke-MIDI-ből időzített dalszöveg
 
 ---
@@ -174,3 +175,6 @@ tartozó ritmust — ugyanúgy, mint a BandHelper: **Bank MSB** (CC 0), **Bank L
   változat külön beállítást kap.
 - Csak **Chrome / Edge** böngészőben működik (Windows, Android); iPhone/iPad Safari nem tud MIDI-t küldeni.
   A keyboard USB-n (vagy USB-MIDI kábellel) csatlakozzon ahhoz a géphez, amin a vezérlő fut.
+- **MIDI híd (`MidiHid.html`):** ha a vezérlő iPaden fut (ott a böngésző nem tud MIDI-t küldeni), a keyboardra egy
+  Android telefont (USB OTG adapterrel) vagy laptopot kell dugni, és azon Chrome-ban megnyitni a MIDI híd oldalt.
+  Ez figyeli mindkét vezérlőt, és dalváltáskor elküldi a ritmust. A képernyőt ébren tartja, amíg az oldal elöl van.

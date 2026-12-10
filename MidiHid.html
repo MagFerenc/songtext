@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIDI híd — ritmus a keyboardra</title>
+<style>
+  :root{ --bg:#111827; --panel:#1f2937; --accent:#22c55e; --text:#f9fafb; --muted:#9ca3af; --yellow:#facc15; }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); padding:14px;}
+  .card{background:var(--panel); border-radius:14px; padding:18px; max-width:640px; margin:0 auto;}
+  h1{font-size:1.3rem; margin:0 0 4px;}
+  p.sub{color:var(--muted); margin:0 0 14px; font-size:.9rem;}
+  .now{background:#111827; border:1px solid #374151; border-radius:12px; padding:16px; text-align:center;}
+  .now .src{color:var(--muted); font-size:.85rem;}
+  .now .title{font-size:1.5rem; font-weight:700; margin:6px 0;}
+  .now .rit{font-size:1rem; color:var(--yellow);}
+  .now .rit.none{color:var(--muted);}
+  .lamp{display:inline-block; width:12px; height:12px; border-radius:50%; background:#6b7280; margin-right:6px; vertical-align:middle;}
+  .lamp.ok{background:var(--accent);} .lamp.warn{background:#f59e0b;}
+  .st{margin-top:10px; font-size:.9rem;}
+  select, input[type=number]{padding:8px; border-radius:8px; border:1px solid #374151; background:#111827; color:var(--text); font-size:1rem;}
+  button{cursor:pointer; border:none; border-radius:8px; padding:10px 14px; font-size:1rem; font-weight:600; background:#374151; color:var(--text);}
+  button.primary{background:var(--accent); color:#052e16;}
+  button:disabled{opacity:.4; cursor:default;}
+  .follow{margin-top:12px; font-size:.9rem; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap;}
+  .follow label{display:flex; align-items:center; gap:5px;}
+  .help{margin-top:16px; font-size:.82rem; color:var(--muted); line-height:1.5;}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎹 MIDI híd</h1>
+    <p class="sub">Ez a készülék (pl. Android telefon) USB-n a keyboardra van dugva. Ha a vezérlőn — bármelyik gépen, iPaden is — dalt váltanak,
+      innen megy ki a ritmus a keyboardra.</p>
+
+    <div class="now">
+      <div class="src" id="src">Várakozás a vezérlőre…</div>
+      <div class="title" id="title">—</div>
+      <div class="rit none" id="rit">—</div>
+    </div>
+
+    <div class="st"><span class="lamp" id="lampNet"></span><span id="netTxt">Kapcsolódás a Firebase-hez…</span></div>
+    <div class="st"><span class="lamp" id="lampWake"></span><span id="wakeTxt">Képernyő ébren tartása: —</span></div>
+
+    <div class="follow">
+      Figyelt vezérlők:
+      <label><input type="checkbox" id="fPdf" checked> Dal vezérlő (PDF)</label>
+      <label><input type="checkbox" id="fKar" checked> Karaoke vezérlő</label>
+    </div>
+
+    <!-- a ritmus-beállító panel (ugyanaz, mint a vezérlőkön): kimenet, számok, próba-küldés -->
+    <div id="midiRitmus"></div>
+
+    <div class="help">
+      <b>Használat:</b> dugd a telefont USB OTG adapterrel a keyboard USB-csatlakozójára, nyisd meg ezt az oldalt Chrome-ban,
+      nyomd meg a <b>🎹 MIDI bekapcsolása</b> gombot (először engedélyt kér), és hagyd nyitva. A képernyőt ébren tartja, amíg az oldal elöl van —
+      érdemes töltőn hagyni. A ritmus-számokat a vezérlőkben (vagy itt) lehet beírni; minden gépen ugyanazok.
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js?v=202611031110"></script>
+<script src="midi-ritmus.js?v=202612100844"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const midiRitmus = MidiRitmus.init({ mount: $('midiRitmus'), db, open: true });
+
+  // ---- melyik vezérlőt kövesse (gépenként megjegyzi) ----
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  $('fPdf').checked = lsGet('midiHidPdf', true);
+  $('fKar').checked = lsGet('midiHidKar', true);
+  $('fPdf').addEventListener('change', () => lsSet('midiHidPdf', $('fPdf').checked));
+  $('fKar').addEventListener('change', () => lsSet('midiHidKar', $('fKar').checked));
+
+  // ---- a két vezérlő aktuális dala ----
+  //  Dal vezérlő:    'currentSong'  → kulcs: 'pdf' + dal száma
+  //  Karaoke vezérlő: 'karaoke'     → kulcs: a dal fájljából
+  //  Csak akkor küld, ha a DAL változik (a karaoke Start/Szünet nem számít).
+  //  Induláskor a legutóbb választott dalt veszi át (a két vezérlő közül a frissebbet).
+  let serverOffset = 0;
+  db.ref('.info/serverTimeOffset').on('value', s => serverOffset = s.val() || 0);
+  let pdf = null, kar = null, pdfLoaded = false, karLoaded = false, started = false, lastKey = null;
+
+  function show(src, label, key){
+    $('src').textContent = src;
+    $('title').textContent = label || '—';
+    midiRitmus.setSong(key, label);                 // ez küldi ki a ritmust (ha van beállítva)
+    lastKey = key;
+    showRit();
+  }
+  // a dalhoz tartozó beállítás kiírása nagyban (a panel összegzéséből)
+  function showRit(){
+    const sum = document.querySelector('.mrSum');
+    const t = sum ? sum.textContent.replace(/^—\s*/, '') : '';
+    $('rit').textContent = lastKey ? (t || 'nincs beállítva') : '—';
+    $('rit').className = 'rit' + (!lastKey || /nincs/.test(t) ? ' none' : '');
+  }
+  new MutationObserver(showRit).observe($('midiRitmus'), { subtree: true, characterData: true, childList: true });
+
+  function pdfPick(v){ return v && v.id != null ? { key: 'pdf' + v.id, label: v.id + '. ' + (v.title || ''), t: v.updatedAt || 0 } : null; }
+  function karPick(v){ return v && v.url ? { key: MidiRitmus.keyOfUrl(v.url), label: v.title || '', t: typeof v.updatedAt === 'number' ? v.updatedAt - serverOffset : 0 } : null; }
+
+  function firstShow(){
+    if(started || !pdfLoaded || !karLoaded) return;
+    started = true;
+    const cands = [$('fPdf').checked && pdf && Object.assign({ src: '🎛️ Dal vezérlő (PDF)' }, pdf),
+                   $('fKar').checked && kar && Object.assign({ src: '🎤 Karaoke vezérlő' }, kar)].filter(Boolean);
+    cands.sort((a, b) => b.t - a.t);
+    if(cands[0]) show(cands[0].src, cands[0].label, cands[0].key);
+  }
+
+  db.ref('currentSong').on('value', snap => {
+    const p = pdfPick(snap.val()), changed = !pdf || !p || p.key !== pdf.key || p.t !== pdf.t;
+    pdf = p; pdfLoaded = true; net(true);
+    if(!started) return firstShow();
+    if(p && changed && $('fPdf').checked) show('🎛️ Dal vezérlő (PDF)', p.label, p.key);
+  }, e => net(false, e));
+
+  db.ref('karaoke').on('value', snap => {
+    const k = karPick(snap.val()), changed = !!k && (!kar || k.key !== kar.key);
+    kar = k; karLoaded = true; net(true);
+    if(!started) return firstShow();
+    if(k && changed && $('fKar').checked) show('🎤 Karaoke vezérlő', k.label, k.key);
+  }, e => net(false, e));
+
+  // ---- kapcsolat jelző ----
+  function net(ok, e){
+    $('lampNet').className = 'lamp ' + (ok ? 'ok' : 'warn');
+    $('netTxt').textContent = ok ? 'Kapcsolódva — figyeli a vezérlőket' : 'Nincs kapcsolat a Firebase-szel' + (e ? ' (' + e.message + ')' : '');
+  }
+  db.ref('.info/connected').on('value', s => { if(s.val() === false && (pdfLoaded || karLoaded)) net(false); else if(s.val()) net(true); });
+
+  // ---- képernyő ébren tartása (különben a telefon elalszik és nem küld) ----
+  let wake = null;
+  async function keepAwake(){
+    if(!('wakeLock' in navigator)){ $('wakeTxt').textContent = 'Képernyő ébren tartása: a böngésző nem tudja — állítsd hosszabbra a képernyő-időkorlátot'; $('lampWake').className = 'lamp warn'; return; }
+    try {
+      wake = await navigator.wakeLock.request('screen');
+      $('lampWake').className = 'lamp ok'; $('wakeTxt').textContent = 'Képernyő ébren tartva';
+      wake.addEventListener('release', () => { $('lampWake').className = 'lamp warn'; $('wakeTxt').textContent = 'Képernyő ébren tartása kikapcsolt — koppints az oldalra'; });
+    } catch(e){
+      $('lampWake').className = 'lamp warn'; $('wakeTxt').textContent = 'Képernyő ébren tartása: koppints egyszer az oldalra';
+    }
+  }
+  keepAwake();
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') keepAwake(); });
+  document.addEventListener('click', () => { if(!wake || wake.released) keepAwake(); });
+</script>
+</body>
+</html>

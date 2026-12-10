@@ -78,6 +78,7 @@
     }
     mount.innerHTML = html;
     const q = s => mount.querySelector(s);
+    if(opts.open) q('.mrBox').open = true;
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
