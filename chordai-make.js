@@ -510,8 +510,21 @@ async function mkSave(attempt = 1){
     // ha az akkordokat már kézzel javították az akkordszerkesztőben, azokat nem írjuk felül
     let keepChords = false;
     if(!isNew){ try{ const old = await getRaw(stemP + '.akkord.lrc', head); keepChords = /ferenc|kézzel/i.test(parseLrc(old).meta.by || ''); }catch(e){} }
+    // a Karaoke szerkesztő (szöveg mód) beállításai — kihagyott részek, közjátékok — megmaradnak;
+    // ha ott a szövegben is javítottak, figyelmeztetünk, mert itt a Chord AI szövegből készül újra
+    let lrcOut = MK.lrc;
+    if(!isNew){
+      try{
+        const oldT = await getRaw(path, head), om = parseLrc(oldT).meta;
+        const keep = ['kihagy', 'koz'].filter(k => om[k]).map(k => '[' + k + ':' + om[k] + ']');
+        const plain = t => parseLrc(t).lines.map(l => l.syl.map(x => x.s).join('').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        const po = plain(oldT), pn = plain(MK.lrc), d = po.findIndex((x, i) => x !== pn[i]);
+        if(attempt === 1 && (d >= 0 || po.length !== pn.length) && !confirm('Ennek a dalnak a szövegét a Karaoke szerkesztőben (✏️ Szöveg) is javították, pl.:\n   „' + (po[d >= 0 ? d : pn.length] || '') + '”\n\nMentéskor a szöveg az itteni (Chord AI) szövegből készül újra, az ottani javítás elvész.\n(A kihagyott részek és a közjátékok beállítása megmarad.)\n\nFolytatod a mentést?')){ mkLog('Nem mentettem.'); renderMake(); return; }
+        if(keep.length) lrcOut = lrcOut.replace(/(\[by:[^\]]*\]\n)/, '$1' + keep.join('\n') + '\n');
+      }catch(e){}
+    }
     const tree = [
-      { path, mode: '100644', type: 'blob', content: MK.lrc },
+      { path, mode: '100644', type: 'blob', content: lrcOut },
       ...(keepChords ? [] : [{ path: stemP + '.akkord.lrc', mode: '100644', type: 'blob', content: MK.chordTxt }]),
       { path: stemP + '.chordai.chordpro', mode: '100644', type: 'blob', content: rawText }      // a (javított) Chord AI szöveg
     ];
