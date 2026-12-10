@@ -3,7 +3,7 @@
 - 🎛️ **[Karaoke kezelés — KEZDŐLAP](https://magferenc.github.io/songtext/Kezeles.html)** — innen minden elérhető: vezérlők (új lapon), új dal MIDI-ből / Chord AI-ból, akkordok, kedvencek, dal törlése, teljes mentés
 
 - 🎛️ **[Dal vezérlő](https://magferenc.github.io/songtext/controller.html)** — itt választod ki a dalt
-- 📄 **[Viewer — kijelző](https://magferenc.github.io/songtext/viewer.html)** — ezt nyisd meg a kijelzőn / tableten
+- 📄 **[Viewer — közös nézői kijelző](https://magferenc.github.io/songtext/viewer.html)** — ezt nyisd meg a kijelzőn / tableten; magától vált PDF és karaoke között (egy QR-kód)
 - 🎤 **[Karaoke vezérlő](https://magferenc.github.io/songtext/ControllerKaraoke.html)** — karaoke dal kiválasztása és indítása (🎤 gombbal hangos keresés is: előadó, cím vagy szám bemondva)
 - 📱 **[Karaoke kijelző](https://magferenc.github.io/songtext/viewerKaraoke.html)** — a nézők ezen látják a futó szöveget
 - ⭐ **[Kedvencek rendezése](https://magferenc.github.io/songtext/KedvencekKaraoke.html)** — a karaoke kedvencek K számai, sorrendje, mentése
