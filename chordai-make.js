@@ -213,6 +213,14 @@ function mkBuild(){
   W.forEach(w => w.t += MKOFF);
   if(OVRN !== lines.length){ if(OVRN !== -2) OVR = {}; OVRN = lines.length; }
   lines.forEach((li, n) => { if(OVR[n] === undefined) return; const ix = byLine.get(li), dt = OVR[n] - W[ix[0]].t; ix.forEach(i => W[i].t += dt); });
+  // 3b. ha egy sort korábbra húztak, mint ameddig az előző sor szavai (becsülve) nyúlnak, az előző sor
+  //     szavai arányosan összébb húzódnak — így a sor tényleg oda kerülhet, ahol a felvételen kezdődik
+  for(let n = 1; n < lines.length; n++){
+    const ix = byLine.get(lines[n]), px = byLine.get(lines[n - 1]);
+    if(!ix || !px || !ix.length || !px.length) continue;
+    const S = W[ix[0]].t, P = W[px[0]].t, last = W[px[px.length - 1]].t, lim = S - 0.15;
+    if(last > lim && lim > P + 0.1 * (px.length - 1) && last > P) px.forEach(i => { W[i].t = P + (W[i].t - P) * (lim - P) / (last - P); });
+  }
   // 4. sorrend biztosítása (minden szó legalább 0,1 mp-cel az előző után)
   if(W[0].t < 0) W[0].t = 0;
   for(let i = 1; i < W.length; i++) if(W[i].t < W[i - 1].t + 0.1) W[i].t = W[i - 1].t + 0.1;
