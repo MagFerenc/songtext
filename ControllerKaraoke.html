@@ -346,8 +346,8 @@
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612101710"></script>
-<script src="ketron-ora.js?v=202612101729"></script>
-<script src="midi-ritmus.js?v=202612101725"></script>
+<script src="ketron-ora.js?v=202612101733"></script>
+<script src="midi-ritmus.js?v=202612101733"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
@@ -538,7 +538,7 @@
   const running = () => !!(state && state.startedAt && !state.pauseAt);
   const active  = () => !!(state && state.startedAt);
   const ready   = () => !!(state && state.url && loadedUrl === state.url);
-  const CLEAR = { pauseAt: null, pausedAt: null, minT: null };
+  const CLEAR = { pauseAt: null, pausedAt: null, minT: null, kStart: null };   // kStart: a Ketron Start gombja indította (ketron-ora.js)
   // Szöveg nélküli részek: alapból lerövidítve; bekapcsolva teljes hosszban (a nézőknél is).
   // Váltáskor a dal leáll, mert az időzítés megváltozik.
   $('fullChk').addEventListener('change', () => {

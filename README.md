@@ -192,3 +192,6 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
 - **A Ketron figyelése a MIDI hídon:** ha a karaoke vezérlő pl. iPhone-on fut, a Ketron pedig a MIDI híd laptopjára van dugva,
   a MIDI híd oldalon kell bekapcsolni a Ketron Start/Stop és az órajel figyelését (ugyanaz, mint a vezérlőben, `ketron-ora.js`).
   Csak egy helyen legyen bekapcsolva — ha két eszköz is követi, az oldal figyelmeztet.
+- **A keyboard ritmusának indítása a karaokéval** (ritmus-panel, alapból KI): a karaoke Start gombja (pedál) MIDI Start-ot küld
+  a keyboardnak, a Szünet / Stop / dalváltás MIDI Stop-ot, a folytatás Continue-t — Ferencnek nem kell a keyboardon gombot nyomnia.
+  Csak a ritmus-beállítással rendelkező daloknál, azon a gépen, amelyikre a keyboard rá van dugva (vezérlő vagy MIDI híd).

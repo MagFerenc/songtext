@@ -19,7 +19,7 @@ window.KetronOra = { init(o){
   const db = o.db, kRef = db.ref('karaoke'), ui = o.ui, keys = o.keys;
   const D = typeof KARAOKE_SYNC_DELAY === 'number' ? KARAOKE_SYNC_DELAY : 400;
   const SV = firebase.database.ServerValue;
-  const CLEAR = { pauseAt: null, pausedAt: null, minT: null };
+  const CLEAR = { pauseAt: null, pausedAt: null, minT: null, kStart: null };
   const ME = Math.random().toString(36).slice(2, 10);       // ez a példány (ha két helyen is figyelnék a Ketront)
   let serverOffset = 0;
   db.ref('.info/serverTimeOffset').on('value', s => serverOffset = s.val() || 0);
@@ -47,7 +47,7 @@ window.KetronOra = { init(o){
   const timing = () => o.getTiming ? o.getTiming() : (state && tKey && tKey.indexOf(state.url + '|') === 0 ? tVal : null);
 
   // ---- vezérlő-parancsok (ugyanaz, mint a Karaoke vezérlő gombjai) ----
-  function restart(){ if(state && state.url) kRef.update({ startedAt: SV.TIMESTAMP, ora: null, ...CLEAR }); }
+  function restart(){ if(state && state.url) kRef.update({ startedAt: SV.TIMESTAMP, ora: null, ...CLEAR, kStart: true }); }
   function pause(){
     if(!running()) return;
     const at = serverNow() + D;
@@ -60,7 +60,7 @@ window.KetronOra = { init(o){
   }
 
   // ---- órajel követése ----
-  const clk = { run: false, T: 0, n: 0, ticks: [], lastWrite: 0 };
+  const clk = { run: false, T: 0, n: 0, ticks: [], lastWrite: 0, sync: false };
   const clockOn = () => ui.clockChk.checked && ui.startChk.checked;
   const clockUse = () => clockOn() && !!state && !!state.url && !!timing() && o.hasRhythm(state.url);
   function msg(t, warn){ ui.clockState.textContent = t; ui.clockState.style.color = warn ? '#f59e0b' : ''; }
@@ -69,7 +69,7 @@ window.KetronOra = { init(o){
   }
   function clockStart(ev){
     clk.run = true; clk.T = 0; clk.n = 0; clk.ticks = []; clk.lastWrite = 0;
-    kRef.update({ startedAt: Math.round(evServer(ev)), ora: ME, ...CLEAR });   // pontos indulás a Start pillanatától
+    kRef.update({ startedAt: Math.round(evServer(ev)), ora: ME, ...CLEAR, kStart: true });   // pontos indulás a Start pillanatától
     msg('— Start érkezett, figyelem az órajelet…');
   }
   function clockContinue(){
@@ -80,7 +80,8 @@ window.KetronOra = { init(o){
   function clockTick(ev){
     if(!clk.run || !running() || !clockUse()) return;
     const TM = timing();
-    if(clk.n++ > 0) clk.T += 60 / TM.bpmAt(clk.T) / 24;   // az első órajel a Start ütése, utána mindegyik 1/24 negyed
+    if(clk.sync){ clk.sync = false; clk.n = 1; clk.T = karaokeTime(state, evServer(ev)) || 0; }   // a vezérlő indította: onnan követjük, ahol a karaoke tart
+    else if(clk.n++ > 0) clk.T += 60 / TM.bpmAt(clk.T) / 24;   // az első órajel a Start ütése, utána mindegyik 1/24 negyed
     clk.ticks.push(ev.timeStamp); if(clk.ticks.length > 25) clk.ticks.shift();
     if(clk.ticks.length < 25 || clk.n % 12) return;       // egy negyed után, félnegyedenként igazít
     const kBpm = 60000 / (clk.ticks[24] - clk.ticks[0]);
@@ -129,7 +130,15 @@ window.KetronOra = { init(o){
       a.onstatechange = () => bind(ui.startChk.checked);
     }).catch(() => { ui.startState.textContent = '— nincs engedély'; ui.startChk.checked = false; });
   });
-  kRef.on('value', s => { state = s.val(); otherCheck(); loadTiming(); });
+  let wasRunning = false;
+  kRef.on('value', s => {
+    state = s.val(); otherCheck(); loadTiming();
+    const r = running();
+    // ha a karaokét a vezérlő indította (és a Ketront mi indítottuk el), az órajelet innentől követjük
+    if(r && !wasRunning && !(state && state.kStart) && clockUse()){ clk.run = true; clk.sync = true; clk.ticks = []; clk.lastWrite = 0; }
+    if(!r) clk.run = false;
+    wasRunning = r;
+  });
   // induláskor a legutóbbi beállítás (alapból mindkettő ki)
   if(lsOn(keys.clock)) ui.clockChk.checked = true;
   if(lsOn(keys.start) || ui.clockChk.checked){ ui.startChk.checked = true; ui.startChk.dispatchEvent(new Event('change')); }
