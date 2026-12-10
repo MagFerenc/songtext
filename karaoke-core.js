@@ -82,7 +82,9 @@ function karaokeTiming(meta){
   // a leghosszabb ideig szóló tempó (a vezérlő ezt írja ki "eredeti" BPM-nek)
   const dur = {}; tm.forEach((x, i) => { const e = tm[i + 1] ? tm[i + 1].t : x.t + 60; dur[x.v] = (dur[x.v] || 0) + e - x.t; });
   const main = tm.length > 1 ? +Object.keys(dur).sort((a, b) => dur[b] - dur[a])[0] : base;
+  const beatAt = t => { const s = at(tm, t); return s.q + (t - s.t) * s.v / 60; };
   const T = {
+    tm, mm,                                                      // a tempó- és ütemmutató-pontok (a szerkesztésekhez)
     hasMap: tm.length > 1 || mm.length > 1,
     mainBpm: main,
     bpmAt: t => at(tm, t).v,
@@ -90,7 +92,9 @@ function karaokeTiming(meta){
     barQ: t => qpb(at(mm, t).v),                                 // ütem hossza negyedekben
     barSec: t => qpb(at(mm, t).v) * 60 / at(tm, t).v,            // ütem hossza másodpercben (ott, ahol vagyunk)
     beatAt: t => { const s = at(tm, t); return s.q + (t - s.t) * s.v / 60; },   // eltelt negyedek
-    timeAtBeat: b => { let s = tm[0]; for(const x of tm){ if(x.q <= b + 1e-9) s = x; else break; } return s.t + (b - s.q) * 60 / s.v; }
+    timeAtBeat: b => { let s = tm[0]; for(const x of tm){ if(x.q <= b + 1e-9) s = x; else break; } return s.t + (b - s.q) * 60 / s.v; },
+    // annak az ütemnek a kezdete (negyedekben), amelyikben t van (ütemmutató-váltás ütemvonalon)
+    barStartBeat: t => { const m = at(mm, t), q0 = beatAt(m.t), bq = qpb(m.v); return q0 + Math.floor((beatAt(t) - q0) / bq + 1e-6) * bq; }
   };
   return T;
 }
@@ -124,19 +128,24 @@ function compressKaraoke(lrc, chords, gapMode){
   const keepBars = t => Math.max(KARAOKE_GAP_BARS, Math.ceil(KARAOKE_GAP_MIN / TM.barSec(t)));   // egész ütemek
   // dal közben ennyi marad: 'none' → 0 (csak a töredék ütem), 'short' → 1 ütem, 'chords' → mint fent
   const keepMid = t => gapMode === 'chords' ? keepBars(t) : gapMode === 'short' ? 1 : 0;
-  const cut = (from, to, middle) => {
+  // ov: a Karaoke szerkesztőben erre a közre beállított kezelés ('ki' / 'teljes' / ütemszám), üres = automatikus
+  const cut = (from, to, middle, ov) => {
+    if(ov === 'teljes') return;
+    const forced = ov !== undefined && ov !== null && ov !== '';
     const bq = TM.barQ(from), qf = TM.beatAt(from), qt = TM.beatAt(to);
     // Dal közben csak a valódi közjátékot (legalább 2 ütem szöveg nélkül) vágjuk. Rövidebb szünet
     // többnyire csak egy hosszan kitartott hang (a sor vége csak becsült), és ha abból egy ütemet
     // kivágnánk, a szöveg egy ütemmel előreugrana a zenéhez / Ferenc játékához képest.
-    if(middle && (qt - qf) / bq < KARAOKE_MID_MIN_BARS) return;
-    const n = Math.floor((qt - qf) / bq - (middle ? keepMid(from) : keepBars(from)) + 1e-6);
+    if(middle && !forced && (qt - qf) / bq < KARAOKE_MID_MIN_BARS) return;
+    let keep = middle ? keepMid(from) : keepBars(from);
+    if(forced) keep = ov === 'ki' ? (middle ? 0 : 1) : Math.max(middle ? 0 : 1, parseInt(ov, 10) || 0);
+    const n = Math.floor((qt - qf) / bq - keep + 1e-6);
     if(n < 1) return;
     const lenQ = n * bq, aq = middle ? qf + (qt - qf - lenQ) / 2 : qf;
     cuts.push([middle ? TM.timeAtBeat(aq) : from, TM.timeAtBeat(aq + lenQ)]);
   };
-  cut(0, L[0].t, false);                                              // előjáték
-  for(let k = 0; k + 1 < L.length; k++) cut(L[k].end, L[k + 1].t, true); // közjátékok
+  cut(0, L[0].t, false, lrc.introOv);                                              // előjáték
+  for(let k = 0; k + 1 < L.length; k++) cut(L[k].end, L[k + 1].t, true, L[k + 1].gapOv); // közjátékok
   const map = t => {
     let s = 0;
     for(const [a, b] of cuts){ if(t >= b) s += b - a; else if(t > a) return a - s; else break; }
@@ -168,6 +177,100 @@ function compressKaraoke(lrc, chords, gapMode){
     barSec: t => TM.barSec(unmap(t)), beatAt: t => TM.beatAt(unmap(t)), timeAtBeat: null
   });
   return { lrc: Object.assign({}, lrc, { lines, length, compressed: true, gapMode, timing }), chords: ch };
+}
+
+// ---------- A Karaoke szerkesztőben beállított változások ----------
+// Az LRC fájlban az eredeti időbélyegek MINDIG megmaradnak; a szerkesztések két fejléc-sorban vannak:
+//   [kihagy:01:23.45-01:45.12;02:10.00-02:31.00]   kihagyott részek (eredeti idő, mindig egész ütemek)
+//   [koz:elo=2;01:50.30=ki;02:40.00=teljes]        szöveg nélküli részek kezelése: elo = előjáték,
+//        a többi kulcs az utána jövő sor ideje; érték: ki / teljes / ennyi ütem marad
+// A kihagyott rész utáni szöveg, akkord és a tempótérkép együtt csúszik előre, egész ütemekkel,
+// így a ritmus nem romlik el. Visszaállítás: a sort / kulcsot ki kell venni (a szerkesztő ezt csinálja).
+function karaokeParseCuts(meta){
+  const out = [];
+  String((meta && meta.kihagy) || '').split(';').forEach(x => {
+    const m = /^\s*([\d:.,]+)\s*-\s*([\d:.,]+)\s*$/.exec(x); if(!m) return;
+    const a = parseLrcTime(m[1]), b = parseLrcTime(m[2]);
+    if(a !== null && b !== null && b > a + 0.01) out.push([a, b]);
+  });
+  out.sort((x, y) => x[0] - y[0]);
+  const merged = [];
+  for(const c of out){ const l = merged[merged.length - 1]; if(l && c[0] <= l[1] + 0.01) l[1] = Math.max(l[1], c[1]); else merged.push(c.slice()); }
+  return merged;
+}
+function karaokeParseGaps(meta){
+  const g = { elo: '', list: [] };
+  String((meta && meta.koz) || '').split(';').forEach(x => {
+    const m = /^\s*([^=]+?)\s*=\s*(\S+)\s*$/.exec(x); if(!m) return;
+    const v = /^(ki|teljes|\d+)$/.test(m[2]) ? m[2] : null; if(!v) return;
+    if(m[1] === 'elo') g.elo = v; else { const t = parseLrcTime(m[1]); if(t !== null) g.list.push({ t, v }); }
+  });
+  return g;
+}
+const karaokeGapOf = (g, t) => { const x = g.list.find(y => Math.abs(y.t - t) < 0.03); return x ? x.v : ''; };
+// ütemvonalak (mp)
+function karaokeBarStart(TM, t){ return TM.timeAtBeat(TM.barStartBeat(t)); }
+function karaokeBarCeil(TM, t){ const b = TM.barStartBeat(t); return TM.beatAt(t) - b < 1e-3 ? TM.timeAtBeat(b) : TM.timeAtBeat(b + TM.barQ(t)); }
+// A sor "súlya": az az ütemvonal, ahol a sor zeneileg kezdődik. Ha a sor az ütem vége felé
+// indul (4/4-ben a 3. ütés után, 3/4-ben a 3. ütésen), az felütés (pl. "S hogy jött…"), és a sor
+// a következő ütemvonalhoz tartozik; különben ahhoz az ütemhez, amelyikben elkezdődik.
+function karaokeLineAnchor(TM, line){
+  const S = line.syl.length ? line.syl[0].t : line.t, b = TM.barStartBeat(S), q = TM.beatAt(S), bq = TM.barQ(S);
+  return TM.timeAtBeat(q - b >= bq / 2 + 0.4 ? b + bq : b);
+}
+// Melyik egész ütemeket kell kivágni, ha az i…j sorokat (lines indexek) kihagyjuk
+function karaokeCutForLines(TM, lines, i, j){
+  const a = karaokeLineAnchor(TM, lines[i]), lj = lines[j];
+  const endJ = lj.end || (lj.syl[lj.syl.length - 1].t + 1);
+  let b = Math.max(karaokeBarCeil(TM, endJ), karaokeLineAnchor(TM, lj) + TM.barSec(lj.t) * 0.999);
+  b = karaokeBarCeil(TM, b - 1e-3);
+  if(lines[j + 1]) b = Math.min(b, karaokeLineAnchor(TM, lines[j + 1]));
+  return b > a + 0.05 ? [a, b] : null;
+}
+function karaokeCutTools(cuts){
+  // (0,01 mp tűrés: a fájlban az idők kerekítve vannak)
+  const shiftBefore = t => cuts.reduce((s, [a, b]) => b <= t + 0.01 ? s + b - a : s, 0);
+  const cutAt = t => cuts.find(([a, b]) => t >= a - 0.01 && t < b - 0.01) || null;
+  const map = t => { const c = cutAt(t); return c ? c[0] - shiftBefore(c[0]) : t - shiftBefore(t); };
+  return { shiftBefore, cutAt, map };
+}
+function applyKaraokeEdits(lrc){
+  if(!lrc || lrc.edited) return lrc;
+  const cuts = karaokeParseCuts(lrc.meta), gaps = karaokeParseGaps(lrc.meta);
+  const withGaps = (L, extra) => Object.assign({}, lrc, extra, { edited: true, cuts, introOv: gaps.elo,
+    lines: L.map(l => Object.assign({}, l, { gapOv: karaokeGapOf(gaps, l.t0 !== undefined ? l.t0 : l.t) })) });
+  if(!cuts.length) return withGaps(lrc.lines, {});
+  const TM = lrc.timing || karaokeTiming(lrc.meta), K = karaokeCutTools(cuts);
+  const lines = [];
+  for(const l of lrc.lines){
+    const anc = karaokeLineAnchor(TM, l);
+    if(K.cutAt(anc)) continue;                       // kihagyott sor
+    const d = K.shiftBefore(anc);                    // a felütés a sorával együtt csúszik
+    lines.push(Object.assign({}, l, { t0: l.t, t: l.t - d, end: l.end - d, syl: l.syl.map(x => ({ t: x.t - d, s: x.s })) }));
+  }
+  // tempó- és ütemmutató-térkép az új idővonalra
+  const remap = (L, f) => {
+    const pts = L.filter(x => !K.cutAt(x.t)).map(x => ({ t: K.map(x.t), v: x.v }));
+    cuts.forEach(([a, b]) => pts.push({ t: K.map(b), v: f(b) }));
+    pts.sort((x, y) => x.t - y.t);
+    return pts.filter((x, i) => i === 0 || x.v !== pts[i - 1].v).map(x => Math.max(0, x.t).toFixed(3) + '=' + x.v).join(';');
+  };
+  const meta = Object.assign({}, lrc.meta, { tempomap: remap(TM.tm, TM.bpmAt), metermap: remap(TM.mm, TM.meterAt) });
+  return withGaps(lines, { meta, timing: karaokeTiming(meta), length: lrc.length ? K.map(lrc.length) : lrc.length });
+}
+// Az akkordok ugyanúgy csúsznak; ami a kihagyott részben van, kimarad. Ha a kihagyott részben
+// kezdődött akkord a rész után is szól, az a rész utáni első ütemre kerül.
+function karaokeEditChords(lrc, chords){
+  if(!chords || !lrc || !lrc.cuts || !lrc.cuts.length) return chords;
+  const K = karaokeCutTools(lrc.cuts), list = chords.slice(), note = c => isChordNote(c.c);
+  lrc.cuts.forEach(([a, b]) => {
+    const carry = chords.filter(c => !note(c) && c.t < b - 1e-6).pop();
+    if(carry && carry.t >= a - 0.01 && !chords.some(c => !note(c) && c.t >= b - 0.01 && c.t < b + 0.05)) list.push({ t: b, c: carry.c });
+  });
+  list.sort((x, y) => x.t - y.t);
+  const out = list.filter(c => !K.cutAt(c.t)).map(c => ({ t: c.t - K.shiftBefore(c.t), c: c.c }));
+  out.handEdited = chords.handEdited;
+  return out;
 }
 
 // Kirajzoló: előző sor, aktuális sor, alatta a következő sorok.
@@ -288,7 +391,9 @@ function KaraokeView(box, opts){
         const gap = parseFloat(getComputedStyle(ch).fontSize) * 0.5;
         if(Math.abs(b.top - prev.s.getBoundingClientRect().top) < 4 && b.left < a.right + gap){
           const need = a.right + gap - b.left, before = s.previousElementSibling;
-          if(before) before.style.marginRight = need + 'px';
+          if(before){ before.style.marginRight = need + 'px';
+            // ha ez egy szó belseje (nincs szóköz a szótag után), halvány vonal köti össze, hogy egy szónak látsszon
+            if(!/\s$/.test(before.firstChild && before.firstChild.nodeValue || '')){ before.classList.add('kv-join'); before.style.setProperty('--jw', need + 'px'); } }
         }
       }
       prev = { s, ch };
@@ -430,5 +535,5 @@ function fetchLrc(url){
   return fetch(encodeURI(url), { cache: 'no-cache' }).then(r => {
     if(!r.ok) throw new Error('HTTP ' + r.status);
     return r.text();
-  }).then(parseLrc);
+  }).then(txt => applyKaraokeEdits(parseLrc(txt)));
 }

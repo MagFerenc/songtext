@@ -58,6 +58,8 @@ header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
 .kv-cd{color:#ffcc00;font-weight:700;font-size:1.4em}
 .kv-hasch{padding-top:.2em;line-height:2.75 !important}
 .kv-w{position:relative}
+.kv-join{position:relative}
+.kv-join::after{content:'';position:absolute;left:100%;bottom:.36em;width:var(--jw);border-bottom:.07em solid currentColor;opacity:.4}
 .kv-ch{position:absolute;left:0;bottom:100%;font-style:normal;font-weight:800;font-size:1.05em;line-height:1;color:#fca5a5;white-space:nowrap}   /* mint a karaoke vezérlőn */
 .kv-cur .kv-ch{font-size:.85em}
 .kv-cur span.on .kv-ch{color:#6b7280}.kv-cur span.kv-now .kv-ch{color:#dc2626;font-weight:900}
@@ -139,7 +141,7 @@ kbd{background:#2a2a2a;border:1px solid #444;border-radius:3px;padding:0 4px;fon
 </div>
 
 <script src="karaoke-songs.js?v=202612091546"></script>
-<script src="karaoke-core.js?v=202612091815"></script>
+<script src="karaoke-core.js?v=202612101330"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script>
 // ============================================================

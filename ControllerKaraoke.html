@@ -113,6 +113,8 @@
   /* Akkordok a szótagok fölött (csak itt, a nézőknél nem) */
   .kv-hasch{padding-top:.2em; line-height:2.75 !important;}   /* minden (tördelt) sor fölött hely az akkordnak */
   .kv-w{position:relative;}
+  .kv-join{position:relative;}
+  .kv-join::after{content:''; position:absolute; left:100%; bottom:.36em; width:var(--jw); border-bottom:.07em solid currentColor; opacity:.4;}   /* egy szó két szótagja, az akkordok miatt széthúzva */
   .kv-ch{position:absolute; left:0; bottom:100%; font-style:normal; font-weight:800; font-size:1.15em;
          color:#fca5a5; white-space:nowrap; line-height:1.2;}          /* még hátralévő: világos */
   .kv-cur .kv-ch{font-size:.9em;}
@@ -333,7 +335,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-songs.js?v=202612091546"></script>
-<script src="karaoke-core.js?v=202612091815"></script>
+<script src="karaoke-core.js?v=202612101330"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612091630"></script>
@@ -677,6 +679,7 @@
       songKey = null; applyKey();
       Promise.all([fetchLrc(url), fetchChords(url)]).then(([lrc, ch]) => {
         if(my !== loadToken) return;
+        ch = karaokeEditChords(lrc, ch);                                                                 // kihagyott részek (Karaoke szerkesztő)
         songKey = hnDetectKey(ch, lrc.length); songHand = !!(ch && ch.handEdited);                       // a dal eredeti hangneme (becslés)
         if(!full) ({ lrc, chords: ch } = compressKaraoke(lrc, ch, gap));   // szöveg nélküli részek lerövidítve
         $('previewMsg').textContent = !lrc.lines.length ? 'A dalszöveg üres.' : /chord ai/i.test((lrc.meta && lrc.meta.by) || '') ? '🧪 Chord AI-ból készült dal — a szöveg soronként halad, az időzítés becsült.' : '';

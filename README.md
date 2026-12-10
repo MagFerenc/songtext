@@ -8,7 +8,7 @@
 - 📱 **[Karaoke kijelző](https://magferenc.github.io/songtext/viewerKaraoke.html)** — a nézők ezen látják a futó szöveget
 - ⭐ **[Kedvencek rendezése](https://magferenc.github.io/songtext/KedvencekKaraoke.html)** — a karaoke kedvencek K számai, sorrendje, mentése
 - ⬆️ **[Karaoke dal feltöltése](https://magferenc.github.io/songtext/KaraokeFeltoltes.html)** — MIDI behúzása → LRC + akkord + szám + lista, egy kattintással a GitHubra (a törlés és a ZIP-mentés a Kezelés lapon van)
-- 🎸 **[Akkordok szerkesztése](https://magferenc.github.io/songtext/AkkordSzerkeszto.html)** — a karaoke dalok akkordjainak javítása / saját akkordok beírása, mentés a GitHubra
+- 🎸 **[Akkordok szerkesztése](https://magferenc.github.io/songtext/AkkordSzerkeszto.html)** — a karaoke dalok akkordjainak javítása / saját akkordok beírása, egy rész fel / le vitele; ✏️ Szöveg módban a szöveg javítása, sorok / szakaszok kihagyása (egész ütemekben) és a szöveg nélküli részek hossza; mentés a GitHubra
 - 🎹 **[Chord AI karaoke](https://magferenc.github.io/songtext/ChordAIKaraoke.html)** — karaoke a Chord AI MIDI + ChordPro exportjából (YouTube-ról), a szöveg soronként halad; mentés a `Karaoke/960-ChordAI` mappába
 - 🎹 **[MIDI híd](https://magferenc.github.io/songtext/MidiHid.html)** — a keyboardra (USB) dugott Android telefonon / gépen nyitva hagyva: ha bármelyik vezérlőn (iPaden is) dalt váltanak, innen küldi a ritmust
 - 🛠️ **[MIDI → LRC átalakító](https://magferenc.github.io/songtext/midi2lrc.html)** — karaoke-MIDI-ből időzített dalszöveg

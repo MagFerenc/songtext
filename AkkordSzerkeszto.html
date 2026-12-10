@@ -101,13 +101,44 @@ body.nm #nmBanner{display:block}
 #ctx{color:#aaa;font-size:16px;margin:4px 0 8px;min-height:1.2em}
 #saveMsg{white-space:pre-wrap;margin-top:8px}
 #help{color:#888;font-size:14px;line-height:1.55}
-#help kbd{background:#2a2a2a;border:1px solid #444;border-radius:3px;padding:0 4px;font-size:13px;color:#ccc}
+#help kbd,#rngHint kbd{background:#2a2a2a;border:1px solid #444;border-radius:3px;padding:0 4px;font-size:13px;color:#ccc}
 #songInfo{line-height:1.5}
+/* szöveg mód */
+#modeSw #modeTx.on{background:#22c55e;color:#052e16;font-weight:700}
+body.tm .ch{pointer-events:none;opacity:.5}
+body.tm .gap .add{display:none}
+#txBanner kbd{background:#0b2e18;border:1px solid #4ade80;border-radius:3px;padding:0 4px;font-size:13px}
+body.tm #song{box-shadow:inset 0 0 0 3px #22c55e}
+body.tm .chOnlySide{display:none!important}
+body:not(.tm) #txEd{display:none}
+#txBanner{display:none;background:#14532d;color:#fff;padding:8px 16px;font-size:16px}
+body.tm #txBanner{display:block}
+body.tm .sy:hover{background:#1f3a2a}
+.sy.tsel{background:#166534!important;outline:2px solid #4ade80}
+.ln{position:relative}
+.ln.del{opacity:.38;text-decoration:line-through;text-decoration-color:#ef4444}
+.ln.trg{background:rgba(239,68,68,.2);box-shadow:-6px 0 0 rgba(239,68,68,.2),-10px 0 0 #ef4444;border-radius:3px}
+.lnCut{display:none;position:absolute;right:0;top:0;font-size:.7em;padding:1px 6px;background:#3a1515;color:#f88;border-radius:5px;cursor:pointer}
+body.tm .ln:hover .lnCut{display:block}
+.cutHdr{break-inside:avoid;margin:.3em 0 .2em;padding:.2em .5em;border:1px dashed #ef4444;border-radius:6px;font-size:.75em;color:#f88;display:flex;gap:.6em;align-items:center}
+.cutHdr button{font-size:13px;padding:3px 10px;background:#333}
+.gap select{font-size:13px;background:#222;color:#fff;border:1px solid #4ade80;border-radius:5px;padding:2px 4px}
+.gap select.set{background:#14532d}
+.gap .bars{color:#777;font-size:.85em}
+#txEd .row button{flex:1}
+#syIn{font-size:28px;padding:6px 8px;width:100%;color:#4ade80;font-weight:600}
+#txHint{color:#aaa;font-size:15px;line-height:1.5}
+#txHint b{color:#4ade80}
+#txCtx{color:#aaa;font-size:16px;margin:6px 0;min-height:1.2em}
+#txCtx b{color:#4ade80}
+#txRngInfo{font-size:15px;color:#ddd;line-height:1.5;margin-bottom:8px}
 /* kijelölt rész (szakasz transzponálása) */
-.ln.rg{background:rgba(255,204,0,.08);box-shadow:-6px 0 0 rgba(255,204,0,.08),-9px 0 0 #ffcc00}
-.ch.rg:not(.sel){outline:1px dashed #b38f00}
+.ln.rg{background:rgba(255,204,0,.22);box-shadow:-6px 0 0 rgba(255,204,0,.22),-10px 0 0 #ffcc00;border-radius:3px}
+.ch.rg:not(.sel){outline:2px solid #ffcc00;background:#3a3000}
 .gap .lbl{cursor:pointer;border-radius:4px;padding:0 .2em}
 .gap .lbl:hover{color:#ffcc00;background:#262626}
+#rngHint{border:1px dashed #555;border-radius:8px;padding:8px 10px;margin:10px 0;font-size:14.5px;color:#aaa;line-height:1.45}
+#rngHint b{color:#ffcc00}
 #rngEd{border:1px solid #ffcc00;border-radius:8px;padding:4px 10px 10px;margin:10px 0;background:#1d1a0a}
 #rngEd h3{margin-top:6px}
 #rngInfo{font-size:15px;color:#ccc;line-height:1.45;margin-bottom:8px}
@@ -127,12 +158,13 @@ body.nm #nmBanner{display:block}
   </div>
   <button id="prevSong" class="hidden" title="előző dal a listában">◀ előző dal</button>
   <button id="nextSong" class="hidden" title="következő dal a listában">következő dal ▶</button>
-  <div id="modeSw" class="hidden"><button id="modeCh" class="on" title="akkordok szerkesztése">🎸 Akkordok</button><button id="modeNt" title="megjegyzések írása — az akkordok nem változnak">💬 Megjegyzések</button></div>
+  <div id="modeSw" class="hidden"><button id="modeCh" class="on" title="akkordok szerkesztése">🎸 Akkordok</button><button id="modeNt" title="megjegyzések írása — az akkordok nem változnak">💬 Megjegyzések</button><button id="modeTx" title="a dal szövegének javítása, sorok / szakaszok kihagyása, szöveg nélküli részek">✏️ Szöveg</button></div>
   <span style="margin-left:auto"></span>
   <button id="fsDown" class="fs" title="kisebb betű">A−</button><button id="fsUp" class="fs" title="nagyobb betű">A+</button>
 </header>
 
 <div id="nmBanner">💬 <b>MEGJEGYZÉS MÓD</b> — kattints egy szótagra: oda kerül a megjegyzés (pl. f#, lassan). Az akkordok most nem változhatnak. Ha végeztél: <b>🎸 Akkordok</b> gomb fent.</div>
+<div id="txBanner">✏️ <b>SZÖVEG MÓD</b> — kattints egy szótagra a javításhoz; sorok kihagyása: a sor végén a <b>✂</b>, vagy <kbd>Shift</kbd>+kattintás az első és az utolsó sorra. Az akkordok most nem változhatnak.</div>
 <div id="loginBox">
   <p>Ugyanazzal a GitHub kulccsal kell belépni, mint a <a href="KaraokeFeltoltes.html">Karaoke dal feltöltése</a> lapon
   (ha ott már beléptél ezen a gépen, itt magától belép).</p>
@@ -156,7 +188,29 @@ body.nm #nmBanner{display:block}
   <div id="side">
     <div id="songInfo" class="mut">Nincs dal kiválasztva.</div>
 
-    <div id="rngEd" class="hidden">
+    <div id="txEd">
+      <h3>Szöveg</h3>
+      <div id="txHint">
+        <b>Javítás:</b> kattints egy szótagra, és írd át (ékezet, elírás, szóköz).<br>
+        <b>Sorok / szakasz kihagyása:</b> a sor végén a <b>✂</b> jel, vagy <kbd>Shift</kbd>+kattintás az első, majd az utolsó sorra.
+        Mindig egész ütemek esnek ki, így a ritmus és az akkordok nem csúsznak el.<br>
+        <b>♪ Szöveg nélküli részek:</b> a lenyílóval állítható, mennyi maradjon belőlük.<br>
+        <span class="mut">Az időzítés sosem változik, minden visszaállítható.</span></div>
+      <div id="txSyl" class="hidden">
+        <input type="text" id="syIn" autocomplete="off" spellcheck="false">
+        <label style="font-size:15px;color:#ccc;display:block;margin:6px 0"><input type="checkbox" id="spAfter"> szóköz utána (itt véget ér a szó)</label>
+        <div id="txCtx"></div>
+        <div class="row"><button id="syPrev" title="←">◀ előző szótag</button><button id="syNext" title="→ vagy Enter">következő ▶</button></div>
+      </div>
+      <div id="txRng" class="hidden">
+        <div id="txRngInfo"></div>
+        <div class="row"><button class="red" id="txCut">✂ Kihagyás</button><button id="txRngClear" title="Esc">Mégse</button></div>
+      </div>
+    </div>
+    <div id="rngHint" class="chOnlySide"><b>Egy rész fel / le vitele</b> (pl. csak a refrén):<br>
+      <kbd>Shift</kbd>+kattintás a rész <b>első</b> szótagjára, majd <kbd>Shift</kbd>+kattintás az <b>utolsóra</b>.
+      Vagy kattints egy <b>♪ közjáték</b> feliratra: kijelöli az utána jövő szakaszt.</div>
+    <div id="rngEd" class="hidden chOnlySide">
       <h3>Kijelölt rész</h3>
       <div id="rngInfo"></div>
       <div class="row"><button id="rDown2" title="egy egész hanggal lejjebb">− 1 hang</button><button id="rDown" title="fél hanggal lejjebb (↓)">− fél hang</button></div>
@@ -165,9 +219,9 @@ body.nm #nmBanner{display:block}
       <label><input type="checkbox" id="rNotes"> a megjegyzésben álló hangnév is (pl. f#)</label>
     </div>
 
-    <h3 id="selTitle">Kiválasztott akkord</h3>
-    <div id="selBox" class="mut">Kattints egy akkordra vagy egy szótagra.</div>
-    <div id="selEd" class="hidden">
+    <h3 id="selTitle" class="chOnlySide">Kiválasztott akkord</h3>
+    <div id="selBox" class="mut chOnlySide">Kattints egy akkordra vagy egy szótagra.</div>
+    <div id="selEd" class="hidden chOnlySide">
       <input type="text" id="chIn" autocomplete="off" spellcheck="false" title="Írd be magyar jelöléssel: C, Dm, G7, H7, B (= angol Bb), Fisz / F#, Esz / Eb …">
       <div id="noteBox" class="hidden">
         <input type="text" id="noteIn" autocomplete="off" spellcheck="false" maxlength="30" placeholder="megjegyzés, pl. f# vagy lassan">
@@ -228,7 +282,7 @@ body.nm #nmBanner{display:block}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
-<script src="karaoke-core.js?v=202612091815"></script>
+<script src="karaoke-core.js?v=202612101330"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script>
 // ============================================================
@@ -271,7 +325,12 @@ try{cmpMode=localStorage.getItem('akkordCmp')||'saved'}catch(e){}
 const bakPath=()=>chPath+'.bak';
 const chordsOf=txt=>txt?parseLrc(txt).lines.map(l=>({t:l.t,c:l.syl.map(x=>x.s).join('').trim()})).filter(x=>x.c):[];
 let key=null,selId=null,nextId=1,undo=[],typing=false;
-let rng=null,anchor=null,shownGaps=[];   // kijelölt rész: [kezdet, vég] mp-ben (vég lehet Infinity = a dal végéig)
+let rng=null,anchor=null,shownGaps=[];
+// szöveg mód: a dal szövege (.lrc), kihagyott részek, szöveg nélküli részek kezelése
+let textMode=false,lrcSha=null,lrcRaw='',lrcBak=false,CUTS=[],GOV={elo:'',list:[]},origTx='',ORIGT=[];
+let tSel=null,tRng=null,tAnchor=null,txTyping=false;
+const fmt3=t=>{const ms=Math.max(0,Math.round(t*1000));return String(Math.floor(ms/60000)).padStart(2,'0')+':'+((ms%60000)/1000).toFixed(3).padStart(6,'0');};
+const serTx=()=>JSON.stringify({s:lines.map(l=>l.syl.map(x=>x.s)),c:CUTS.map(c=>c.map(x=>+x.toFixed(3))),g:GOV});   // kijelölt rész: [kezdet, vég] mp-ben (vég lehet Infinity = a dal végéig)
 
 // ---------- belépés ----------
 async function login(tok){
@@ -381,13 +440,15 @@ function setBrowse(on){
 }
 
 // ---------- dal betöltése ----------
-const dirty=()=>!!song&&ser()!==origSer;
+const dirty=()=>!!song&&(ser()!==origSer||serTx()!==origTx);
 async function openSong(s){
   if(dirty()&&!confirm('A mostani dal akkordjai nincsenek elmentve. Eldobod a módosításokat?'))return;
   try{localStorage.setItem('akkordUtolso',s.url);}catch(e){}
   $('song').innerHTML='<div id="empty">Betöltés…</div>';selId=null;showSel();
   try{
-    const txt=await getRaw(s.url,BRANCH);
+    const lj=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(s.url)}?ref=${encodeURIComponent(BRANCH)}`);
+    const txt=unb64(lj.content);
+    let lbak=false;try{await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(s.url+'.bak')}?ref=${encodeURIComponent(BRANCH)}`);lbak=true;}catch(e){if(e.status!==404)throw e;}
     const path=chordUrlFor(s.url);let sha=null,ctxt='';
     try{const j=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path)}?ref=${encodeURIComponent(BRANCH)}`);sha=j.sha;ctxt=unb64(j.content);}
     catch(e){if(e.status!==404)throw e;}
@@ -397,6 +458,9 @@ async function openSong(s){
     BAK=bsha?chordsOf(btxt):null;bakSha=bsha;origTxt=ctxt;
     song=s;lrc=parseLrc(txt);chPath=path;chSha=sha;rng=null;anchor=null;
     lines=lrc.lines.filter(l=>l.syl.map(x=>x.s).join('').trim());
+    lrcSha=lj.sha;lrcRaw=txt;lrcBak=lbak;CUTS=karaokeParseCuts(lrc.meta);
+    {const g=karaokeParseGaps(lrc.meta);GOV={elo:g.elo,list:g.list.map(x=>({t:+x.t.toFixed(2),v:x.v}))};}
+    ORIGT=lines.map(l=>l.syl.map(x=>x.s));origTx=serTx();tSel=null;tRng=null;tAnchor=null;
     const cp=ctxt?parseLrc(ctxt):{meta:{},lines:[]};chMeta=cp.meta;
     CH=cp.lines.map(l=>({id:nextId++,t:l.t,c:l.syl.map(x=>x.s).join('').trim()})).filter(x=>x.c);
     songLen=Math.max(lrc.length||0,...CH.map(c=>c.t+2),0);
@@ -485,6 +549,9 @@ function render(){
   if(!song)return;
   if(!lines.length){box.innerHTML='<div id="empty">Ebben a dalban nincs időzített szöveg.</div>';return;}
   const {ends,onSyl,gaps}=layout();
+  const TM=lrc.timing,anc=lines.map(l=>karaokeLineAnchor(TM,l)),cutOf=i=>CUTS.findIndex(([a,b])=>anc[i]>=a-0.01&&anc[i]<b-0.01);
+  const pend=tRng?cutForSel():null,willCut=i=>!!pend&&anc[i]>=pend[0]-0.01&&anc[i]<pend[1]-0.01;
+  const barsOf=(a,b)=>Math.round((TM.beatAt(b)-TM.beatAt(a))/TM.barQ(a)*10)/10;
   const base=cmpMode==='bak'?BAK:cmpMode==='saved'?ORIG:null,B=base?layout(base):null;
   const names=a=>a.map(c=>c.c).join(' ');
   // eltér-e az itteni akkord a régitől? → a régi kicsiben, más színnel
@@ -498,22 +565,40 @@ function render(){
   };
   const gapRow=g=>{
     const [from,to]=gapRange(g,ends),cs=gaps[g];
-    if(!cs.length&&(!B||!B.gaps[g].length)&&to-from<2.5)return;
+    const txSel=textMode&&g<lines.length&&cutOf(g)<0&&to-from>=TM.barSec(from)*0.95;
+    if(!cs.length&&(!B||!B.gaps[g].length)&&to-from<2.5&&!txSel)return;
     const d=document.createElement('div');d.className='gap';shownGaps.push(g);
     d.innerHTML='<span class="lbl" data-g="'+g+'" title="kattints: az utána jövő szakasz kijelölése (fel / le vitelhez)">'+(g===0?'♪ előjáték':g===lines.length?'♪ vége':'♪ közjáték')+' '+fmtS(from)+'</span>';
     const m=B?oldMark(cs,B.gaps[g],true):null;
     cs.forEach(c=>{const e=chip(c,true);if(m==='new')e.classList.add('new');d.appendChild(e);});
     if(m&&m!=='new'){const o=m;o.textContent='régi: '+o.textContent;d.appendChild(o);}
     const a=document.createElement('span');a.className='add';a.textContent='+';a.title='új akkord ide';a.dataset.gap=g;d.appendChild(a);
+    if(txSel){   // szöveg módban: mennyi maradjon ebből a szöveg nélküli részből (a lerövidített lejátszásnál)
+      const key=g===0?'elo':null,cur=key?GOV.elo:((GOV.list.find(x=>Math.abs(x.t-lines[g].t)<0.03)||{}).v||'');
+      const sel=document.createElement('select');sel.dataset.gap=g;sel.className=cur?'set':'';
+      sel.title='Mennyi maradjon ebből a szöveg nélküli részből lejátszáskor (ha a vezérlőn nincs bekapcsolva a teljes hossz)';
+      (g===0?[['','automatikus (kb. 2 ütem)'],['1','1 ütem marad'],['2','2 ütem marad'],['4','4 ütem marad'],['teljes','teljes hosszban']]
+            :[['','automatikus'],['ki','teljesen kivágva'],['1','1 ütem marad'],['2','2 ütem marad'],['4','4 ütem marad'],['teljes','teljes hosszban']])
+        .forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===cur)o.selected=true;sel.appendChild(o);});
+      d.appendChild(sel);
+      const bs=document.createElement('span');bs.className='bars';bs.textContent=barsOf(from,to)+' ütem';d.appendChild(bs);
+    }
     box.appendChild(d);
   };
   gapRow(0);
   lines.forEach((l,i)=>{
-    const d=document.createElement('div');d.className='ln'+(rng&&(inRng(l.syl[0].t)||inRng(l.syl[l.syl.length-1].t))?' rg':'');
+    const ci=cutOf(i);
+    if(ci>=0&&(i===0||cutOf(i-1)!==ci)){   // kihagyott rész fejléce
+      const [a,b]=CUTS[ci],n=lines.filter((x,j)=>cutOf(j)===ci).length,h=document.createElement('div');h.className='cutHdr';
+      h.innerHTML='✂ Kihagyva: '+n+' sor, '+barsOf(a,b)+' ütem ('+fmtS(a)+'–'+fmtS(b)+')';
+      const r=document.createElement('button');r.textContent='↺ Visszaállítás';r.dataset.cut=ci;h.appendChild(r);box.appendChild(h);
+    }
+    const d=document.createElement('div');d.className='ln'+(rng&&(inRng(l.syl[0].t)||inRng(l.syl[l.syl.length-1].t))?' rg':'')+(ci>=0?' del':'')+(willCut(i)&&ci<0?' trg':'');
+    if(ci<0){const x=document.createElement('span');x.className='lnCut';x.textContent='✂';x.title='ennek a sornak a kihagyása (Shift+kattintással több sor)';x.dataset.i=i;d.appendChild(x);}
     let wd=null;
     l.syl.forEach((x,k)=>{
       if(!wd){wd=document.createElement('span');wd.className='wd';d.appendChild(wd);}
-      const sy=document.createElement('span');sy.className='sy';sy.dataset.i=i;sy.dataset.k=k;
+      const sy=document.createElement('span');sy.className='sy'+(tSel&&tSel.i===i&&tSel.k===k&&textMode?' tsel':'');sy.dataset.i=i;sy.dataset.k=k;
       const cs=document.createElement('span');cs.className='cs';
       const m=B?oldMark(onSyl[i][k],B.onSyl[i][k],false):null;
       onSyl[i][k].forEach(c=>{const e=chip(c,false);if(m==='new')e.classList.add('new');cs.appendChild(e);});
@@ -586,10 +671,20 @@ function diffCount(){
   const a=origSer?origSer.split('\n'):[],b=ser()?ser().split('\n'):[],sa=new Set(a),sb=new Set(b);
   const ra=a.filter(x=>!sb.has(x)),rb=b.filter(x=>!sa.has(x)),tm=x=>x.split('|')[0];
   const tb=new Set(rb.map(tm)),same=ra.filter(x=>tb.has(tm(x))).length;   // ugyanott, más akkord
-  return same+Math.max(ra.length-same,rb.length-same);
+  return same+Math.max(ra.length-same,rb.length-same)+txDiffCount();
 }
-function pushUndo(){undo.push(JSON.stringify({CH,key}));if(undo.length>300)undo.shift();}
-function changed(rerender=true){if(rerender){render();if(selId)select(selId,false);}showSel();refresh();}
+function txDiffCount(){
+  if(!song||serTx()===origTx)return 0;
+  let n=0;lines.forEach((l,i)=>l.syl.forEach((x,k)=>{if(x.s!==ORIGT[i][k])n++;}));
+  const o=JSON.parse(origTx);
+  const cs=a=>a.map(c=>c.join('-')),oc=cs(o.c),nc=cs(CUTS.map(c=>c.map(x=>+x.toFixed(3))));
+  n+=nc.filter(x=>!oc.includes(x)).length+oc.filter(x=>!nc.includes(x)).length;
+  const gs=g=>[(g.elo?'elo='+g.elo:'')].concat(g.list.map(x=>x.t+'='+x.v)).filter(Boolean),og=gs(o.g),ng=gs(GOV);
+  n+=ng.filter(x=>!og.includes(x)).length+og.filter(x=>!ng.includes(x)).length;
+  return Math.max(1,n);
+}
+function pushUndo(){undo.push(JSON.stringify({CH,key,T:lines.map(l=>l.syl.map(x=>x.s)),C:CUTS,G:GOV}));if(undo.length>300)undo.shift();}
+function changed(rerender=true){if(rerender){render();if(selId)select(selId,false);}showSel();refresh();if(textMode)showTx();}
 function addAt(t){
   pushUndo();
   const a=activeAt(t);
@@ -635,7 +730,7 @@ function setRng(a,b){
   render();if(selId)select(selId,false);showRng();
 }
 function showRng(){
-  $('rngEd').classList.toggle('hidden',!rng);if(!rng)return;
+  $('rngEd').classList.toggle('hidden',!rng);$('rngHint').classList.toggle('hidden',!!rng||noteMode);if(!rng)return;
   const cs=CH.filter(c=>inRng(c.t)&&!isChordNote(c.c)&&c.c!=='N.C.');
   const ls=lines.filter(l=>l.syl.some(x=>inRng(x.t)));
   const txt=l=>esc(l.syl.map(x=>x.s).join('').trim().slice(0,32));
@@ -684,7 +779,68 @@ function transposeAll(d){
 }
 function doUndo(){
   if(!undo.length)return;const u=JSON.parse(undo.pop());CH=u.CH;key=u.key;
+  if(u.T){u.T.forEach((a,i)=>a.forEach((x,k)=>{if(lines[i]&&lines[i].syl[k])lines[i].syl[k].s=x;}));CUTS=u.C;GOV=u.G;showTx();}
   if(!CH.some(c=>c.id===selId))selId=null;changed();
+}
+
+// ---------- szöveg mód ----------
+function cutForSel(){if(!tRng)return null;return karaokeCutForLines(lrc.timing,lines,Math.min(tRng.i0,tRng.i1),Math.max(tRng.i0,tRng.i1));}
+function showTx(){
+  if(!$('txEd'))return;
+  const syl=textMode&&tSel&&lines[tSel.i]?lines[tSel.i].syl[tSel.k]:null;
+  $('txSyl').classList.toggle('hidden',!syl||!!tRng);$('txRng').classList.toggle('hidden',!tRng);
+  $('txHint').classList.toggle('hidden',!!syl||!!tRng);
+  if(syl&&!tRng){
+    const l=lines[tSel.i],last=tSel.k===l.syl.length-1;
+    if(document.activeElement!==$('syIn'))$('syIn').value=syl.s.replace(/\s+$/,'');
+    $('spAfter').checked=last||/\s$/.test(syl.s);$('spAfter').disabled=last;
+    $('txCtx').innerHTML=fmtS(syl.t)+' · '+l.syl.map((x,k)=>k===tSel.k?'<b>'+esc(x.s)+'</b>':esc(x.s)).join('');
+  }
+  if(tRng){
+    const i0=Math.min(tRng.i0,tRng.i1),i1=Math.max(tRng.i0,tRng.i1),c=cutForSel(),TM=lrc.timing;
+    const txt=l=>esc(l.syl.map(x=>x.s).join('').trim().slice(0,34));
+    if(!c){$('txRngInfo').innerHTML='<span class="warn">Ezt nem lehet egész ütemekre kerekítve kihagyni.</span>';$('txCut').disabled=true;return;}
+    const anc=lines.map(l=>karaokeLineAnchor(TM,l)),n=anc.filter(a=>a>=c[0]-0.01&&a<c[1]-0.01).length;
+    const bars=Math.round((TM.beatAt(c[1])-TM.beatAt(c[0]))/TM.barQ(c[0])*10)/10;
+    $('txRngInfo').innerHTML='Kijelölve: <b>'+(i1-i0+1)+' sor</b><br><i>„'+txt(lines[i0])+'…”</i>'+(i1>i0?'<br><i>… „'+txt(lines[i1])+'…”</i>':'')
+      +'<br>Kiesik: <b>'+bars+' ütem</b> ('+fmtS(c[0])+'–'+fmtS(c[1])+')'+(n!==i1-i0+1?'<br><span class="warn">Az ütemek miatt '+n+' sor esik ki (pirossal jelölve).</span>':'');
+    $('txCut').disabled=false;
+  }
+}
+function txSelect(i,k,focus=true){
+  tSel={i,k};tRng=null;tAnchor=null;txTyping=false;render();showTx();
+  const e=document.querySelector('.sy.tsel');if(e)e.scrollIntoView({block:'nearest'});
+  if(focus){$('syIn').focus();$('syIn').select();}
+}
+function txStep(d){
+  if(!tSel)return;const flat=[];lines.forEach((l,i)=>l.syl.forEach((x,k)=>flat.push([i,k])));
+  const j=flat.findIndex(([i,k])=>i===tSel.i&&k===tSel.k)+d;if(j>=0&&j<flat.length)txSelect(flat[j][0],flat[j][1]);
+}
+function txSetRng(i){
+  if(tAnchor===null)tAnchor=tSel?tSel.i:i;
+  tRng={i0:tAnchor,i1:i};render();showTx();
+}
+function txDoCut(){
+  const c=cutForSel();if(!c)return;pushUndo();
+  CUTS.push([+c[0].toFixed(3),+c[1].toFixed(3)]);
+  CUTS=karaokeParseCuts({kihagy:CUTS.map(([a,b])=>fmt3(a)+'-'+fmt3(b)).join(';')});
+  tRng=null;tAnchor=null;tSel=null;changed();showTx();
+}
+function txRestore(ci){pushUndo();CUTS.splice(ci,1);changed();showTx();}
+function setGap(g,v){
+  pushUndo();
+  if(g===0)GOV.elo=v;
+  else{const t=+lines[g].t.toFixed(2);GOV.list=GOV.list.filter(x=>Math.abs(x.t-t)>=0.03);if(v)GOV.list.push({t,v});}
+  changed();
+}
+function setMode(m){
+  noteMode=m==='nt';textMode=m==='tx';
+  document.body.classList.toggle('nm',noteMode);document.body.classList.toggle('tm',textMode);
+  $('modeCh').classList.toggle('on',m==='ch');$('modeNt').classList.toggle('on',noteMode);$('modeTx').classList.toggle('on',textMode);
+  const c=selCh();if(textMode||(c&&isChordNote(c.c)!==noteMode))selId=null;
+  if(textMode){rng=null;anchor=null;}else{tSel=null;tRng=null;tAnchor=null;}
+  $('selBox').textContent=noteMode?'Kattints egy szótagra a megjegyzéshez, vagy egy meglévő megjegyzésre.':'Kattints egy akkordra vagy egy szótagra.';
+  render();if(selId)select(selId,false);else showSel();showRng();showTx();
 }
 
 // ---------- mentés ----------
@@ -696,32 +852,78 @@ async function save(force=false){
   if(!song)return;
   const btn=$('saveBtn');btn.disabled=true;$('saveMsg').innerHTML='Mentés…';
   try{
-    if(force){try{chSha=(await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(chPath)}?ref=${encodeURIComponent(BRANCH)}`)).sha;}catch(e){if(e.status===404)chSha=null;else throw e;}}
-    const n=diffCount();
-    // Az első kézi mentés előtt az eredeti (generált) akkordfájl megmarad .bak néven — később is megnézhető / visszaállítható
-    if(!bakSha&&chSha&&origTxt&&!/ferenc|kézzel/i.test(chMeta.by||'')){
-      $('saveMsg').innerHTML='Az eredeti akkordok mentése (.bak)…';
-      try{const rb=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(bakPath())}`,{method:'PUT',body:JSON.stringify({
-          message:'Akkordok: '+song.id+' '+song.title+' — az eredeti (generált) akkordok megőrzése\n\n'+bakPath(),content:b64(origTxt),branch:BRANCH})});
-        bakSha=rb.content.sha;}
-      catch(e){if(e.status!==422)throw e;bakSha='?';}   // 422: már van ilyen .bak — az marad
-      BAK=chordsOf(origTxt);
-      $('saveMsg').innerHTML='Mentés…';
-    }
-    const body={message:'Akkordok: '+song.id+' '+song.title+' — kézzel javítva ('+n+' változás)\n\n'+chPath+'\n\nMentve az AkkordSzerkeszto.html lapról.',
-      content:b64(fileText()),branch:BRANCH};
-    if(chSha)body.sha=chSha;
-    const r=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(chPath)}`,{method:'PUT',body:JSON.stringify(body)});
-    chSha=r.content.sha;chMeta={ti:chMeta.ti,by:'Ferenc — kézzel javított akkordok'};origSer=ser();
-    origTxt=fileText();ORIG=CH.map(c=>({t:c.t,c:c.c}));render();if(selId)select(selId,false);
-    $('saveMsg').innerHTML='<span class="ok">✔ Elmentve ('+new Date().toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})+').</span>\nKb. 1–2 perc múlva a karaoke vezérlő már ezt használja (ha nyitva van, töltsd újra a dalt).';
+    const done=[];
+    if(ser()!==origSer){await saveChords(force);done.push('akkordok');}
+    if(serTx()!==origTx){await saveLrc(force);done.push('szöveg');}
+    render();if(selId)select(selId,false);
+    $('saveMsg').innerHTML='<span class="ok">✔ Elmentve: '+done.join(' és ')+' ('+new Date().toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})+').</span>\nKb. 1–2 perc múlva a karaoke vezérlő már ezt használja (ha nyitva van, töltsd újra a dalt).';
   }catch(e){
     if(e.status===409||e.status===422){
-      $('saveMsg').innerHTML='<span class="no">✘ Ezt az akkordfájlt közben máshol is módosították.</span>\n<button class="red" id="forceBtn">Felülírom az enyémmel</button>';
+      $('saveMsg').innerHTML='<span class="no">✘ Ezt a dalt közben máshol is módosították.</span>\n<button class="red" id="forceBtn">Felülírom az enyémmel</button>';
       $('forceBtn').onclick=()=>save(true);
     }else $('saveMsg').innerHTML='<span class="no">✘ A mentés nem sikerült: '+esc(e.message)+'</span>';
   }
   refresh();
+}
+async function saveChords(force){
+  if(force){try{chSha=(await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(chPath)}?ref=${encodeURIComponent(BRANCH)}`)).sha;}catch(e){if(e.status===404)chSha=null;else throw e;}}
+  const n=diffCount()-txDiffCount();
+  // Az első kézi mentés előtt az eredeti (generált) akkordfájl megmarad .bak néven — később is megnézhető / visszaállítható
+  if(!bakSha&&chSha&&origTxt&&!/ferenc|kézzel/i.test(chMeta.by||'')){
+    $('saveMsg').innerHTML='Az eredeti akkordok mentése (.bak)…';
+    try{const rb=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(bakPath())}`,{method:'PUT',body:JSON.stringify({
+        message:'Akkordok: '+song.id+' '+song.title+' — az eredeti (generált) akkordok megőrzése\n\n'+bakPath(),content:b64(origTxt),branch:BRANCH})});
+      bakSha=rb.content.sha;}
+    catch(e){if(e.status!==422)throw e;bakSha='?';}   // 422: már van ilyen .bak — az marad
+    BAK=chordsOf(origTxt);
+    $('saveMsg').innerHTML='Mentés…';
+  }
+  const body={message:'Akkordok: '+song.id+' '+song.title+' — kézzel javítva ('+n+' változás)\n\n'+chPath+'\n\nMentve az AkkordSzerkeszto.html lapról.',
+    content:b64(fileText()),branch:BRANCH};
+  if(chSha)body.sha=chSha;
+  const r=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(chPath)}`,{method:'PUT',body:JSON.stringify(body)});
+  chSha=r.content.sha;chMeta={ti:chMeta.ti,by:'Ferenc — kézzel javított akkordok'};origSer=ser();
+  origTxt=fileText();ORIG=CH.map(c=>({t:c.t,c:c.c}));
+}
+// A dal szövegfájlja (.lrc): az időbélyegek változatlanok; csak a javított sorok szövege változik,
+// és a fejlécbe kerül a [kihagy:…] és a [koz:…] sor (ha van mit)
+function lrcText(){
+  const out=[],meta=[];
+  if(CUTS.length)meta.push('[kihagy:'+CUTS.map(([a,b])=>fmt3(a)+'-'+fmt3(b)).join(';')+']');
+  const gl=(GOV.elo?['elo='+GOV.elo]:[]).concat(GOV.list.slice().sort((x,y)=>x.t-y.t).map(x=>fmt(x.t)+'='+x.v));
+  if(gl.length)meta.push('[koz:'+gl.join(';')+']');
+  let metaDone=false;
+  for(const raw of lrcRaw.replace(/^﻿/,'').split(/\r?\n/)){
+    if(/^\s*\[(kihagy|koz)\s*:/i.test(raw))continue;
+    const tags=[...raw.matchAll(/\[(\d+:\d+(?:[.,]\d+)?)\]/g)];
+    if(tags.length&&!metaDone){out.push(...meta);metaDone=true;}
+    if(tags.length===1&&/^\s*\[\d/.test(raw)){
+      const t=parseLrcTime(tags[0][1]),i=lines.findIndex(l=>Math.abs(l.t-t)<0.005);
+      if(i>=0&&lines[i].syl.some((x,k)=>x.s!==ORIGT[i][k])){
+        out.push('['+tags[0][1]+']'+lines[i].syl.map(x=>'<'+fmt(x.t)+'>'+x.s).join(''));continue;}
+    }
+    out.push(raw);
+  }
+  if(!metaDone)out.push(...meta);
+  const nl=/\r\n/.test(lrcRaw)?'\r\n':'\n';   // az eredeti sorvég marad
+  return out.join(nl).replace(/(\r?\n)*$/,nl);
+}
+async function saveLrc(force){
+  const path=song.url;
+  if(force)lrcSha=(await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path)}?ref=${encodeURIComponent(BRANCH)}`)).sha;
+  // az első szövegjavítás előtt az eredeti szövegfájl megmarad .bak néven
+  if(!lrcBak){
+    $('saveMsg').innerHTML='Az eredeti szöveg mentése (.bak)…';
+    try{await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path+'.bak')}`,{method:'PUT',body:JSON.stringify({
+        message:'Szöveg: '+song.id+' '+song.title+' — az eredeti szövegfájl megőrzése\n\n'+path+'.bak',content:b64(lrcRaw),branch:BRANCH})});}
+    catch(e){if(e.status!==422)throw e;}
+    lrcBak=true;$('saveMsg').innerHTML='Mentés…';
+  }
+  const txt=lrcText(),n=txDiffCount();
+  const r=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path)}`,{method:'PUT',body:JSON.stringify({
+    message:'Szöveg: '+song.id+' '+song.title+' — javítás / kihagyás ('+n+' változás)\n\n'+path+'\n\nMentve az AkkordSzerkeszto.html lapról (szöveg mód).',
+    content:b64(txt),branch:BRANCH,sha:lrcSha})});
+  lrcSha=r.content.sha;lrcRaw=txt;ORIGT=lines.map(l=>l.syl.map(x=>x.s));origTx=serTx();
 }
 
 // ---------- események ----------
@@ -742,21 +944,27 @@ const fixHH=()=>document.documentElement.style.setProperty('--hh',document.query
 window.addEventListener('resize',fixHH);fixHH();$('nextSong').onclick=()=>stepSong(1);
 // ---------- megjegyzés mód ----------
 let noteMode=false;
-function setNoteMode(on){
-  noteMode=on;document.body.classList.toggle('nm',on);
-  $('modeCh').classList.toggle('on',!on);$('modeNt').classList.toggle('on',on);
-  const c=selCh();if(c&&isChordNote(c.c)!==on){selId=null;}
-  $('selBox').textContent=on?'Kattints egy szótagra a megjegyzéshez, vagy egy meglévő megjegyzésre.':'Kattints egy akkordra vagy egy szótagra.';
-  render();if(selId)select(selId,false);else showSel();
-}
+function setNoteMode(on){setMode(on?'nt':'ch');}
 $('modeCh').onclick=()=>setNoteMode(false);
 $('modeNt').onclick=()=>setNoteMode(true);
+$('modeTx').onclick=()=>setMode('tx');
 function noteAt(t){   // új megjegyzés egy szótaghoz (az ott lévő akkord után)
   pushUndo();const n={id:nextId++,t:t+0.01,c:'(…)'};CH.push(n);changed();select(n.id);
   const i=$('noteIn');i.value='';i.focus();
 }
 $('song').onclick=e=>{
   const ch=e.target.closest('.ch'),sy=e.target.closest('.sy'),ad=e.target.closest('.add');
+  const rb=e.target.closest('.cutHdr button');
+  if(rb){txRestore(+rb.dataset.cut);return;}
+  if(e.target.closest('.gap select'))return;
+  if(textMode){
+    const lc=e.target.closest('.lnCut');
+    if(lc){const i=+lc.dataset.i;if(e.shiftKey&&(tRng||tSel))txSetRng(i);else{tSel=null;tAnchor=i;txSetRng(i);}return;}
+    if(!sy)return;
+    const i=+sy.dataset.i,k=+sy.dataset.k;
+    if(e.shiftKey){e.preventDefault();window.getSelection&&window.getSelection().removeAllRanges();txSetRng(i);return;}
+    txSelect(i,k);return;
+  }
   if(noteMode){
     if(ch&&ch.classList.contains('cm')){select(+ch.dataset.id,false);return;}
     if(sy){const i=+sy.dataset.i,k=+sy.dataset.k,x=lines[i].syl[k],here=layout().onSyl[i][k].filter(c=>isChordNote(c.c));
@@ -829,9 +1037,29 @@ $('noteIn').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault
 // üresen hagyott megjegyzés nem marad meg
 $('noteIn').onblur=()=>{const c=selCh();if(c&&c.c==='(…)'){CH=CH.filter(x=>x!==c);selId=null;changed();}else render();};
 $('saveBtn').onclick=()=>save();
+$('song').addEventListener('change',e=>{const g=e.target.closest('.gap select');if(g)setGap(+g.dataset.gap,g.value);});
+$('syIn').onfocus=()=>{txTyping=false;};
+$('syIn').oninput=()=>{
+  if(!tSel)return;const x=lines[tSel.i].syl[tSel.k];if(!txTyping){pushUndo();txTyping=true;}
+  const v=$('syIn').value.replace(/^\s+/,'').replace(/\s+$/,'');
+  x.s=v+($('spAfter').checked&&tSel.k<lines[tSel.i].syl.length-1?' ':'');
+  const t=document.querySelector('.sy.tsel .tx');if(t)t.textContent=x.s.replace(/\s+$/,'');
+  $('txCtx').innerHTML=fmtS(x.t)+' · '+lines[tSel.i].syl.map((y,k)=>k===tSel.k?'<b>'+esc(y.s)+'</b>':esc(y.s)).join('');refresh();
+};
+$('syIn').onkeydown=e=>{
+  if(e.key==='Enter'||(e.key==='ArrowRight'&&$('syIn').selectionStart===$('syIn').value.length)){e.preventDefault();txStep(1);}
+  else if(e.key==='ArrowLeft'&&$('syIn').selectionStart===0&&$('syIn').selectionEnd===0){e.preventDefault();txStep(-1);}
+  else if(e.key==='Escape'){$('syIn').blur();tSel=null;render();showTx();}
+  e.stopPropagation();
+};
+$('syIn').onblur=()=>{txTyping=false;};
+$('spAfter').onchange=()=>{if(!tSel)return;pushUndo();const x=lines[tSel.i].syl[tSel.k];x.s=x.s.replace(/\s+$/,'')+($('spAfter').checked?' ':'');changed();showTx();};
+$('syPrev').onclick=()=>txStep(-1);$('syNext').onclick=()=>txStep(1);
+$('txCut').onclick=txDoCut;$('txRngClear').onclick=()=>{tRng=null;tAnchor=null;render();showTx();};
 $('undoBtn').onclick=doUndo;
-$('revertBtn').onclick=()=>{if(!confirm('Visszaállítod a betöltéskori akkordokat? (A mostani módosítások elvesznek.)'))return;
+$('revertBtn').onclick=()=>{if(!confirm('Visszaállítod a betöltéskori állapotot (akkordok és szöveg)? (A mostani módosítások elvesznek.)'))return;
   pushUndo();CH=origSer?origSer.split('\n').map(x=>{const [t,c]=x.split('|');return{id:nextId++,t:parseLrcTime(t),c};}):[];
+  {const o=JSON.parse(origTx);o.s.forEach((a,i)=>a.forEach((x,k)=>{if(lines[i]&&lines[i].syl[k])lines[i].syl[k].s=x;}));CUTS=o.c;GOV=o.g;}
   key=hnDetectKey(sorted(),songLen);selId=null;changed();};
 $('cmpSel').onchange=()=>{cmpMode=$('cmpSel').value;try{localStorage.setItem('akkordCmp',cmpMode)}catch(e){}render();if(selId)select(selId,false);};
 $('bakBtn').onclick=()=>{if(!BAK)return;
@@ -855,6 +1083,13 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!$('saveBtn').disabled)save();return;}
   if(!song||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(textMode){
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();txStep(e.key==='ArrowRight'?1:-1);}
+    else if((e.key==='Delete'||e.key==='Backspace')&&tRng){e.preventDefault();txDoCut();}
+    else if(e.key==='Enter'&&tSel){e.preventDefault();$('syIn').focus();}
+    else if(e.key==='Escape'){tSel=null;tRng=null;tAnchor=null;render();showTx();}
+    return;
+  }
   if(rng&&!noteMode&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();transposeRng(e.key==='ArrowUp'?1:-1);return;}
   if(rng&&e.key==='Escape'){e.preventDefault();setRng(null);return;}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const d=e.key==='ArrowRight'?1:-1;if(e.shiftKey)moveSel(d);else navSel(d);}
