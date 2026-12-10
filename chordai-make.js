@@ -285,6 +285,7 @@ function renderMake(){
   const tb = $('mkLines'); tb.innerHTML = '';
   if(MK && !MK.err){
     const fmt1 = t => (Math.round(t * 10) / 10).toFixed(1);
+    const shownTx = mkTimingOnly && mkOldLrc ? (() => { const sl = parseLrc(mkShownLrc()).lines.filter(l => l.syl.some(x => x.s.trim())); return sl.length === MK.LL.length ? sl.map(l => l.syl.map(x => x.s).join('').trim()) : []; })() : [];
     MK.LL.forEach(L => {
       const tr = tb.insertRow(); tr.dataset.n = L.n;
       const td = tr.insertCell(); td.className = 'tm';
@@ -296,7 +297,7 @@ function renderMake(){
       td.append(inp, ' ', b1, b2, b3);
       if(L.ovr){ const b4 = document.createElement('button'); b4.textContent = '↺'; b4.title = 'vissza a számolt időre'; b4.onclick = () => { delete OVR[L.n]; mkRebuild(); }; td.append(b4); }
       const tx = tr.insertCell();
-      tx.innerHTML = L.ix.map(i => esc(MK.W[i].txt)).join('') + ' <span class="src">' + (L.ovr ? 'kézi' : L.exact ? 'akkord' : L.rep ? 'ismétlésből' : 'becsült') + '</span>';
+      tx.innerHTML = (shownTx[L.n] !== undefined ? esc(shownTx[L.n]) : L.ix.map(i => esc(MK.W[i].txt)).join('')) + ' <span class="src">' + (L.ovr ? 'kézi' : L.exact ? 'akkord' : L.rep ? 'ismétlésből' : 'becsült') + '</span>';
     });
   }
   // mentés
@@ -315,7 +316,7 @@ function mkRebuild(){ mkBuild(); renderMake(); }
 function mkLoadView(){
   if(!mkView) mkView = KaraokeView($('mkKv'), { next: 6 });
   if(!MK || MK.err){ mkView.clear(); return; }
-  const p = parseLrc(MK.lrc);
+  const p = parseLrc(mkShownLrc());
   mkView.load(p);
   mkView.setChords(MK.chords.map(c => ({ t: c.t, c: hnChord(c.c, 0, MK.key) })));
   $('mkPos').max = MK.len; mkView.render(mkT || null);
@@ -388,6 +389,25 @@ $('mkPlay').onclick = mkToggle;
 $('mkRew').onclick = () => mkSeek(0);
 $('mkPos').oninput = () => mkSeek(parseFloat($('mkPos').value));
 
+// Elmentett dal: a GitHubon lévő szöveg (a Karaoke szerkesztőben tett javításokkal) + az itt számolt idők.
+// Ha a sorok száma eltér, hibát dob (nem ment).
+let mkOldLrc = '';
+function mkMerge(oldT, newT){
+  const om = parseLrc(oldT).meta;
+  const ol = parseLrc(oldT).lines.filter(l => l.syl.some(x => x.s.trim())), nl = parseLrc(newT).lines.filter(l => l.syl.some(x => x.s.trim()));
+  if(ol.length !== nl.length) throw new Error('A GitHubon lévő szöveg sorainak száma (' + ol.length + ') eltér az itteniétől (' + nl.length + ') — nem mentettem, nehogy a szöveg elcsússzon.');
+  const f = t => { const cs = Math.max(0, Math.round(t * 100)); return String(Math.floor(cs / 6000)).padStart(2, '0') + ':' + ((cs % 6000) / 100).toFixed(2).padStart(5, '0'); };
+  const body = ol.map((o, i) => { const n = nl[i];
+    const ts = o.syl.length === n.syl.length ? n.syl.map(x => x.t) : o.syl.map(x => x.t + n.t - o.t);   // ha más a szavak száma: a sor egyben tolódik
+    return '[' + f(ts[0]) + ']' + o.syl.map((x, k) => '<' + f(ts[k]) + '>' + x.s).join('').replace(/\s+$/, ''); });
+  const keep = ['kihagy', 'koz'].filter(k => om[k]).map(k => '[' + k + ':' + om[k] + ']');
+  const headL = newT.split('\n').filter(x => /^\[[a-z]+:/i.test(x));
+  headL.splice(headL.findIndex(x => /^\[by:/.test(x)) + 1, 0, ...keep);
+  return headL.concat(body).join('\n') + '\n';
+}
+// a megjelenítéshez: elmentett dalnál a GitHubon lévő szöveg (ha nem illeszthető, a Chord AI szöveg)
+function mkShownLrc(){ if(mkTimingOnly && mkOldLrc && MK && MK.lrc){ try{ return mkMerge(mkOldLrc, MK.lrc); }catch(e){} } return MK.lrc; }
+
 // ---------- elmentett Chord AI dal újra megnyitása ----------
 (function(){
   const sel = $('mkOpen');
@@ -409,7 +429,7 @@ async function mkOpenSong(x){
     const kz = /^(\d+)\|(.*)$/.exec(meta.kezi || '');
     if(kz){ kz[2].split(';').forEach(p => { const [n, t] = p.split('='); if(n !== '' && t) OVR[+n] = parseFloat(t); }); OVRN = -2; }
     $('mkTitle').value = x.title; $('mkArtist').value = x.artist || '';
-    mkSaved = { id: x.id, path: x.url }; mkTimingOnly = true;
+    mkSaved = { id: x.id, path: x.url }; mkTimingOnly = true; mkOldLrc = lrcT;
     if(meta.yt) ytLoad(meta.yt);
     render();
   }catch(e){ $('mkStat').innerHTML = '<span class="no">✘ Nem sikerült megnyitni: ' + esc(e.message) + '</span>'; }
@@ -424,7 +444,7 @@ async function mkFiles(files){
       const t = await f.text(); rawText = t; fileName = f.name;
       try{ const saved = localStorage.getItem('chordai:' + fileName); if(saved) rawText = saved; }catch(e){}
       AI = parseChordAI(rawText); cur = 0; OVR = {}; OVRN = -1; MKOFF = 0;
-      mkSaved = null; mkTimingOnly = false;   // új dal: a mentés mindig új dalként történik
+      mkSaved = null; mkTimingOnly = false; mkOldLrc = '';   // új dal: a mentés mindig új dalként történik
     }
   }
   if(AI && AI.title && !$('mkTitle').value){
@@ -523,18 +543,8 @@ async function mkSave(attempt = 1){
     // kihagyások, közjáték-beállítások) — innen csak a sorok / szavak ideje és a fejléc (kézi idők, eltolás, YouTube) frissül.
     let lrcOut = MK.lrc;
     if(!isNew){
-      const oldT = await getRaw(path, head), om = parseLrc(oldT).meta;
-      const ol = parseLrc(oldT).lines.filter(l => l.syl.some(x => x.s.trim())), nl = parseLrc(MK.lrc).lines.filter(l => l.syl.some(x => x.s.trim()));
-      if(ol.length !== nl.length) throw new Error('A GitHubon lévő szöveg sorainak száma (' + ol.length + ') eltér az itteniétől (' + nl.length + ') — nem mentettem, nehogy a szöveg elcsússzon.');
-      const f = t => { const cs = Math.max(0, Math.round(t * 100)); return String(Math.floor(cs / 6000)).padStart(2, '0') + ':' + ((cs % 6000) / 100).toFixed(2).padStart(5, '0'); };
-      const body = ol.map((o, i) => { const n = nl[i];
-        const ts = o.syl.length === n.syl.length ? n.syl.map(x => x.t) : o.syl.map(x => x.t + n.t - o.t);   // ha más a szavak száma: a sor egyben tolódik
-        return '[' + f(ts[0]) + ']' + o.syl.map((x, k) => '<' + f(ts[k]) + '>' + x.s).join('').replace(/\s+$/, ''); });
-      const keep = ['kihagy', 'koz'].filter(k => om[k]).map(k => '[' + k + ':' + om[k] + ']');
-      const headL = MK.lrc.split('\n').filter(x => /^\[[a-z]+:/i.test(x));
-      const bi = headL.findIndex(x => /^\[by:/.test(x)) + 1;
-      headL.splice(bi, 0, ...keep);
-      lrcOut = headL.concat(body).join('\n') + '\n';
+      const oldT = await getRaw(path, head);
+      lrcOut = mkMerge(oldT, MK.lrc);
     }
     const tree = [
       { path, mode: '100644', type: 'blob', content: lrcOut },
@@ -559,10 +569,10 @@ async function mkSave(attempt = 1){
     const nc = await gh(`/repos/${OWNER}/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message: msg, tree: nt.sha, parents: [head] }) });
     try{ await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha, force: false }) }); }
     catch(e){ if(e.status === 422 && attempt < 3){ mkLog('Közben más is módosított — újrapróbálom…'); return mkSave(attempt + 1); } throw e; }
-    mkSaved = { id, path }; mkTimingOnly = true;
+    mkSaved = { id, path }; mkTimingOnly = true; mkOldLrc = lrcOut;
     if(isNew){ const sel = $('mkOpen'), o = document.createElement('option'); o.value = path; o.textContent = id + ' · ' + title + (artist ? ' — ' + artist : '');
       KS.push({ id, title, artist, url: path, chordai: true }); if(sel.disabled){ sel.disabled = false; sel.options[0].textContent = '— válassz —'; } sel.appendChild(o); }
-    if(keepChords) mkLog('Az akkordokat az akkordszerkesztőben már kézzel javítottátok — azok maradtak, csak a szöveg és az időzítés frissült.');
+    if(keepChords) mkLog('Az akkordokat az akkordszerkesztőben már kézzel javítottátok — azok maradtak, csak az időzítés frissült.');
     mkLog('<span class="ok">✔ Elmentve: ' + id + ' · ' + esc(title) + '</span>\n' + esc(path) + (YTID ? '\nA YouTube link is elmentve (újranyitáskor magától betöltődik).' : '') + '\nKb. 1–2 perc múlva megjelenik a <a href="ControllerKaraoke.html" target="_blank">karaoke vezérlőben</a> (a 960 ChordAI mappában).'
       + '\nItt ezután már csak a sorok ideje igazítható; szöveg, sorok kihagyása, akkordok: <a href="AkkordSzerkeszto.html#' + encodeURIComponent(path) + '" target="_blank">🎸 megnyitás az akkordszerkesztőben</a>');
   }catch(e){
