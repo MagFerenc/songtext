@@ -586,6 +586,8 @@ function render(){
       opts.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===cur)o.selected=true;sel.appendChild(o);});
       d.appendChild(sel);
       const bs=document.createElement('span');bs.className='bars';bs.textContent='(összesen '+barsOf(from,to)+' ütem)';d.appendChild(bs);
+    }else if(textMode&&g<lines.length){   // túl rövid: nincs benne egész ütem, amit ki lehetne vágni
+      const bs=document.createElement('span');bs.className='bars';bs.textContent='(1 ütemnél rövidebb — nem vágható)';d.appendChild(bs);
     }
     box.appendChild(d);
   };
