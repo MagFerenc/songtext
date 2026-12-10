@@ -577,11 +577,15 @@ function render(){
       const key=g===0?'elo':null,cur=key?GOV.elo:((GOV.list.find(x=>Math.abs(x.t-lines[g].t)<0.03)||{}).v||'');
       const sel=document.createElement('select');sel.dataset.gap=g;sel.className=cur?'set':'';
       sel.title='Mennyi maradjon ebből a szöveg nélküli részből lejátszáskor (ha a vezérlőn nincs bekapcsolva a teljes hossz)';
-      (g===0?[['','automatikus (kb. 2 ütem)'],['1','1 ütem marad'],['2','2 ütem marad'],['4','4 ütem marad'],['teljes','teljes hosszban']]
-            :[['','automatikus'],['ki','teljesen kivágva'],['1','1 ütem marad'],['2','2 ütem marad'],['4','4 ütem marad'],['teljes','teljes hosszban']])
-        .forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===cur)o.selected=true;sel.appendChild(o);});
+      // a lehetőségek a tényleges ütemszámmal (pl. "mind az 5 ütem marad"), hogy ne legyen összekeverhető a vezérlő "teljes hossz" kapcsolójával
+      const nb=Math.round(barsOf(from,to)),opts=[['',g===0?'automatikus (kb. 2 ütem marad)':'automatikus (a vezérlő szünet-beállítása szerint)']];
+      if(g>0)opts.push(['ki','kivágva (szinte semmi sem marad)']);
+      [1,2,4].filter(x=>x<nb).forEach(x=>opts.push([String(x),x+' ütem marad']));
+      opts.push(['teljes','mind a'+(nb===1||nb===5?'z ':' ')+nb+' ütem marad (nincs rövidítés)']);
+      if(cur&&!opts.some(o=>o[0]===cur))opts.push([cur,cur+' ütem marad']);
+      opts.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===cur)o.selected=true;sel.appendChild(o);});
       d.appendChild(sel);
-      const bs=document.createElement('span');bs.className='bars';bs.textContent=barsOf(from,to)+' ütem';d.appendChild(bs);
+      const bs=document.createElement('span');bs.className='bars';bs.textContent='(összesen '+barsOf(from,to)+' ütem)';d.appendChild(bs);
     }
     box.appendChild(d);
   };
