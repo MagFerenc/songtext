@@ -189,3 +189,6 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
   (negyedenként 24 jel) követi, így akkor is együtt marad vele, ha a Ketronon más a tempó vagy menet közben tempót váltanak;
   a Start pillanatától indul (az internetes késés nem tolja el). Csak azoknál a daloknál, amelyekhez van mentett ritmus
   és tempó adat — a többi dal a megszokott módon megy. A beállítás (és a „MIDI Start/Stop” pipa) gépenként megmarad.
+- **A Ketron figyelése a MIDI hídon:** ha a karaoke vezérlő pl. iPhone-on fut, a Ketron pedig a MIDI híd laptopjára van dugva,
+  a MIDI híd oldalon kell bekapcsolni a Ketron Start/Stop és az órajel figyelését (ugyanaz, mint a vezérlőben, `ketron-ora.js`).
+  Csak egy helyen legyen bekapcsolva — ha két eszköz is követi, az oldal figyelmeztet.
