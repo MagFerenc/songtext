@@ -118,6 +118,9 @@ body:not(.tm) #txEd{display:none}
 #txBanner{display:none;background:#14532d;color:#fff;padding:8px 16px;font-size:16px}
 body.tm #txBanner{display:block}
 body.tm .sy:hover{background:#1f3a2a}
+.sy.cur{outline:2px dashed #ffcc00;outline-offset:1px;background:#2a2400;border-radius:3px}
+#curBox{border:1px dashed #ffcc00;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:15px;color:#ddd;line-height:1.5}
+#curBox b.pl{color:#ffcc00}
 .sy.tsel{background:#166534!important;outline:2px solid #4ade80}
 .ln{position:relative}
 .ln.del{opacity:.38;text-decoration:line-through;text-decoration-color:#ef4444}
@@ -224,6 +227,7 @@ body.tm .ln:hover .lnCut{display:block}
     </div>
 
     <h3 id="selTitle" class="chOnlySide">Kiválasztott akkord</h3>
+    <div id="curBox" class="hidden chOnlySide onlyCh"></div>
     <div id="selBox" class="mut chOnlySide">Kattints egy akkordra vagy egy szótagra.</div>
     <div id="selEd" class="hidden chOnlySide">
       <input type="text" id="chIn" autocomplete="off" spellcheck="false" title="Írd be magyar jelöléssel: C, Dm, G7, H7, B (= angol Bb), Fisz / F#, Esz / Eb …">
@@ -268,6 +272,7 @@ body.tm .ln:hover .lnCut{display:block}
     <h3>Billentyűk</h3>
     <div id="help">
       <div class="onlyCh">
+      kattintás egy szótagra: <b>itt vagy</b> (sárga keret) — <b>még egy kattintás</b> vagy egy betű (<kbd>A</kbd>…<kbd>H</kbd>): új akkord ide<br>
       <kbd>←</kbd> <kbd>→</kbd> előző / következő akkord<br>
       <kbd>↑</kbd> <kbd>↓</kbd> fél hanggal fel / le<br>
       <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> akkord áttolása a szomszéd szótagra<br>
@@ -343,7 +348,7 @@ try{cmpMode=localStorage.getItem('akkordCmp')||'saved'}catch(e){}
 const bakPath=()=>chPath+'.bak';
 const chordsOf=txt=>txt?parseLrc(txt).lines.map(l=>({t:l.t,c:l.syl.map(x=>x.s).join('').trim()})).filter(x=>x.c):[];
 let key=null,selId=null,nextId=1,undo=[],typing=false;
-let rng=null,anchor=null,shownGaps=[];
+let rng=null,anchor=null,shownGaps=[],cursor=null;   // cursor: az a szótag, ahova kattintottak (még nincs ott akkord) — {i,k}
 // szöveg mód: a dal szövege (.lrc), kihagyott részek, szöveg nélküli részek kezelése
 let textMode=false,lrcSha=null,lrcRaw='',lrcBak=false,CUTS=[],GOV={elo:'',list:[]},origTx='',ORIGT=[];
 let tSel=null,tRng=null,tAnchor=null,txTyping=false;
@@ -474,7 +479,7 @@ async function openSong(s){
     try{const j=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path+'.bak')}?ref=${encodeURIComponent(BRANCH)}`);bsha=j.sha;btxt=unb64(j.content);}
     catch(e){if(e.status!==404)throw e;}
     BAK=bsha?chordsOf(btxt):null;bakSha=bsha;origTxt=ctxt;
-    song=s;lrc=parseLrc(txt);chPath=path;chSha=sha;rng=null;anchor=null;
+    song=s;lrc=parseLrc(txt);chPath=path;chSha=sha;rng=null;anchor=null;cursor=null;
     lines=lrc.lines.filter(l=>l.syl.map(x=>x.s).join('').trim());
     lrcSha=lj.sha;lrcRaw=txt;lrcBak=lbak;CUTS=karaokeParseCuts(lrc.meta);
     {const g=karaokeParseGaps(lrc.meta);GOV={elo:g.elo,list:g.list.map(x=>({t:+x.t.toFixed(2),v:x.v}))};}
@@ -630,7 +635,7 @@ function render(){
     let wd=null;
     l.syl.forEach((x,k)=>{
       if(!wd){wd=document.createElement('span');wd.className='wd';d.appendChild(wd);}
-      const sy=document.createElement('span');sy.className='sy'+(tSel&&tSel.i===i&&tSel.k===k&&textMode?' tsel':'');sy.dataset.i=i;sy.dataset.k=k;
+      const sy=document.createElement('span');sy.className='sy'+(tSel&&tSel.i===i&&tSel.k===k&&textMode?' tsel':'')+(cursor&&cursor.i===i&&cursor.k===k&&!textMode&&!noteMode&&!selId?' cur':'');sy.dataset.i=i;sy.dataset.k=k;
       const cs=document.createElement('span');cs.className='cs';
       const m=B?oldMark(onSyl[i][k],B.onSyl[i][k],false):null;
       onSyl[i][k].forEach(c=>{const e=chip(c,false);if(m==='new')e.classList.add('new');cs.appendChild(e);});
@@ -657,7 +662,9 @@ function select(id,scroll=true){
 }
 function showSel(){
   const c=selCh();
-  $('selBox').classList.toggle('hidden',!!c);$('selEd').classList.toggle('hidden',!c);
+  $('selBox').classList.toggle('hidden',!!c||(!!cursor&&!noteMode));$('selEd').classList.toggle('hidden',!c);
+  if(!c)$('selTitle').textContent=noteMode?'Kiválasztott megjegyzés':'Kiválasztott akkord';
+  showCur();
   if(!c)return;
   const note=isChordNote(c.c);
   // megjegyzés kiválasztva: csak a megjegyzés szövege szerkeszthető, az akkordgombok el vannak rejtve
@@ -756,6 +763,17 @@ function moveSel(d){
   changed();
 }
 // ---------- kijelölt rész fel / le vitele ----------
+function sylSpan(i,k){const l=lines[i],ends=lineEnds();return [k===0?l.t-0.3:l.syl[k].t-0.15,k<l.syl.length-1?l.syl[k+1].t-0.152:ends[i]-0.01];}
+function setCursor(i,k){cursor=i===null?null:{i,k};if(cursor)selId=null;render();showSel();}
+function showCur(){
+  const on=!!cursor&&!selId&&!noteMode&&!textMode&&!!lines[cursor.i];$('curBox').classList.toggle('hidden',!on);if(!on)return;
+  $('selTitle').textContent='Kiválasztott hely';
+  const l=lines[cursor.i],x=l.syl[cursor.k];
+  $('curBox').innerHTML='📍 <b class="pl">Itt vagy:</b> '+fmtS(x.t)+' · '+l.syl.map((y,k)=>k===cursor.k?'<b class="pl">'+esc(y.s)+'</b>':esc(y.s)).join('')
+    +'<br>Új akkord ide: <b>még egy kattintás</b> erre a szótagra, vagy írd be a betűjét (<kbd>A</kbd>…<kbd>H</kbd>).<br>'
+    +'Kijelölés innen: <kbd>Shift</kbd>+kattintás a rész végére.<br><button id="curAdd" style="margin-top:6px">+ Akkord ide</button>';
+  $('curAdd').onclick=()=>{const c=cursor;cursor=null;addAt(lines[c.i].syl[c.k].t);};
+}
 function inRng(t){return !!rng&&t>=rng[0]-0.001&&t<=rng[1]+0.001;}
 function setRng(a,b){
   rng=a===null||a===undefined?null:[Math.min(a,b),Math.max(a,b)];if(!rng)anchor=null;
@@ -873,6 +891,7 @@ function setMode(m){
   document.body.classList.toggle('nm',noteMode);document.body.classList.toggle('tm',textMode);
   $('modeCh').classList.toggle('on',m==='ch');$('modeNt').classList.toggle('on',noteMode);$('modeTx').classList.toggle('on',textMode);
   const c=selCh();if(textMode||(c&&isChordNote(c.c)!==noteMode))selId=null;
+  cursor=null;
   if(textMode){rng=null;anchor=null;}else{tSel=null;tRng=null;tAnchor=null;}
   $('selTitle').textContent=noteMode?'Kiválasztott megjegyzés':'Kiválasztott akkord';
   $('selBox').textContent=noteMode?'Kattints egy szótagra a megjegyzéshez, vagy egy meglévő megjegyzésre.':'Kattints egy akkordra vagy egy szótagra.';
@@ -1014,20 +1033,23 @@ $('song').onclick=e=>{
     const c=ch&&!ch.classList.contains('ghost')?CH.find(x=>x.id===+ch.dataset.id):null;
     let sp;   // a kattintott elem időtartománya: akkord = egy pont; szótag = a szótag minden akkordja
     if(c)sp=[c.t,c.t];
-    else if(sy){const i=+sy.dataset.i,k=+sy.dataset.k,l=lines[i],ends=lineEnds();
-      sp=[k===0?l.t-0.3:l.syl[k].t-0.15,k<l.syl.length-1?l.syl[k+1].t-0.152:ends[i]-0.01];}
+    else if(sy)sp=sylSpan(+sy.dataset.i,+sy.dataset.k);
     else return;
-    if(anchor===null){const a=rng||(selCh()?[selCh().t,selCh().t]:sp);anchor=[a[0],a[1]];}
+    if(anchor===null){const a=rng||(selCh()?[selCh().t,selCh().t]:cursor?sylSpan(cursor.i,cursor.k):sp);anchor=[a[0],a[1]];}
+    cursor=null;
     if(c)selId=c.id;
     setRng(Math.min(anchor[0],sp[0]),Math.max(anchor[1],sp[1]));return;
   }
   if(rng&&(ch||sy||ad)){rng=null;anchor=null;showRng();render();}
-  if(ch&&!ch.classList.contains('ghost')){select(+ch.dataset.id,false);return;}
+  if(ch&&!ch.classList.contains('ghost')){if(cursor){cursor=null;render();}select(+ch.dataset.id,false);return;}
   if(ad){const L=layout(),g=+ad.dataset.gap,[from,to]=gapRange(g,L.ends),cs=L.gaps[g],bar=karaokeBar(lrc.meta);
     let t=cs.length?cs[cs.length-1].t+bar:from+0.05;if(t>=to-0.05)t=cs.length?(cs[cs.length-1].t+to)/2:from;addAt(t);return;}
   if(sy){const x=lines[+sy.dataset.i].syl[+sy.dataset.k];
     const L=layout(),here=L.onSyl[+sy.dataset.i][+sy.dataset.k];
-    if(here.length&&!ch)select(here[0].id,false);else addAt(x.t);}
+    const i=+sy.dataset.i,k=+sy.dataset.k;
+    if(here.length&&!ch){cursor=null;select(here[0].id,false);render();select(here[0].id,false);}
+    else if(cursor&&cursor.i===i&&cursor.k===k){cursor=null;addAt(x.t);}   // második kattintás ugyanoda: új akkord
+    else setCursor(i,k);}                                                  // első kattintás: csak jelzi, hol vagy
 };
 $('chIn').onfocus=()=>{typing=false;$('chIn')._last=$('chIn').value;};
 $('chIn').oninput=()=>{
@@ -1131,9 +1153,12 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const d=e.key==='ArrowRight'?1:-1;if(e.shiftKey)moveSel(d);else navSel(d);}
   else if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(selId){e.preventDefault();transposeSel(e.key==='ArrowUp'?1:-1);}}
   else if(e.key==='Delete'||e.key==='Backspace'){if(selId){e.preventDefault();delSel();}}
-  else if(e.key==='Enter'){if(selId){e.preventDefault();$('chIn').focus();$('chIn').select();}}
+  else if(e.key==='Enter'){if(selId){e.preventDefault();$('chIn').focus();$('chIn').select();}else if(cursor&&!noteMode){e.preventDefault();const c=cursor;cursor=null;addAt(lines[c.i].syl[c.k].t);}}
   else if(noteMode&&!selId)return;
   else if(selId&&isChordNote((selCh()||{}).c)&&e.key.length===1){e.preventDefault();const i=$('noteIn');i.focus();i.value+=e.key;i.oninput();}   // megjegyzés: a szövegét írja
+  else if(cursor&&!selId&&!noteMode&&/^[a-hA-H]$/.test(e.key)){e.preventDefault();const c=cursor;cursor=null;addAt(lines[c.i].syl[c.k].t);
+    const i=$('chIn');i.value=e.key.toUpperCase();i.oninput();}
+  else if(cursor&&e.key==='Escape'){setCursor(null);}
   else if(/^[a-hA-H]$/.test(e.key)&&selId){e.preventDefault();const i=$('chIn');i.focus();i.value=e.key.toUpperCase();i.oninput();}
   else if(e.key==='('&&selId){e.preventDefault();addNote();}
 });
