@@ -55,7 +55,6 @@
 
     <div class="ketron">
       <b>🥁 A Ketron figyelése</b> — csak ha a Ketron EHHEZ a géphez van dugva, és a karaoke vezérlő másik eszközön fut (pl. iPhone):
-      <label><input type="checkbox" id="kStart"> Karaoke indítása / megállítása a Ketron Start/Stop gombjával <span id="kStartState"></span></label>
       <label><input type="checkbox" id="kClock"> Tempó a Ketron órajeléből (MIDI Clock) — csak a ritmus-beállítással rendelkező daloknál <span id="kClockState"></span></label>
       <div class="kNote">Csak egy helyen legyen bekapcsolva: itt VAGY a Karaoke vezérlőben.</div>
     </div>
@@ -74,18 +73,18 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-core.js?v=202612101330"></script>
-<script src="ketron-ora.js?v=202612101733"></script>
-<script src="midi-ritmus.js?v=202612101733"></script>
+<script src="ketron-ora.js?v=202612101742"></script>
+<script src="midi-ritmus.js?v=202612101742"></script>
 <script>
   const $ = id => document.getElementById(id);
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
   const midiRitmus = MidiRitmus.init({ mount: $('midiRitmus'), db, open: true });
-  // Ketron figyelése (Start/Stop + órajel) — ugyanaz, mint a Karaoke vezérlőben
+  // Tempó a Ketron órajeléből — ugyanaz, mint a Karaoke vezérlőben
   KetronOra.init({
     db,
-    ui: { startChk: $('kStart'), startState: $('kStartState'), clockChk: $('kClock'), clockState: $('kClockState') },
-    keys: { start: 'hidKetronStart', clock: 'hidKetronClock' },
+    ui: { clockChk: $('kClock'), clockState: $('kClockState') },
+    key: 'hidKetronClock',
     hasRhythm: url => midiRitmus.has(MidiRitmus.keyOfUrl(url))
   });
 

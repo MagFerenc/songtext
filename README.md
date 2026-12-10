@@ -185,13 +185,8 @@ A nézőknek elég **egy QR-kód: `viewer.html`**. Amelyik vezérlőn utoljára 
 magától arra lép át: Dal vezérlő → PDF-es kijelző, Karaoke vezérlő → karaoke kijelző (`nezo-valto.js`).
 A karaokén a Start / Szünet nem számít dalváltásnak. A régi `viewerKaraoke.html` QR-kód is ugyanígy működik.
 Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKaraoke.html?csak`) — az mindig a saját fajtáját mutatja.
-- **Tempó a Ketron órajeléből** (Karaoke vezérlő, alapból KI): bekapcsolva a karaoke a Ketron MIDI órajelét
-  (negyedenként 24 jel) követi, így akkor is együtt marad vele, ha a Ketronon más a tempó vagy menet közben tempót váltanak;
-  a Start pillanatától indul (az internetes késés nem tolja el). Csak azoknál a daloknál, amelyekhez van mentett ritmus
-  és tempó adat — a többi dal a megszokott módon megy. A beállítás (és a „MIDI Start/Stop” pipa) gépenként megmarad.
-- **A Ketron figyelése a MIDI hídon:** ha a karaoke vezérlő pl. iPhone-on fut, a Ketron pedig a MIDI híd laptopjára van dugva,
-  a MIDI híd oldalon kell bekapcsolni a Ketron Start/Stop és az órajel figyelését (ugyanaz, mint a vezérlőben, `ketron-ora.js`).
-  Csak egy helyen legyen bekapcsolva — ha két eszköz is követi, az oldal figyelmeztet.
-- **A keyboard ritmusának indítása a karaokéval** (ritmus-panel, alapból KI): a karaoke Start gombja (pedál) MIDI Start-ot küld
-  a keyboardnak, a Szünet / Stop / dalváltás MIDI Stop-ot, a folytatás Continue-t — Ferencnek nem kell a keyboardon gombot nyomnia.
-  Csak a ritmus-beállítással rendelkező daloknál, azon a gépen, amelyikre a keyboard rá van dugva (vezérlő vagy MIDI híd).
+- **Tempó a Ketron órajeléből** (Karaoke vezérlő vagy MIDI híd — azon a gépen, amelyikre a Ketron rá van dugva; alapból KI):
+  a karaoke Startja (pedál) után a karaoke a Ketron MIDI órajelét (negyedenként 24 jel) követi, így akkor is együtt marad vele,
+  ha a Ketronon más a tempó vagy menet közben tempót váltanak. Csak azoknál a daloknál, amelyekhez van mentett ritmus és tempó adat —
+  a többi dal a megszokott módon megy. Gépenként megmarad. Csak egy helyen legyen bekapcsolva (két helyen az oldal figyelmeztet).
+  A Ketron a ritmusváltó parancsra (dalválasztáskor) magától indul; a Ketron Start/Stop gombját a program nem figyeli.

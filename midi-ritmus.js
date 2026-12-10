@@ -20,7 +20,7 @@
 //      mr.setSong(kulcs, 'dal címe');   // dalváltáskor
 // ============================================================================
 (function(){
-  const LS_DATA = 'midiRitmus', LS_OUT = 'midiRitmusKimenet', LS_AUTO = 'midiRitmusAuto', LS_ON = 'midiRitmusBe', LS_SS = 'midiRitmusStartStop';
+  const LS_DATA = 'midiRitmus', LS_OUT = 'midiRitmusKimenet', LS_AUTO = 'midiRitmusAuto', LS_ON = 'midiRitmusBe';
   const DEF_CH = 16;
 
   const css = `
@@ -65,9 +65,6 @@
       <div class="mrRow">
         <label><input type="checkbox" class="mrAuto"> Dalváltáskor magától küldje a keyboardnak</label>
       </div>
-      <div class="mrRow">
-        <label><input type="checkbox" class="mrSS"> A karaoke Start / Szünet / Stop gombja indítsa és állítsa le a keyboard ritmusát is (MIDI Start/Stop) — csak a ritmus-beállítással rendelkező daloknál</label>
-      </div>
       <div class="mrMsg mrInfo"></div>
       <div class="mrMsg">A számokat ugyanúgy kell beírni, mint a BandHelperben (0–127). Üres mezőt nem küld.
         A csatorna üresen = ${DEF_CH}. Csak Chrome / Edge böngészőben működik, a keyboard USB-n csatlakozzon ehhez a géphez.</div>
@@ -85,7 +82,7 @@
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
-      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), info: q('.mrInfo')
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), info: q('.mrInfo')
     };
 
     // ---- tároló ----
@@ -100,8 +97,6 @@
 
     el.auto.checked = lsGet(LS_AUTO, true) !== false;
     el.auto.addEventListener('change', () => lsSet(LS_AUTO, el.auto.checked));
-    el.ss.checked = lsGet(LS_SS, false) === true;
-    el.ss.addEventListener('change', () => lsSet(LS_SS, el.ss.checked));
 
     const setting = k => (k && data.dal && data.dal[k]) || null;
     const num = (v, lo, hi) => { if(v === '' || v === null || v === undefined) return null; const n = parseInt(v, 10); return isNaN(n) ? null : Math.min(hi, Math.max(lo, n)); };
@@ -242,24 +237,6 @@
     });
 
     fillFields(); updateSummary();
-
-    // ---- a keyboard ritmusának indítása / leállítása a karaokéval (MIDI Start / Continue / Stop) ----
-    //  Karaoke Start → Start (0xFA), Folytatás → Continue (0xFB), Szünet / Stop / dalváltás → Stop (0xFC).
-    //  Ha a karaokét maga a keyboard indította (Start gombja, ketron-ora.js), nem küldünk vissza semmit.
-    if(db){
-      let was = false, wasUrl = null;
-      db.ref('karaoke').on('value', snap => {
-        const st = snap.val() || {}, run = !!(st.startedAt && !st.pauseAt);
-        const mine = st.url && setting(keyOfUrl(st.url));
-        if(el.ss.checked && out && (mine || (was && wasUrl && setting(keyOfUrl(wasUrl))))){
-          try {
-            if(run && !was && !st.kStart){ out.send([typeof st.minT === 'number' ? 0xFB : 0xFA]); info(typeof st.minT === 'number' ? 'Ritmus folytatva' : 'Ritmus elindítva', 'mrOk'); }
-            else if(!run && was){ out.send([0xFC]); info('Ritmus leállítva', 'mrOk'); }
-          } catch(e){ info('Küldési hiba: ' + e.message, 'mrWarn'); }
-        }
-        was = run; wasUrl = st.url || null;
-      });
-    }
 
     return {
       // van-e ehhez a dalhoz mentett ritmus (a vezérlő ebből tudja, hogy a dal a Ketronnal megy)

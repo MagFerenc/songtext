@@ -298,8 +298,7 @@
       <kbd>↑</kbd> <kbd>↓</kbd> = szöveg előrébb / későbbre (0,25 mp) ·
       <kbd>+</kbd> <kbd>−</kbd> = tempó
     </div>
-    <label class="opt"><input type="checkbox" id="midiChk"> Indítás MIDI Start/Stop jelre (USB-n csatlakoztatott hangszer/lejátszó) <span id="midiState"></span></label>
-    <label class="opt"><input type="checkbox" id="clockChk"> Tempó a Ketron órajeléből (MIDI Clock) — csak azoknál a daloknál, amelyekhez van ritmus beállítva <span id="clockState"></span></label>
+    <label class="opt"><input type="checkbox" id="clockChk"> Tempó a Ketron órajeléből (MIDI Clock) — ha a Ketron ehhez a géphez van dugva; csak a ritmus-beállítással rendelkező daloknál <span id="clockState"></span></label>
     <label class="opt">Szünet a dal közepén (versszakok között):
       <select id="gapSel" style="width:auto; margin:0; padding:4px 8px; font-size:.9rem;">
         <option value="none">Nincs szünet</option>
@@ -346,8 +345,8 @@
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612101710"></script>
-<script src="ketron-ora.js?v=202612101733"></script>
-<script src="midi-ritmus.js?v=202612101733"></script>
+<script src="ketron-ora.js?v=202612101742"></script>
+<script src="midi-ritmus.js?v=202612101742"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
@@ -538,7 +537,7 @@
   const running = () => !!(state && state.startedAt && !state.pauseAt);
   const active  = () => !!(state && state.startedAt);
   const ready   = () => !!(state && state.url && loadedUrl === state.url);
-  const CLEAR = { pauseAt: null, pausedAt: null, minT: null, kStart: null };   // kStart: a Ketron Start gombja indította (ketron-ora.js)
+  const CLEAR = { pauseAt: null, pausedAt: null, minT: null };
   // Szöveg nélküli részek: alapból lerövidítve; bekapcsolva teljes hosszban (a nézőknél is).
   // Váltáskor a dal leáll, mert az időzítés megváltozik.
   $('fullChk').addEventListener('change', () => {
@@ -1176,11 +1175,11 @@
   }
   $('headsetToggle').addEventListener('click', enableHeadsetControls);
 
-  // ---- Ketron figyelése: MIDI Start/Stop és tempó az órajeléből (ketron-ora.js — a MIDI hídon is ugyanez) ----
+  // ---- Tempó a Ketron órajeléből (ketron-ora.js — a MIDI hídon is ugyanez) ----
   KetronOra.init({
     db,
-    ui: { startChk: $('midiChk'), startState: $('midiState'), clockChk: $('clockChk'), clockState: $('clockState') },
-    keys: { start: 'karaokeMidiStart', clock: 'karaokeMidiClock' },
+    ui: { clockChk: $('clockChk'), clockState: $('clockState') },
+    key: 'karaokeMidiClock',
     hasRhythm: url => midiRitmus.has(MidiRitmus.keyOfUrl(url)),
     getTiming: () => (state && loadedUrl === state.url) ? (lrcTiming || (parseFloat(lrcMeta.tempo) > 0 ? karaokeTiming(lrcMeta) : null)) : null
   });
