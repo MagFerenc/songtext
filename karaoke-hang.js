@@ -13,6 +13,8 @@
 // ============================================================
 (function(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // iPhone / iPad (az iPadOS asztali Safari-nak mutatja magát, ezért az érintőképernyőt is nézzük)
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -149,7 +151,9 @@
       rec.onerror = e => {
         stop();
         if(e.error === 'not-allowed' || e.error === 'service-not-allowed')
-          alert('A mikrofon nincs engedélyezve. A böngésző címsorában (🔒 / kamera-mikrofon ikon) engedélyezd a mikrofont ennek az oldalnak.');
+          alert(IOS
+            ? 'A hangfelismerés nincs engedélyezve. iPhone-on: Beállítások → Általános → Billentyűzet → Diktálás bekapcsolása, és Beállítások → Safari → Mikrofon → Engedélyezés.'
+            : 'A mikrofon nincs engedélyezve. A böngésző címsorában (🔒 / kamera-mikrofon ikon) engedélyezd a mikrofont ennek az oldalnak.');
         else if(e.error === 'network') alert('A hangfelismeréshez internet kell.');
       };
       rec.onend = () => {
@@ -228,36 +232,52 @@
       stopNav();
       const me = { on: true, r: null };
       nav = me;
-      let done = 0, noise = false;
+      let done = 0;
       const run = (x) => {
         if(x.c === 'start' || x.c === 'cancel'){ stopNav(); onCommand(x.c); return false; }
         onCommand(x.c, x.n); navTouch(); return true;
       };
       function listen(){
         const r = new SR();
-        me.r = r; done = 0; noise = false;
-        // Androidon a folyamatos mód hibás (ismétli a korábbi szavakat), ezért mondatonként indul újra
-        r.lang = 'hu-HU'; r.continuous = false; r.interimResults = true; r.maxAlternatives = 5;
+        me.r = r; done = 0;
+        // iPhone / iPad (Safari, és az ottani Chrome is): folyamatos mód — ott jól működik, és így nem kér újra
+        //   meg újra mikrofon-engedélyt. Androidon a folyamatos mód hibás (ismétli a korábbi szavakat),
+        //   ezért ott mondatonként indul újra, szünet nélkül.
+        r.lang = 'hu-HU'; r.continuous = IOS; r.interimResults = true; r.maxAlternatives = 5;
+        let kTimer = null;
         r.onresult = e => {
           if(nav !== me) return;
+          // a teljes eddigi szöveg (a Safari egy darabban növeli, vagy több darabban adja)
+          let full = '';
+          for(let k = 0; k < e.results.length; k++) full += ' ' + e.results[k][0].transcript;
           const res = e.results[e.results.length - 1], fin = res.isFinal;
-          const words = norm(res[0].transcript).split(' ').filter(Boolean)
+          const words = norm(full).split(' ').filter(Boolean)
             .flatMap(w => cmdOf(w) ? [w] : (splitRepeat(w) || [w]));
-          if(!words.length) return;
-          // „keresd …”: új keresés — csak a végleges szövegből
-          if(/^keres/.test(words[0])){
-            if(fin && done === 0){ const alts = []; for(let k = 0; k < res.length; k++) alts.push(res[k].transcript); if(handleCmd(alts)) navTouch(); }
+          if(done > words.length) done = words.length;   // a felismerő utólag összevont szavakat
+          // „keresd …”: új keresés — ha a mondat véget ért, vagy 1,2 mp-ig nem változik a szöveg
+          if(done < words.length && /^keres/.test(words[done])){
+            clearTimeout(kTimer);
+            const go = () => {
+              const rest = words.slice(done).join(' ');
+              done = words.length;
+              const alts = [rest];
+              if(e.results.length === 1) for(let k = 1; k < res.length; k++) alts.push(res[k].transcript);
+              if(handleCmd(alts)) navTouch();
+            };
+            if(fin) go(); else if(words.length > done + 1) kTimer = setTimeout(() => { if(nav === me) go(); }, 1200);
             return;
           }
-          if(noise) return;
           for(let w = done; w < words.length; w++){
             const last = w === words.length - 1;
             const x = cmdWord(words[w], words.length === 1 && fin);
             if(!x){
               if(last && !fin) return;          // lehet, hogy még alakul (pl. „lej…” → „lejjebb”)
-              // zaj / nem parancs: ha még semmi nem futott, a véglegesnél a többi változatot is megnézzük
-              if(fin && done === 0){ const alts = []; for(let k = 1; k < res.length; k++) alts.push(res[k].transcript); if(alts.length && handleCmd(alts)) navTouch(); }
-              noise = true; return;
+              // egyszavas, végleges, nem parancs: a felismerő többi változata hátha parancs („lé” → „le”)
+              if(fin && done === 0 && words.length === 1 && e.results.length === 1){
+                const alts = []; for(let k = 1; k < res.length; k++) alts.push(res[k].transcript);
+                if(alts.length && handleCmd(alts)) navTouch();
+              }
+              done = w + 1; continue;           // nem parancs szó: kimarad, a többi parancs ettől még megy
             }
             done = w + 1;
             if(!run(x) || nav !== me) return;
