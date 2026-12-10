@@ -262,7 +262,14 @@ async function login(tok){
     ['srchBox','prevSong','nextSong','browseBtn','modeSw'].forEach(i=>$(i).classList.remove('hidden'));
     buildTree();startFavs();fixHH();
     const h=decodeURIComponent(location.hash.slice(1));
-    const s=h&&KS.find(x=>x.url===h||String(x.id)===h);
+    let s=h&&KS.find(x=>x.url===h||String(x.id)===h);
+    // ha nincs megadva dal: a karaoke vezérlőn épp kiválasztott dal, különben az itt utoljára megnyitott
+    if(!s){
+      let cur=null;
+      try{cur=await Promise.race([firebase.database().ref('karaoke/url').once('value').then(x=>x.val()),new Promise(r=>setTimeout(()=>r(null),3000))]);}catch(e){}
+      let last=null;try{last=localStorage.getItem('akkordUtolso');}catch(e){}
+      s=(cur&&KS.find(x=>x.url===cur))||(last&&KS.find(x=>x.url===last));
+    }
     if(s)openSong(s);else{setBrowse(true);$('q').focus();}
   }catch(e){
     $('loginMsg').innerHTML='<span class="no">✘ '+esc(e.status===401?'Hibás vagy lejárt kulcs.':e.message)+'</span>';
@@ -353,6 +360,7 @@ function setBrowse(on){
 const dirty=()=>!!song&&ser()!==origSer;
 async function openSong(s){
   if(dirty()&&!confirm('A mostani dal akkordjai nincsenek elmentve. Eldobod a módosításokat?'))return;
+  try{localStorage.setItem('akkordUtolso',s.url);}catch(e){}
   $('song').innerHTML='<div id="empty">Betöltés…</div>';selId=null;showSel();
   try{
     const txt=await getRaw(s.url,BRANCH);
