@@ -610,7 +610,7 @@ function render(){
     const [from,to]=gapRange(g,ends),cs=gaps[g];
     if(!cs.length&&(!B||!B.gaps[g].length)&&to-from<2.5)return;
     const d=document.createElement('div');d.className='gap';shownGaps.push(g);
-    d.innerHTML='<span class="lbl" data-g="'+g+'" title="kattints: az utána jövő szakasz kijelölése (fel / le vitelhez)">'+(g===0?'♪ előjáték':g===lines.length?'♪ vége':'♪ közjáték')+' '+fmtS(from)+'</span>';
+    d.innerHTML='<span class="lbl" data-g="'+g+'" title="kattints: az utána jövő szakasz kijelölése (fel / le vitelhez) — még egy kattintás: kijelölés vége">'+(g===0?'♪ előjáték':g===lines.length?'♪ vége':'♪ közjáték')+' '+fmtS(from)+'</span>';
     const m=B?oldMark(cs,B.gaps[g],true):null;
     cs.forEach(c=>{const e=chip(c,true);if(m==='new')e.classList.add('new');d.appendChild(e);});
     if(m&&m!=='new'){const o=m;o.textContent='régi: '+o.textContent;d.appendChild(o);}
@@ -773,7 +773,10 @@ function showRng(){
 function selectSection(g){
   if(g>=lines.length)return;
   const ends=lineEnds(),g2=shownGaps.find(x=>x>g)??lines.length;
-  anchor=null;setRng(lines[g].t-0.3,ends[g2-1]-0.01);
+  const a=lines[g].t-0.3,b=ends[g2-1]-0.01;
+  // ugyanerre a feliratra újra kattintva a kijelölés megszűnik
+  if(rng&&Math.abs(rng[0]-a)<0.01&&Math.abs(rng[1]-b)<0.01){setRng(null);return;}
+  anchor=null;setRng(a,b);
 }
 // megjegyzésben álló hangnév, pl. "(f#)", "(Fisz)", "(h)" → eltolva; ha nem hangnév: változatlan
 function shiftNoteText(c,d){
