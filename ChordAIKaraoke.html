@@ -98,10 +98,10 @@ kbd{background:#2a2a2a;border:1px solid #444;border-radius:3px;padding:0 4px;fon
     <div id="mkSlots"></div>
     <input type="file" id="mkFile" accept=".mid,.midi,.txt,.chordpro,.cho" multiple hidden></div>
   <div style="margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <span class="mut">Már elmentett Chord AI dal javítása (szöveg, sorok kihagyása, akkordok): az <a href="AkkordSzerkeszto.html">🎸 akkordszerkesztőben</a> (✏️ Szöveg fül).
-      Itt csak új dalt lehet készíteni — így az ott tett javítások nem vesznek el.</span>
-    <select id="mkOpen" hidden style="background:#222;color:#fff;border:1px solid #444;border-radius:5px;padding:5px;max-width:420px"><option value="">— válassz —</option></select>
+    <span class="mut">vagy egy elmentett Chord AI dal <b>sorainak időzítése</b> (YouTube-hoz igazítás):</span>
+    <select id="mkOpen" style="background:#222;color:#fff;border:1px solid #444;border-radius:5px;padding:5px;max-width:420px"><option value="">— válassz —</option></select>
   </div>
+  <div class="mut" style="font-size:13.5px;margin:-4px 0 8px">Elmentett dalnál itt csak a sorok ideje változik; a szöveg javítása, sorok kihagyása és az akkordok: az <a href="AkkordSzerkeszto.html">🎸 akkordszerkesztőben</a> (✏️ Szöveg fül) — az ott tett javítások a mentéskor megmaradnak.</div>
   <div id="mkStat"></div>
   <div id="mkTimeBox">
   <h3>Sorok időzítése</h3>
@@ -155,7 +155,7 @@ const norm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,
 const KS=typeof KARAOKE_SONGS!=='undefined'?KARAOKE_SONGS:[];
 let AI=null,rawText='',fileName='',cur=0,mode='make';
 const setTab=()=>{};
-function render(){mkBuild();renderMake();$('editBtn').disabled=!AI;}
+function render(){mkBuild();renderMake();$('editBtn').disabled=!AI||mkTimingOnly;$('editBtn').title=mkTimingOnly?'Elmentett dal: a szöveget az akkordszerkesztőben (✏️ Szöveg) javítsd':'';}
 
 // ---------- akkordnevek ----------
 function cleanChord(c){
@@ -271,5 +271,5 @@ $('applyBtn').onclick=()=>{
 };
 try{const v=+localStorage.getItem('chordaiFs');if(v)setFs(v);}catch(e){}
 </script>
-<script src="chordai-make.js?v=202612101535"></script>
+<script src="chordai-make.js?v=202612101555"></script>
 </body></html>
