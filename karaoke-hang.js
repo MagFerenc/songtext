@@ -203,27 +203,76 @@
       }
       return false;
     }
+    // Azonnali feldolgozás: már a köztes (még nem végleges) felismerésből lépünk, szavanként.
+    //   done = hány szót hajtottunk már végre ebből a mondatból, így a véglegesítéskor nem ismétlődik.
+    // gyorsan mondva a felismerő összevonja: „lele” → le le, „felfel” → fel fel
+    function splitRepeat(w){
+      const out = []; let p = 0;
+      while(p < w.length){
+        const t = ['fel', 'fol', 'le'].find(x => w.startsWith(x, p));
+        if(!t) return null;
+        out.push(t); p += t.length;
+      }
+      return out.length > 1 ? out : null;
+    }
+    function cmdWord(w, alone){
+      const c = cmdOf(w); if(c) return { c };
+      const o = ORD.indexOf(w); if(o >= 0) return { c: 'nth', n: o + 1 };
+      if(alone){
+        const k = CARD.indexOf(w); if(k >= 0) return { c: 'nth', n: k + 1 };
+        if(/^\d{1,2}$/.test(w)) return { c: 'nth', n: +w };
+      }
+      return null;
+    }
     function startNav(){
       stopNav();
-      const me = { r: new SR(), on: true };
+      const me = { on: true, r: null };
       nav = me;
-      me.r.lang = 'hu-HU'; me.r.continuous = true; me.r.interimResults = false; me.r.maxAlternatives = 5;
-      me.r.onresult = e => {
-        for(let i = e.resultIndex; i < e.results.length; i++){
-          const r = e.results[i]; if(!r.isFinal) continue;
-          const alts = []; for(let k = 0; k < r.length; k++) alts.push(r[k].transcript);
-          if(handleCmd(alts)) navTouch();
-          if(nav !== me) return;
-        }
+      let done = 0, noise = false;
+      const run = (x) => {
+        if(x.c === 'start' || x.c === 'cancel'){ stopNav(); onCommand(x.c); return false; }
+        onCommand(x.c, x.n); navTouch(); return true;
       };
-      me.r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'network') stopNav(); };
-      // a böngésző néhány mp csend után leállítja — amíg a mód tart, újraindítjuk
-      me.r.onend = () => { if(nav === me && me.on) setTimeout(() => { if(nav === me){ try { me.r.start(); } catch(e){ stopNav(); } } }, 150); };
+      function listen(){
+        const r = new SR();
+        me.r = r; done = 0; noise = false;
+        // Androidon a folyamatos mód hibás (ismétli a korábbi szavakat), ezért mondatonként indul újra
+        r.lang = 'hu-HU'; r.continuous = false; r.interimResults = true; r.maxAlternatives = 5;
+        r.onresult = e => {
+          if(nav !== me) return;
+          const res = e.results[e.results.length - 1], fin = res.isFinal;
+          const words = norm(res[0].transcript).split(' ').filter(Boolean)
+            .flatMap(w => cmdOf(w) ? [w] : (splitRepeat(w) || [w]));
+          if(!words.length) return;
+          // „keresd …”: új keresés — csak a végleges szövegből
+          if(/^keres/.test(words[0])){
+            if(fin && done === 0){ const alts = []; for(let k = 0; k < res.length; k++) alts.push(res[k].transcript); if(handleCmd(alts)) navTouch(); }
+            return;
+          }
+          if(noise) return;
+          for(let w = done; w < words.length; w++){
+            const last = w === words.length - 1;
+            const x = cmdWord(words[w], words.length === 1 && fin);
+            if(!x){
+              if(last && !fin) return;          // lehet, hogy még alakul (pl. „lej…” → „lejjebb”)
+              // zaj / nem parancs: ha még semmi nem futott, a véglegesnél a többi változatot is megnézzük
+              if(fin && done === 0){ const alts = []; for(let k = 1; k < res.length; k++) alts.push(res[k].transcript); if(alts.length && handleCmd(alts)) navTouch(); }
+              noise = true; return;
+            }
+            done = w + 1;
+            if(!run(x) || nav !== me) return;
+          }
+        };
+        r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'network') stopNav(); };
+        // mondat vége / csend: azonnal újra figyel, amíg a mód tart
+        r.onend = () => { if(nav === me && me.on){ try { listen(); } catch(e){ stopNav(); } } };
+        r.start();
+      }
       button.classList.add('nav'); button.textContent = '🗣';
       button.title = 'Hangvezérlés: fel / le / start / mégse — koppints a kikapcsoláshoz';
       onCommand('nav', true);
       navTouch();
-      try { me.r.start(); } catch(e){ stopNav(); }
+      try { listen(); } catch(e){ stopNav(); }
     }
     function stopNav(){
       clearTimeout(navTimer);
