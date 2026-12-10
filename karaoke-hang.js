@@ -247,9 +247,16 @@
         let kTimer = null;
         r.onresult = e => {
           if(nav !== me) return;
-          // a teljes eddigi szöveg (a Safari egy darabban növeli, vagy több darabban adja)
+          // A szöveg: Androidon (Chrome) csak az utolsó darab — a Chrome a korábbi darabokat ismételve is
+          //   visszaküldi („le”, „le le” …), összefűzve sok „le” lenne belőle.
+          //   iPhone-on a teljes eddigi szöveg, de a halmozódó (előzőt megismétlő) darabok nélkül.
           let full = '';
-          for(let k = 0; k < e.results.length; k++) full += ' ' + e.results[k][0].transcript;
+          if(!IOS) full = e.results[e.results.length - 1][0].transcript;
+          else {
+            const parts = [];
+            for(let k = 0; k < e.results.length; k++) parts.push(norm(e.results[k][0].transcript));
+            full = parts.filter((p, k) => !parts.slice(k + 1).some(q => q.length > p.length && q.startsWith(p))).join(' ');
+          }
           const res = e.results[e.results.length - 1], fin = res.isFinal;
           const words = norm(full).split(' ').filter(Boolean)
             .flatMap(w => cmdOf(w) ? [w] : (splitRepeat(w) || [w]));
@@ -267,6 +274,7 @@
             if(fin) go(); else if(words.length > done + 1) kTimer = setTimeout(() => { if(nav === me) go(); }, 1200);
             return;
           }
+          let steps = 0;                        // biztonsági korlát: egy felismerésre legfeljebb 3 lépés
           for(let w = done; w < words.length; w++){
             const last = w === words.length - 1;
             const x = cmdWord(words[w], words.length === 1 && fin);
@@ -280,6 +288,7 @@
               done = w + 1; continue;           // nem parancs szó: kimarad, a többi parancs ettől még megy
             }
             done = w + 1;
+            if((x.c === 'up' || x.c === 'down') && ++steps > 3) continue;
             if(!run(x) || nav !== me) return;
           }
         };
