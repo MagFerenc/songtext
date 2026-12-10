@@ -67,7 +67,7 @@ button.tg.on{background:#ffcc00;color:#111}
 .ch.sel{background:#ffcc00;color:#111}
 .ch.ghost{color:#7a6c2c;font-weight:400;font-style:italic}
 .ch.nc{color:#c88}
-.ch.cm{color:#60a5fa;font-weight:500;font-style:italic;font-size:.7em;align-self:flex-end}
+.ch.cm{color:#4ade80;font-weight:500;font-style:italic;font-size:.7em;align-self:flex-end}
 #modeSw{display:flex;border:1px solid #444;border-radius:8px;overflow:hidden}
 #modeSw button{border-radius:0;font-size:16px;padding:8px 14px;background:#222}
 #modeSw #modeCh.on{background:#ffcc00;color:#111;font-weight:700}
@@ -75,8 +75,8 @@ button.tg.on{background:#ffcc00;color:#111}
 /* akkord módban a megjegyzések nem kattinthatók; megjegyzés módban az akkordok halványak és nem kattinthatók */
 body:not(.nm) .ch.cm{pointer-events:none;opacity:.75}
 body.nm .ch:not(.cm){opacity:.35;pointer-events:none}
-body.nm .ch.cm{font-size:.85em;font-weight:700;border:1px dashed #2563eb;padding:0 .25em}
-body.nm .ch.cm.sel{background:#2563eb;color:#fff}
+body.nm .ch.cm{font-size:.85em;font-weight:700;border:1px dashed #22c55e;padding:0 .25em}
+body.nm .ch.cm.sel{background:#22c55e;color:#052e16}
 body.nm #song{box-shadow:inset 0 0 0 3px #2563eb}
 #nmBanner{display:none;background:#1e3a8a;color:#fff;padding:8px 16px;font-size:16px}
 body.nm #nmBanner{display:block}
@@ -103,6 +103,17 @@ body.nm #nmBanner{display:block}
 #help{color:#888;font-size:14px;line-height:1.55}
 #help kbd{background:#2a2a2a;border:1px solid #444;border-radius:3px;padding:0 4px;font-size:13px;color:#ccc}
 #songInfo{line-height:1.5}
+/* kijelölt rész (szakasz transzponálása) */
+.ln.rg{background:rgba(255,204,0,.08);box-shadow:-6px 0 0 rgba(255,204,0,.08),-9px 0 0 #ffcc00}
+.ch.rg:not(.sel){outline:1px dashed #b38f00}
+.gap .lbl{cursor:pointer;border-radius:4px;padding:0 .2em}
+.gap .lbl:hover{color:#ffcc00;background:#262626}
+#rngEd{border:1px solid #ffcc00;border-radius:8px;padding:4px 10px 10px;margin:10px 0;background:#1d1a0a}
+#rngEd h3{margin-top:6px}
+#rngInfo{font-size:15px;color:#ccc;line-height:1.45;margin-bottom:8px}
+#rngInfo i{color:#999}
+#rngEd .row button{flex:1}
+#rngEd label{font-size:14px;color:#bbb;display:block;margin-top:6px}
 #songInfo b{color:#fff;font-size:18px}
 </style></head><body>
 
@@ -145,13 +156,22 @@ body.nm #nmBanner{display:block}
   <div id="side">
     <div id="songInfo" class="mut">Nincs dal kiválasztva.</div>
 
+    <div id="rngEd" class="hidden">
+      <h3>Kijelölt rész</h3>
+      <div id="rngInfo"></div>
+      <div class="row"><button id="rDown2" title="egy egész hanggal lejjebb">− 1 hang</button><button id="rDown" title="fél hanggal lejjebb (↓)">− fél hang</button></div>
+      <div class="row"><button id="rUp" title="fél hanggal feljebb (↑)">+ fél hang</button><button id="rUp2" title="egy egész hanggal feljebb">+ 1 hang</button></div>
+      <div class="row"><button id="rToEnd" title="a kijelölés eleje marad, a vége a dal vége lesz">Innentől a dal végéig</button><button id="rClear" title="Esc">✕ Kijelölés vége</button></div>
+      <label><input type="checkbox" id="rNotes"> a megjegyzésben álló hangnév is (pl. f#)</label>
+    </div>
+
     <h3 id="selTitle">Kiválasztott akkord</h3>
     <div id="selBox" class="mut">Kattints egy akkordra vagy egy szótagra.</div>
     <div id="selEd" class="hidden">
       <input type="text" id="chIn" autocomplete="off" spellcheck="false" title="Írd be magyar jelöléssel: C, Dm, G7, H7, B (= angol Bb), Fisz / F#, Esz / Eb …">
       <div id="noteBox" class="hidden">
         <input type="text" id="noteIn" autocomplete="off" spellcheck="false" maxlength="30" placeholder="megjegyzés, pl. f# vagy lassan">
-        <div class="mut" style="font-size:13px;margin-top:4px">Zárójel nélkül írd. A vezérlőn kicsiben, kékkel látszik az akkord mellett. <kbd>Enter</kbd> = kész.</div>
+        <div class="mut" style="font-size:13px;margin-top:4px">Zárójel nélkül írd. A vezérlőn kicsiben, zölddel látszik az akkord mellett. <kbd>Enter</kbd> = kész.</div>
       </div>
       <div id="ctx"></div>
       <div id="chordOnly">
@@ -168,7 +188,7 @@ body.nm #nmBanner{display:block}
         <button class="red" id="delCh" title="törlés (Delete)">🗑 Törlés</button>
       </div>
       <div class="row">
-        <button id="addNote" class="chOnlyBtn" title="megjegyzés ehhez a szótaghoz, az akkord mellé, pl. f# — a vezérlőn kicsiben, kékkel látszik (billentyű: ( )">💬 Megjegyzés ide (megjegyzés mód)</button>
+        <button id="addNote" class="chOnlyBtn" title="megjegyzés ehhez a szótaghoz, az akkord mellé, pl. f# — a vezérlőn kicsiben, zölddel látszik (billentyű: ( )">💬 Megjegyzés ide (megjegyzés mód)</button>
       </div>
     </div>
 
@@ -192,9 +212,12 @@ body.nm #nmBanner{display:block}
       <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> akkord áttolása a szomszéd szótagra<br>
       betű (<kbd>A</kbd>…<kbd>H</kbd>): beírás, <kbd>Enter</kbd> = kész, jön a következő<br>
       <kbd>Delete</kbd> törlés · <kbd>Ctrl</kbd>+<kbd>Z</kbd> visszavonás · <kbd>Ctrl</kbd>+<kbd>S</kbd> mentés<br><br>
+      <b>Egy rész fel / le vitele</b> (pl. csak az utolsó refrén fél hanggal feljebb):
+      <kbd>Shift</kbd>+kattintás a rész első szótagjára (vagy akkordjára), majd <kbd>Shift</kbd>+kattintás az utolsóra — vagy kattints a <b>♪ közjáték</b> feliratra: kijelöli az utána jövő szakaszt.
+      Utána <kbd>↑</kbd> <kbd>↓</kbd> vagy a sárga keretes gombok a teljes részt viszik. <kbd>Esc</kbd> = kijelölés vége.<br><br>
       Jelölés: magyar — <b>H</b> = a „H” akkord, <b>B</b> = a „B” (angolul Bb). Moll: <b>Am</b>, szeptim: <b>G7</b>, kereszt/bé: <b>F#</b> vagy <b>Fisz</b>, <b>Eb</b> vagy <b>Esz</b>.
       Halvány dőlt akkord = az előző sorból még szóló akkord (rákattintva ide is beírható).<br>
-      <b>Megjegyzések</b> (pl. f#, lassan): fent a <b>💬 Megjegyzések</b> gombbal válts megjegyzés módba, és kattints a szótagokra. Ilyenkor az akkordok nem változhatnak; ha végeztél, <b>🎸 Akkordok</b>. A vezérlőn kicsiben, kékkel látszik.<br><br>
+      <b>Megjegyzések</b> (pl. f#, lassan): fent a <b>💬 Megjegyzések</b> gombbal válts megjegyzés módba, és kattints a szótagokra. Ilyenkor az akkordok nem változhatnak; ha végeztél, <b>🎸 Akkordok</b>. A vezérlőn kicsiben, zölddel látszik.<br><br>
       <span style="color:#6cb6ff">(kék, zárójeles)</span> = ami ott régen volt; <u style="text-decoration:underline dotted #6cb6ff">pöttyös aláhúzás</u> = új akkord olyan helyen, ahol régen nem volt.<br><br>
       Kilépés: <a href="#" id="logout">kulcs törlése erről a gépről</a>
     </div>
@@ -248,6 +271,7 @@ try{cmpMode=localStorage.getItem('akkordCmp')||'saved'}catch(e){}
 const bakPath=()=>chPath+'.bak';
 const chordsOf=txt=>txt?parseLrc(txt).lines.map(l=>({t:l.t,c:l.syl.map(x=>x.s).join('').trim()})).filter(x=>x.c):[];
 let key=null,selId=null,nextId=1,undo=[],typing=false;
+let rng=null,anchor=null,shownGaps=[];   // kijelölt rész: [kezdet, vég] mp-ben (vég lehet Infinity = a dal végéig)
 
 // ---------- belépés ----------
 async function login(tok){
@@ -371,7 +395,7 @@ async function openSong(s){
     try{const j=await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(path+'.bak')}?ref=${encodeURIComponent(BRANCH)}`);bsha=j.sha;btxt=unb64(j.content);}
     catch(e){if(e.status!==404)throw e;}
     BAK=bsha?chordsOf(btxt):null;bakSha=bsha;origTxt=ctxt;
-    song=s;lrc=parseLrc(txt);chPath=path;chSha=sha;
+    song=s;lrc=parseLrc(txt);chPath=path;chSha=sha;rng=null;anchor=null;
     lines=lrc.lines.filter(l=>l.syl.map(x=>x.s).join('').trim());
     const cp=ctxt?parseLrc(ctxt):{meta:{},lines:[]};chMeta=cp.meta;
     CH=cp.lines.map(l=>({id:nextId++,t:l.t,c:l.syl.map(x=>x.s).join('').trim()})).filter(x=>x.c);
@@ -452,12 +476,12 @@ const fmtS=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 
 // ---------- kirajzolás ----------
 function chip(c,gap){
-  const e=document.createElement('span');e.className='ch'+(c.c==='N.C.'?' nc':'')+(isChordNote(c.c)?' cm':'')+(c.id===selId?' sel':'');e.dataset.id=c.id;
+  const e=document.createElement('span');e.className='ch'+(c.c==='N.C.'?' nc':'')+(isChordNote(c.c)?' cm':'')+(c.id===selId?' sel':'')+(inRng(c.t)?' rg':'');e.dataset.id=c.id;
   e.textContent=isChordNote(c.c)?c.c.trim().slice(1,-1).trim():disp(c.c);if(gap){const s=document.createElement('small');s.textContent=fmtS(c.t);e.appendChild(s);}
   return e;
 }
 function render(){
-  const box=$('song');box.innerHTML='';
+  const box=$('song');box.innerHTML='';shownGaps=[];
   if(!song)return;
   if(!lines.length){box.innerHTML='<div id="empty">Ebben a dalban nincs időzített szöveg.</div>';return;}
   const {ends,onSyl,gaps}=layout();
@@ -475,8 +499,8 @@ function render(){
   const gapRow=g=>{
     const [from,to]=gapRange(g,ends),cs=gaps[g];
     if(!cs.length&&(!B||!B.gaps[g].length)&&to-from<2.5)return;
-    const d=document.createElement('div');d.className='gap';
-    d.innerHTML='<span class="lbl">'+(g===0?'♪ előjáték':g===lines.length?'♪ vége':'♪ közjáték')+' '+fmtS(from)+'</span>';
+    const d=document.createElement('div');d.className='gap';shownGaps.push(g);
+    d.innerHTML='<span class="lbl" data-g="'+g+'" title="kattints: az utána jövő szakasz kijelölése (fel / le vitelhez)">'+(g===0?'♪ előjáték':g===lines.length?'♪ vége':'♪ közjáték')+' '+fmtS(from)+'</span>';
     const m=B?oldMark(cs,B.gaps[g],true):null;
     cs.forEach(c=>{const e=chip(c,true);if(m==='new')e.classList.add('new');d.appendChild(e);});
     if(m&&m!=='new'){const o=m;o.textContent='régi: '+o.textContent;d.appendChild(o);}
@@ -485,7 +509,7 @@ function render(){
   };
   gapRow(0);
   lines.forEach((l,i)=>{
-    const d=document.createElement('div');d.className='ln';
+    const d=document.createElement('div');d.className='ln'+(rng&&(inRng(l.syl[0].t)||inRng(l.syl[l.syl.length-1].t))?' rg':'');
     let wd=null;
     l.syl.forEach((x,k)=>{
       if(!wd){wd=document.createElement('span');wd.className='wd';d.appendChild(wd);}
@@ -604,6 +628,56 @@ function moveSel(d){
   }
   changed();
 }
+// ---------- kijelölt rész fel / le vitele ----------
+function inRng(t){return !!rng&&t>=rng[0]-0.001&&t<=rng[1]+0.001;}
+function setRng(a,b){
+  rng=a===null||a===undefined?null:[Math.min(a,b),Math.max(a,b)];if(!rng)anchor=null;
+  render();if(selId)select(selId,false);showRng();
+}
+function showRng(){
+  $('rngEd').classList.toggle('hidden',!rng);if(!rng)return;
+  const cs=CH.filter(c=>inRng(c.t)&&!isChordNote(c.c)&&c.c!=='N.C.');
+  const ls=lines.filter(l=>l.syl.some(x=>inRng(x.t)));
+  const txt=l=>esc(l.syl.map(x=>x.s).join('').trim().slice(0,32));
+  $('rngInfo').innerHTML=fmtS(Math.max(0,rng[0]))+' – '+(rng[1]===Infinity?'a dal végéig':fmtS(rng[1]))+' · <b>'+cs.length+' akkord</b>, '+ls.length+' sor'
+    +(ls.length?'<br><i>„'+txt(ls[0])+'…”</i>'+(ls.length>1?'<br><i>… „'+txt(ls[ls.length-1])+'…”</i>':''):'');
+}
+// szakasz: a ♪ felirat utáni soroktól a következő kiírt közig
+function selectSection(g){
+  if(g>=lines.length)return;
+  const ends=lineEnds(),g2=shownGaps.find(x=>x>g)??lines.length;
+  anchor=null;setRng(lines[g].t-0.3,ends[g2-1]-0.01);
+}
+// megjegyzésben álló hangnév, pl. "(f#)", "(Fisz)", "(h)" → eltolva; ha nem hangnév: változatlan
+function shiftNoteText(c,d){
+  const m=/^\(\s*([a-hA-H])(isz|is|esz|es|sz|#|b|s)?\s*\)$/.exec(c);if(!m)return c;
+  const B={c:0,d:2,e:4,f:5,g:7,a:9,b:10,h:11},a=m[2];
+  if(m[1].toLowerCase()==='b'&&a)return c;
+  const r=(B[m[1].toLowerCase()]+(!a?0:/^(#|is|isz)$/.test(a)?1:-1)+d+120)%12;
+  const n=hnNames(key)[r];
+  return '('+(m[1]===m[1].toLowerCase()?n.toLowerCase():n)+')';
+}
+function transposeRng(d){
+  if(!rng)return;
+  const eps=0.001,[a,b]=rng,all=sorted().filter(c=>!isChordNote(c.c));
+  const before=all.filter(c=>c.t<a-eps).pop(),inR=all.filter(c=>inRng(c.t)),after=all.find(c=>c.t>b+eps);
+  const flat=[];lines.forEach(l=>l.syl.forEach(x=>flat.push(x.t)));
+  const firstSyl=flat.find(t=>t>=a-eps&&t<=b+eps),nextSyl=b===Infinity?undefined:flat.find(t=>t>b+eps);
+  const lastIn=inR.length?inR[inR.length-1]:before;
+  if(!inR.length&&!before)return;
+  pushUndo();
+  const adds=[];
+  // ha a rész eleje még az előző akkordra esik, az is átkerül a rész elejére (különben a régi hangnemben szólna tovább)
+  if(before&&before.c!=='N.C.'&&firstSyl!==undefined&&(!inR.length||inR[0].t>firstSyl+0.15))adds.push({t:firstSyl,c:shiftChord(before.c,d,key)});
+  // ha a rész utolsó akkordja a rész után is szólna, a rész után az eredeti akkord jön vissza
+  if(lastIn&&lastIn.c!=='N.C.'&&nextSyl!==undefined&&(!after||after.t>nextSyl+0.15))adds.push({t:nextSyl,c:lastIn.c});
+  inR.forEach(c=>{if(c.c!=='N.C.')c.c=shiftChord(c.c,d,key);});
+  if($('rNotes').checked)CH.forEach(c=>{if(isChordNote(c.c)&&inRng(c.t))c.c=shiftNoteText(c.c,d);});
+  adds.forEach(x=>CH.push({id:nextId++,t:x.t,c:x.c,auto:1}));
+  let prev=null;sorted().forEach(c=>{if(isChordNote(c.c))return;if(c.auto&&prev&&prev.c===c.c)c.dead=1;else prev=c;});
+  CH=CH.filter(c=>!c.dead);if(selId&&!CH.some(c=>c.id===selId))selId=null;
+  changed();showRng();
+}
 function transposeAll(d){
   if(!CH.length)return;pushUndo();
   const nk=hnShiftKey(key,d);CH.forEach(c=>{if(c.c!=='N.C.')c.c=shiftChord(c.c,d,nk);});key=nk;changed();
@@ -689,6 +763,21 @@ $('song').onclick=e=>{
       if(here.length)select(here[0].id,false);else noteAt(x.t);}
     return;
   }
+  const lb=e.target.closest('.gap .lbl');
+  if(lb){selectSection(+lb.dataset.g);return;}
+  if(e.shiftKey&&(ch||sy)){
+    e.preventDefault();window.getSelection&&window.getSelection().removeAllRanges();
+    const c=ch&&!ch.classList.contains('ghost')?CH.find(x=>x.id===+ch.dataset.id):null;
+    let sp;   // a kattintott elem időtartománya: akkord = egy pont; szótag = a szótag minden akkordja
+    if(c)sp=[c.t,c.t];
+    else if(sy){const i=+sy.dataset.i,k=+sy.dataset.k,l=lines[i],ends=lineEnds();
+      sp=[k===0?l.t-0.3:l.syl[k].t-0.15,k<l.syl.length-1?l.syl[k+1].t-0.152:ends[i]-0.01];}
+    else return;
+    if(anchor===null){const a=rng||(selCh()?[selCh().t,selCh().t]:sp);anchor=[a[0],a[1]];}
+    if(c)selId=c.id;
+    setRng(Math.min(anchor[0],sp[0]),Math.max(anchor[1],sp[1]));return;
+  }
+  if(rng&&(ch||sy||ad)){rng=null;anchor=null;showRng();render();}
   if(ch&&!ch.classList.contains('ghost')){select(+ch.dataset.id,false);return;}
   if(ad){const L=layout(),g=+ad.dataset.gap,[from,to]=gapRange(g,L.ends),cs=L.gaps[g],bar=karaokeBar(lrc.meta);
     let t=cs.length?cs[cs.length-1].t+bar:from+0.05;if(t>=to-0.05)t=cs.length?(cs[cs.length-1].t+to)/2:from;addAt(t);return;}
@@ -748,6 +837,10 @@ $('cmpSel').onchange=()=>{cmpMode=$('cmpSel').value;try{localStorage.setItem('ak
 $('bakBtn').onclick=()=>{if(!BAK)return;
   if(!confirm('Visszaállítod a dal összes akkordját az eredeti, generált változatra?\n(Mentésig semmi nem változik a GitHubon, és visszavonható.)'))return;
   pushUndo();CH=BAK.map(c=>({id:nextId++,t:c.t,c:c.c}));key=hnDetectKey(sorted(),songLen);selId=null;changed();};
+$('rDown').onclick=()=>transposeRng(-1);$('rUp').onclick=()=>transposeRng(1);
+$('rDown2').onclick=()=>transposeRng(-2);$('rUp2').onclick=()=>transposeRng(2);
+$('rClear').onclick=()=>setRng(null);
+$('rToEnd').onclick=()=>{const a=rng?rng[0]:selCh()?selCh().t:null;if(a!==null){anchor=[a,Infinity];setRng(a,Infinity);}};
 $('allDown').onclick=()=>transposeAll(-1);$('allUp').onclick=()=>transposeAll(1);
 $('clearAll').onclick=()=>{if(!CH.length)return;
   if(!confirm('Törlöd a dal ÖSSZES akkordját, hogy elölről, kézzel írd be?\n(Mentésig semmi nem változik a GitHubon, és visszavonható.)'))return;
@@ -762,6 +855,8 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!$('saveBtn').disabled)save();return;}
   if(!song||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(rng&&!noteMode&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();transposeRng(e.key==='ArrowUp'?1:-1);return;}
+  if(rng&&e.key==='Escape'){e.preventDefault();setRng(null);return;}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const d=e.key==='ArrowRight'?1:-1;if(e.shiftKey)moveSel(d);else navSel(d);}
   else if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(selId){e.preventDefault();transposeSel(e.key==='ArrowUp'?1:-1);}}
   else if(e.key==='Delete'||e.key==='Backspace'){if(selId){e.preventDefault();delSel();}}

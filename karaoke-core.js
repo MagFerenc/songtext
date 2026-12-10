@@ -229,7 +229,7 @@ function KaraokeView(box, opts){
   }
   const lineText = l => l ? (l.chordOnly ? l.syl.map(x => x.s).join('    ') : l.syl.map(x => x.s).join('').trim()) : '';
 
-  // Megjegyzés az akkordsorban: zárójeles szöveg, pl. "(f#)" vagy "(lassan)" — kicsiben, kékkel látszik,
+  // Megjegyzés az akkordsorban: zárójeles szöveg, pl. "(f#)" vagy "(lassan)" — kicsiben, zölddel látszik,
 // nem akkord (nem transzponálódik, és nem számít "most szóló" akkordnak).
 // Melyik akkord melyik szótag fölé kerül: a sor első szótagja fölé a
   // pillanatnyi akkord, a többi fölé csak akkor, ha ott váltás van.
