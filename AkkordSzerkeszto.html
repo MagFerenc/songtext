@@ -105,11 +105,15 @@ body.nm #nmBanner{display:block}
 #songInfo{line-height:1.5}
 /* szöveg mód */
 #modeSw #modeTx.on{background:#22c55e;color:#052e16;font-weight:700}
-body.tm .ch{pointer-events:none;opacity:.5}
+body.tm .ch{pointer-events:none;opacity:.45}
 body.tm .gap .add{display:none}
 #txBanner kbd{background:#0b2e18;border:1px solid #4ade80;border-radius:3px;padding:0 4px;font-size:13px}
 body.tm #song{box-shadow:inset 0 0 0 3px #22c55e}
 body.tm .chOnlySide{display:none!important}
+/* jobb oldali sáv: csak az aktív fülhöz tartozó részek */
+body.nm .onlyCh,body.tm .onlyCh{display:none!important}
+body:not(.nm) .onlyNt{display:none!important}
+body:not(.tm) .onlyTx{display:none!important}
 body:not(.tm) #txEd{display:none}
 #txBanner{display:none;background:#14532d;color:#fff;padding:8px 16px;font-size:16px}
 body.tm #txBanner{display:block}
@@ -207,10 +211,10 @@ body.tm .ln:hover .lnCut{display:block}
         <div class="row"><button class="red" id="txCut">✂ Kihagyás</button><button id="txRngClear" title="Esc">Mégse</button></div>
       </div>
     </div>
-    <div id="rngHint" class="chOnlySide"><b>Egy rész fel / le vitele</b> (pl. csak a refrén):<br>
+    <div id="rngHint" class="chOnlySide onlyCh"><b>Egy rész fel / le vitele</b> (pl. csak a refrén):<br>
       <kbd>Shift</kbd>+kattintás a rész <b>első</b> szótagjára, majd <kbd>Shift</kbd>+kattintás az <b>utolsóra</b>.
       Vagy kattints egy <b>♪ közjáték</b> feliratra: kijelöli az utána jövő szakaszt.</div>
-    <div id="rngEd" class="hidden chOnlySide">
+    <div id="rngEd" class="hidden chOnlySide onlyCh">
       <h3>Kijelölt rész</h3>
       <div id="rngInfo"></div>
       <div class="row"><button id="rDown2" title="egy egész hanggal lejjebb">− 1 hang</button><button id="rDown" title="fél hanggal lejjebb (↓)">− fél hang</button></div>
@@ -252,15 +256,18 @@ body.tm .ln:hover .lnCut{display:block}
 
     <h3>Az egész dal</h3>
     <div class="row"><button id="undoBtn" disabled title="Ctrl+Z">↶ Visszavonás</button><button id="revertBtn" disabled>Betöltött állapot vissza</button></div>
+    <div class="onlyCh">
     <div class="row" style="margin-top:4px">Régi akkord kiírása mellé
       <select id="cmpSel" style="font-size:15px;background:#222;color:#fff;border:1px solid #444;border-radius:5px;padding:5px">
         <option value="saved">a mentés előttiből</option><option value="bak">az eredeti generáltból (.bak)</option><option value="off">ne írja ki</option></select></div>
     <div class="row"><button id="bakBtn" disabled title="az összes akkordot visszaállítja az eredeti, generált változatra (mentésig nem végleges)">Eredeti (generált) akkordok vissza</button></div>
     <div class="row"><button id="allDown">Minden akkord − fél hang</button><button id="allUp">+ fél hang</button></div>
     <div class="row"><button class="red" id="clearAll">Összes akkord törlése (tiszta lap)</button></div>
+    </div>
 
     <h3>Billentyűk</h3>
     <div id="help">
+      <div class="onlyCh">
       <kbd>←</kbd> <kbd>→</kbd> előző / következő akkord<br>
       <kbd>↑</kbd> <kbd>↓</kbd> fél hanggal fel / le<br>
       <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> akkord áttolása a szomszéd szótagra<br>
@@ -270,9 +277,20 @@ body.tm .ln:hover .lnCut{display:block}
       <kbd>Shift</kbd>+kattintás a rész első szótagjára (vagy akkordjára), majd <kbd>Shift</kbd>+kattintás az utolsóra — vagy kattints a <b>♪ közjáték</b> feliratra: kijelöli az utána jövő szakaszt.
       Utána <kbd>↑</kbd> <kbd>↓</kbd> vagy a sárga keretes gombok a teljes részt viszik. <kbd>Esc</kbd> = kijelölés vége.<br><br>
       Jelölés: magyar — <b>H</b> = a „H” akkord, <b>B</b> = a „B” (angolul Bb). Moll: <b>Am</b>, szeptim: <b>G7</b>, kereszt/bé: <b>F#</b> vagy <b>Fisz</b>, <b>Eb</b> vagy <b>Esz</b>.
-      Halvány dőlt akkord = az előző sorból még szóló akkord (rákattintva ide is beírható).<br>
-      <b>Megjegyzések</b> (pl. f#, lassan): fent a <b>💬 Megjegyzések</b> gombbal válts megjegyzés módba, és kattints a szótagokra. Ilyenkor az akkordok nem változhatnak; ha végeztél, <b>🎸 Akkordok</b>. A vezérlőn kicsiben, zölddel látszik.<br><br>
+      Halvány dőlt akkord = az előző sorból még szóló akkord (rákattintva ide is beírható).<br><br>
       <span style="color:#6cb6ff">(kék, zárójeles)</span> = ami ott régen volt; <u style="text-decoration:underline dotted #6cb6ff">pöttyös aláhúzás</u> = új akkord olyan helyen, ahol régen nem volt.<br><br>
+      </div>
+      <div class="onlyNt">
+      Kattints egy szótagra: oda kerül a megjegyzés (pl. <b>f#</b>, <b>lassan</b>). Meglévő megjegyzésre kattintva átírható.<br>
+      <kbd>Enter</kbd> = kész · <kbd>Delete</kbd> törlés · <kbd>Ctrl</kbd>+<kbd>Z</kbd> visszavonás · <kbd>Ctrl</kbd>+<kbd>S</kbd> mentés<br><br>
+      Ilyenkor az akkordok nem változhatnak; ha végeztél, fent <b>🎸 Akkordok</b>. A vezérlőn a megjegyzés kicsiben, zölddel látszik az akkord mellett.<br><br>
+      </div>
+      <div class="onlyTx">
+      kattintás egy szótagra: javítás · <kbd>Enter</kbd> / <kbd>←</kbd> <kbd>→</kbd> előző / következő szótag<br>
+      <kbd>✂</kbd> a sor végén, vagy <kbd>Shift</kbd>+kattintás az első és az utolsó sorra: kijelölés kihagyásra · <kbd>Delete</kbd> = kihagyás<br>
+      <kbd>Esc</kbd> kijelölés vége · <kbd>Ctrl</kbd>+<kbd>Z</kbd> visszavonás · <kbd>Ctrl</kbd>+<kbd>S</kbd> mentés<br><br>
+      A kihagyott rész áthúzva látszik; a fejlécén a <b>↺ Visszaállítás</b> visszahozza. Az akkordok most nem változhatnak; ha végeztél, fent <b>🎸 Akkordok</b>.<br><br>
+      </div>
       Kilépés: <a href="#" id="logout">kulcs törlése erről a gépről</a>
     </div>
   </div>
@@ -563,32 +581,40 @@ function render(){
     const o=document.createElement('span');o.className='old';o.title=cmpMode==='bak'?'az eredeti (generált) akkord itt':'a mentés előtti akkord itt';
     o.textContent=old.map(c=>disp(c.c)+(withTime?' '+fmtS(c.t):'')).join(' ');return o;
   };
+  // szöveg módban: csak a lejátszáskor tényleg megmaradó, legalább 1 ütemes szöveg nélküli részek, akkordok nélkül, egy lenyílóval
+  const txGapRow=g=>{
+    if(g>=lines.length||cutOf(g)>=0)return;          // a vége, vagy a következő sor ki van hagyva
+    let p=g-1;while(p>=0&&cutOf(p)>=0)p--;           // az előző megmaradó sor (a kihagyott rész átugorva)
+    const from=p>=0?ends[p]:0,to=lines[g].t,intro=p<0;
+    let nb=(TM.beatAt(to)-TM.beatAt(from))/TM.barQ(from);
+    CUTS.forEach(([a,b])=>{if(a>=from-0.01&&b<=to+0.5)nb-=(TM.beatAt(b)-TM.beatAt(a))/TM.barQ(a);});
+    nb=Math.round(nb*10)/10;if(nb<0.95)return;
+    const cur=intro?GOV.elo:((GOV.list.find(x=>Math.abs(x.t-lines[g].t)<0.03)||{}).v||'');
+    const d=document.createElement('div');d.className='gap';
+    d.innerHTML='<span class="lbl">'+(intro?'♪ előjáték':'♪ közjáték')+' '+fmtS(from)+'</span>';
+    const sel=document.createElement('select');sel.dataset.gap=intro?0:g;sel.className=cur?'set':'';
+    sel.title='Mennyi maradjon ebből a szöveg nélküli részből lejátszáskor (ha a vezérlőn nincs bekapcsolva a teljes hossz)';
+    // a lehetőségek a tényleges ütemszámmal (pl. "mind az 5 ütem marad"), hogy ne legyen összekeverhető a vezérlő "teljes hossz" kapcsolójával
+    const n=Math.round(nb),opts=[['',intro?'automatikus (kb. 2 ütem marad)':'automatikus (a vezérlő szünet-beállítása szerint)']];
+    if(!intro)opts.push(['ki','kivágva (szinte semmi sem marad)']);
+    [1,2,4].filter(x=>x<n).forEach(x=>opts.push([String(x),x+' ütem marad']));
+    opts.push(['teljes','mind a'+(n===1||n===5?'z ':' ')+n+' ütem marad (nincs rövidítés)']);
+    if(cur&&!opts.some(o=>o[0]===cur))opts.push([cur,cur+' ütem marad']);
+    opts.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===cur)o.selected=true;sel.appendChild(o);});
+    d.appendChild(sel);
+    const bs=document.createElement('span');bs.className='bars';bs.textContent='(összesen '+nb+' ütem)';d.appendChild(bs);
+    box.appendChild(d);
+  };
   const gapRow=g=>{
+    if(textMode)return txGapRow(g);
     const [from,to]=gapRange(g,ends),cs=gaps[g];
-    const txSel=textMode&&g<lines.length&&cutOf(g)<0&&to-from>=TM.barSec(from)*0.95;
-    if(!cs.length&&(!B||!B.gaps[g].length)&&to-from<2.5&&!txSel)return;
+    if(!cs.length&&(!B||!B.gaps[g].length)&&to-from<2.5)return;
     const d=document.createElement('div');d.className='gap';shownGaps.push(g);
     d.innerHTML='<span class="lbl" data-g="'+g+'" title="kattints: az utána jövő szakasz kijelölése (fel / le vitelhez)">'+(g===0?'♪ előjáték':g===lines.length?'♪ vége':'♪ közjáték')+' '+fmtS(from)+'</span>';
     const m=B?oldMark(cs,B.gaps[g],true):null;
     cs.forEach(c=>{const e=chip(c,true);if(m==='new')e.classList.add('new');d.appendChild(e);});
     if(m&&m!=='new'){const o=m;o.textContent='régi: '+o.textContent;d.appendChild(o);}
     const a=document.createElement('span');a.className='add';a.textContent='+';a.title='új akkord ide';a.dataset.gap=g;d.appendChild(a);
-    if(txSel){   // szöveg módban: mennyi maradjon ebből a szöveg nélküli részből (a lerövidített lejátszásnál)
-      const key=g===0?'elo':null,cur=key?GOV.elo:((GOV.list.find(x=>Math.abs(x.t-lines[g].t)<0.03)||{}).v||'');
-      const sel=document.createElement('select');sel.dataset.gap=g;sel.className=cur?'set':'';
-      sel.title='Mennyi maradjon ebből a szöveg nélküli részből lejátszáskor (ha a vezérlőn nincs bekapcsolva a teljes hossz)';
-      // a lehetőségek a tényleges ütemszámmal (pl. "mind az 5 ütem marad"), hogy ne legyen összekeverhető a vezérlő "teljes hossz" kapcsolójával
-      const nb=Math.round(barsOf(from,to)),opts=[['',g===0?'automatikus (kb. 2 ütem marad)':'automatikus (a vezérlő szünet-beállítása szerint)']];
-      if(g>0)opts.push(['ki','kivágva (szinte semmi sem marad)']);
-      [1,2,4].filter(x=>x<nb).forEach(x=>opts.push([String(x),x+' ütem marad']));
-      opts.push(['teljes','mind a'+(nb===1||nb===5?'z ':' ')+nb+' ütem marad (nincs rövidítés)']);
-      if(cur&&!opts.some(o=>o[0]===cur))opts.push([cur,cur+' ütem marad']);
-      opts.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===cur)o.selected=true;sel.appendChild(o);});
-      d.appendChild(sel);
-      const bs=document.createElement('span');bs.className='bars';bs.textContent='(összesen '+barsOf(from,to)+' ütem)';d.appendChild(bs);
-    }else if(textMode&&g<lines.length){   // túl rövid: nincs benne egész ütem, amit ki lehetne vágni
-      const bs=document.createElement('span');bs.className='bars';bs.textContent='(1 ütemnél rövidebb — nem vágható)';d.appendChild(bs);
-    }
     box.appendChild(d);
   };
   gapRow(0);
@@ -845,6 +871,7 @@ function setMode(m){
   $('modeCh').classList.toggle('on',m==='ch');$('modeNt').classList.toggle('on',noteMode);$('modeTx').classList.toggle('on',textMode);
   const c=selCh();if(textMode||(c&&isChordNote(c.c)!==noteMode))selId=null;
   if(textMode){rng=null;anchor=null;}else{tSel=null;tRng=null;tAnchor=null;}
+  $('selTitle').textContent=noteMode?'Kiválasztott megjegyzés':'Kiválasztott akkord';
   $('selBox').textContent=noteMode?'Kattints egy szótagra a megjegyzéshez, vagy egy meglévő megjegyzésre.':'Kattints egy akkordra vagy egy szótagra.';
   render();if(selId)select(selId,false);else showSel();showRng();showTx();
 }
