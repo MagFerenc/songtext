@@ -185,3 +185,7 @@ A nézőknek elég **egy QR-kód: `viewer.html`**. Amelyik vezérlőn utoljára 
 magától arra lép át: Dal vezérlő → PDF-es kijelző, Karaoke vezérlő → karaoke kijelző (`nezo-valto.js`).
 A karaokén a Start / Szünet nem számít dalváltásnak. A régi `viewerKaraoke.html` QR-kód is ugyanígy működik.
 Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKaraoke.html?csak`) — az mindig a saját fajtáját mutatja.
+- **Tempó a Ketron órajeléből** (Karaoke vezérlő, alapból KI): bekapcsolva a karaoke a Ketron MIDI órajelét
+  (negyedenként 24 jel) követi, így akkor is együtt marad vele, ha a Ketronon más a tempó vagy menet közben tempót váltanak;
+  a Start pillanatától indul (az internetes késés nem tolja el). Csak azoknál a daloknál, amelyekhez van mentett ritmus
+  és tempó adat — a többi dal a megszokott módon megy. A beállítás (és a „MIDI Start/Stop” pipa) gépenként megmarad.

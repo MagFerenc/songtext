@@ -239,6 +239,8 @@
     fillFields(); updateSummary();
 
     return {
+      // van-e ehhez a dalhoz mentett ritmus (a vezérlő ebből tudja, hogy a dal a Ketronnal megy)
+      has(key){ return !!setting(key); },
       // dalváltáskor hívja a vezérlő; ugyanarra a dalra nem küld újra
       setSong(key, label){
         if(key === curKey){ curLabel = label || curLabel; updateSummary(); return; }
