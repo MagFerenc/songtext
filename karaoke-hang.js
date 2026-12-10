@@ -71,10 +71,13 @@
    *   button      — a 🎤 gomb (ha nincs felismerő, elrejti)
    *   vocabTexts  — szövegek (cím, előadó, mappa), ezekből készül a szókincs a javításhoz
    *   count(q)    — hány találatot ad a keresés erre a szövegre (0 = semmit)
+   *   navEnabled()— (nem kötelező) igaz, ha a keresés után a listát is hanggal lehet vezérelni
+   *   onCommand(c, n) — 'up' | 'down' | 'nth' (n) | 'start' | 'cancel' | 'nav' (be/ki)
    */
-  function attach({ input, button, vocabTexts, count }){
-    if(!button) return;
-    if(!SR){ button.hidden = true; button.style.display = 'none'; return; }
+  function attach({ input, button, vocabTexts, count, navEnabled, onCommand }){
+    const none = { stopNav(){}, navActive: () => false };
+    if(!button) return none;
+    if(!SR){ button.hidden = true; button.style.display = 'none'; return none; }
     let vocab = null;
     const getVocab = () => {
       if(vocab) return vocab;
@@ -128,6 +131,7 @@
     const setValue = v => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); };
     function stop(){ listening = false; button.classList.remove('listening'); button.textContent = '🎤'; input.placeholder = oldPh; }
     function start(){
+      stopNav();
       rec = new SR();
       rec.lang = 'hu-HU';
       rec.interimResults = true;
@@ -152,6 +156,8 @@
         const wasEmpty = !gotResult;
         stop();
         if(wasEmpty && input.value && !count(norm(input.value))) setValue(bestQuery([input.value]));
+        // találat van és be van kapcsolva → a lista hangvezérlése (fel / le / start / mégse)
+        if(onCommand && navEnabled && navEnabled() && input.value && count(input.value) > 0) startNav();
       };
       oldPh = input.placeholder;
       input.placeholder = '🎤 Mondd: előadó, cím vagy szám…';
@@ -159,9 +165,83 @@
       listening = true; button.classList.add('listening'); button.textContent = '⏺';
       try { rec.start(); } catch(err){ stop(); }
     }
+
+    // ---- Lista hangvezérlése: a keresés után tovább figyel a parancsszavakra ----
+    //   fel / le — a kijelölés mozgatása · „harmadik” / „három” — a 3. találat
+    //   start — a kijelölt dal kiválasztása és indítása · mégse — kilépés
+    //   „keresd …” — új keresés · 30 mp csend után magától kikapcsol
+    const CMD = {
+      up:     ['fel', 'fol', 'felfele', 'folfele', 'feljebb', 'foljebb', 'elozo', 'vissza', 'fen', 'fell'],
+      down:   ['le', 'lefele', 'lejjebb', 'kovetkezo', 'tovabb', 'lent', 'lee'],
+      start:  ['start', 'sztart', 'indit', 'inditsd', 'inditas', 'mehet', 'play', 'ezt', 'ok', 'oke', 'okay'],
+      cancel: ['megse', 'vege', 'bezar', 'kilep', 'kilepes', 'cancel', 'megsem']
+    };
+    const ORD = ['elso', 'masodik', 'harmadik', 'negyedik', 'otodik', 'hatodik', 'hetedik', 'nyolcadik', 'kilencedik', 'tizedik'];
+    const CARD = ['egy', 'ketto', 'harom', 'negy', 'ot', 'hat', 'het', 'nyolc', 'kilenc', 'tiz'];
+    const cmdOf = w => { for(const k in CMD) if(CMD[k].includes(w)) return k; return null; };
+    let nav = null, navTimer = null;
+    function navTouch(){ clearTimeout(navTimer); navTimer = setTimeout(() => stopNav(), 30000); }
+    // egy felismert mondatból a parancsok sorban („le le start” → 2× le, majd start)
+    function handleCmd(alts){
+      for(const a of alts){
+        const t = norm(a);
+        if(!t) continue;
+        const ks = /^(keresd meg|keresd|keress ra|keress|kereses)\s+(.+)$/.exec(t);
+        if(ks){ stopNav(); setValue(bestQuery([ks[2]])); if(count(input.value) > 0) startNav(); return true; }
+        const words = t.split(' ');
+        const n = ORD.indexOf(words[0]) >= 0 ? ORD.indexOf(words[0]) + 1
+          : (words.length === 1 && CARD.indexOf(words[0]) >= 0) ? CARD.indexOf(words[0]) + 1
+          : (words.length === 1 && /^\d{1,2}$/.test(words[0])) ? +words[0] : 0;
+        if(n){ onCommand('nth', n); if(words.slice(1).some(w => cmdOf(w) === 'start')){ stopNav(); onCommand('start'); } return true; }
+        const cmds = words.map(cmdOf);
+        if(!cmds.length || cmds.some(c => !c)) continue;      // csak ha minden szó parancs (zaj kiszűrése)
+        for(const c of cmds){
+          if(c === 'start' || c === 'cancel'){ stopNav(); onCommand(c); return true; }
+          onCommand(c);
+        }
+        return true;
+      }
+      return false;
+    }
+    function startNav(){
+      stopNav();
+      const me = { r: new SR(), on: true };
+      nav = me;
+      me.r.lang = 'hu-HU'; me.r.continuous = true; me.r.interimResults = false; me.r.maxAlternatives = 5;
+      me.r.onresult = e => {
+        for(let i = e.resultIndex; i < e.results.length; i++){
+          const r = e.results[i]; if(!r.isFinal) continue;
+          const alts = []; for(let k = 0; k < r.length; k++) alts.push(r[k].transcript);
+          if(handleCmd(alts)) navTouch();
+          if(nav !== me) return;
+        }
+      };
+      me.r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'network') stopNav(); };
+      // a böngésző néhány mp csend után leállítja — amíg a mód tart, újraindítjuk
+      me.r.onend = () => { if(nav === me && me.on) setTimeout(() => { if(nav === me){ try { me.r.start(); } catch(e){ stopNav(); } } }, 150); };
+      button.classList.add('nav'); button.textContent = '🗣';
+      button.title = 'Hangvezérlés: fel / le / start / mégse — koppints a kikapcsoláshoz';
+      onCommand('nav', true);
+      navTouch();
+      try { me.r.start(); } catch(e){ stopNav(); }
+    }
+    function stopNav(){
+      clearTimeout(navTimer);
+      const me = nav; if(!me) return;
+      nav = null; me.on = false;
+      try { me.r.abort(); } catch(e){}
+      button.classList.remove('nav'); button.textContent = '🎤';
+      button.title = 'Hangos keresés: mondd be az előadót, a címet vagy a számot';
+      onCommand('nav', false);
+    }
+
     // a gomb ne vegye el a fókuszt a keresőtől
     button.addEventListener('mousedown', e => e.preventDefault());
-    button.addEventListener('click', () => { if(listening){ try { rec.stop(); } catch(e){} } else start(); });
+    button.addEventListener('click', () => {
+      if(nav){ stopNav(); return; }                     // hangvezérlés közben: koppintás = kikapcsolás
+      if(listening){ try { rec.stop(); } catch(e){} } else start();
+    });
+    return { stopNav, navActive: () => !!nav };
   }
 
   window.KaraokeHang = { supported: !!SR, attach, asNumber, norm };

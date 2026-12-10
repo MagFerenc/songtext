@@ -205,6 +205,11 @@
     background:#111827; border:1px solid #374151; color:var(--text);}
   .micBtn.listening{background:#7f1d1d; border-color:#ef4444; animation:micPulse 1s ease-in-out infinite;}
   @keyframes micPulse{50%{box-shadow:0 0 0 6px rgba(239,68,68,.25);}}
+  /* hangvezérlés a listában (fel / le / start / mégse) */
+  .micBtn.nav{background:#064e3b; border-color:#10b981; animation:navPulse 1.4s ease-in-out infinite;}
+  @keyframes navPulse{50%{box-shadow:0 0 0 6px rgba(16,185,129,.25);}}
+  #searchRes.voiceNav::before{content:'🗣 Mondd: fel · le · start · mégse  (vagy: „harmadik”)'; display:block; position:sticky; top:0; z-index:1;
+    padding:7px 12px; background:#064e3b; color:#d1fae5; font-size:.85rem; font-weight:600; border-bottom:1px solid #10b981;}
   .tools{margin-top:16px; font-size:.85rem; text-align:center;}
   .tools a{color:#93c5fd; text-decoration:none;}
   .tools a:hover{text-decoration:underline;}
@@ -303,6 +308,7 @@
     <label class="opt"><input type="checkbox" id="autoCChk"> Akkordok magától C-dúrba (moll dal: a-mollba) — ha a dalnál nincs külön beállítva (a kézzel írt akkordú dalok ✍ alapból az eredetiben maradnak)</label>
     <label class="opt"><input type="checkbox" id="fullChk"> Zenei részek akkordjai is (ének nélkül)</label>
     <label class="opt"><input type="checkbox" id="favOnlyChk" checked> ⭐ Lapozás csak a kedvencek között (K1, K2, … sorrendben)</label>
+    <label class="opt"><input type="checkbox" id="voiceNavChk" checked> 🗣 Hangos keresés után a listát is hanggal: <b>fel</b> / <b>le</b> a kijelöléshez, <b>start</b> a dal indításához, <b>mégse</b> a kilépéshez (vagy „harmadik” = a 3. találat)</label>
 
     <div id="headsetBox" style="margin-top:22px; padding-top:18px; border-top:1px solid #374151;">
       <button id="headsetToggle" class="primary" style="width:100%;">🎧 Fülhallgató / média-gomb vezérlés bekapcsolása</button>
@@ -338,7 +344,7 @@
 <script src="karaoke-core.js?v=202612101330"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
-<script src="karaoke-hang.js?v=202612091630"></script>
+<script src="karaoke-hang.js?v=202612101640"></script>
 <script src="midi-ritmus.js?v=202612100844"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
@@ -975,8 +981,10 @@
         : '<div class="srInfo">Nincs találat.</div>';
       box.style.display = 'block';
     }
+    let hang = { stopNav(){}, navActive: () => false };
     function pick(k){
       const h = hits[k]; if(!h) return;
+      hang.stopNav();
       selectSong(h.i); inp.value = ''; inp.blur(); box.style.display = 'none'; $('searchClr').style.display = 'none';
     }
     function mark(){ box.querySelectorAll('.sr').forEach((d, k) => { d.classList.toggle('sel', k === sel); if(k === sel) d.scrollIntoView({ block: 'nearest' }); }); }
@@ -986,15 +994,15 @@
       if(e.key === 'ArrowDown'){ e.preventDefault(); if(hits.length){ sel = (sel + 1) % hits.length; mark(); } }
       else if(e.key === 'ArrowUp'){ e.preventDefault(); if(hits.length){ sel = (sel - 1 + hits.length) % hits.length; mark(); } }
       else if(e.key === 'Enter'){ e.preventDefault(); pick(sel); }
-      else if(e.key === 'Escape'){ inp.value = ''; search(); inp.blur(); }
+      else if(e.key === 'Escape'){ hang.stopNav(); inp.value = ''; search(); inp.blur(); }
     });
     box.addEventListener('mousedown', e => {
       const h = e.target.closest('.srF');
       if(h){ e.preventDefault(); const k = h.dataset.f; openF.has(k) ? openF.delete(k) : openF.add(k); renderBrowse(); return; }
       const d = e.target.closest('.sr'); if(d){ e.preventDefault(); pick(+d.dataset.k); }
     });
-    inp.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; }, 150));
-    $('searchClr').addEventListener('click', () => { inp.value = ''; search(); inp.focus(); });
+    inp.addEventListener('blur', () => setTimeout(() => { if(!hang.navActive()) box.style.display = 'none'; }, 150));
+    $('searchClr').addEventListener('click', () => { hang.stopNav(); inp.value = ''; search(); inp.focus(); });
 
     // ---- Hangos keresés (🎤): a felismert szöveg a keresőbe kerül; a találati lista ugyanaz, mint gépelésnél ----
     //   count(): ugyanazzal a szabállyal számol, mint a search(), hogy a javítás csak találatos szót válasszon
@@ -1011,13 +1019,41 @@
       SONGS.forEach((s, i) => { const f = favOf(i), fk = f ? ' k' + f.k : ''; if(words.every(w => (info[i] + fk).includes(w))) n++; });
       return n;
     }
-    if(window.KaraokeHang) KaraokeHang.attach({
+    // Lista hangvezérlése (beállítás: 🗣 jelölőnégyzet, ezen a gépen megmarad)
+    try{ if(localStorage.getItem('karaokeVoiceNav') === '0') $('voiceNavChk').checked = false; }catch(e){}
+    $('voiceNavChk').addEventListener('change', () => {
+      try{ localStorage.setItem('karaokeVoiceNav', $('voiceNavChk').checked ? '1' : '0'); }catch(e){}
+      if(!$('voiceNavChk').checked) hang.stopNav();
+    });
+    // „start”: a kijelölt dal kiválasztása, és ha betöltődött, indítás (mintha a Start gombot nyomnák)
+    function pickAndStart(k){
+      const h = hits[k]; if(!h) return;
+      const idx = h.i;
+      pick(k);
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        if(state && state.index === idx && ready()){ clearInterval(iv); if(!active()) start(); }
+        else if(Date.now() - t0 > 15000) clearInterval(iv);
+      }, 150);
+    }
+    function voiceCmd(c, n){
+      if(c === 'nav'){ box.classList.toggle('voiceNav', !!n); return; }
+      if(!hits.length) return;
+      if(c === 'up'){ sel = Math.max(0, sel - 1); mark(); }
+      else if(c === 'down'){ sel = Math.min(hits.length - 1, sel + 1); mark(); }
+      else if(c === 'nth'){ if(n >= 1 && n <= hits.length){ sel = n - 1; mark(); } }
+      else if(c === 'start'){ pickAndStart(sel < 0 ? 0 : sel); }
+      else if(c === 'cancel'){ inp.value = ''; search(); box.style.display = 'none'; inp.blur(); }
+    }
+    if(window.KaraokeHang) hang = KaraokeHang.attach({
       input: inp, button: $('micBtn'), count: countFor,
-      vocabTexts: () => SONGS.map(s => [s.title, s.artist, ...folderPath(s).map(p => p.name)].join(' '))
+      vocabTexts: () => SONGS.map(s => [s.title, s.artist, ...folderPath(s).map(p => p.name)].join(' ')),
+      navEnabled: () => $('voiceNavChk').checked,
+      onCommand: voiceCmd
     });
     // ha a keresőben nincs fókusz (hangos keresés után), a lista máshová koppintva bezárul
     document.addEventListener('pointerdown', e => {
-      if(document.activeElement !== inp && !e.target.closest('.searchBox')) box.style.display = 'none';
+      if(document.activeElement !== inp && !e.target.closest('.searchBox')){ box.style.display = 'none'; hang.stopNav(); }
     });
   }
 

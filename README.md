@@ -4,7 +4,7 @@
 
 - 🎛️ **[Dal vezérlő](https://magferenc.github.io/songtext/controller.html)** — itt választod ki a dalt
 - 📄 **[Viewer — közös nézői kijelző](https://magferenc.github.io/songtext/viewer.html)** — ezt nyisd meg a kijelzőn / tableten; magától vált PDF és karaoke között (egy QR-kód)
-- 🎤 **[Karaoke vezérlő](https://magferenc.github.io/songtext/ControllerKaraoke.html)** — karaoke dal kiválasztása és indítása (🎤 gombbal hangos keresés is: előadó, cím vagy szám bemondva)
+- 🎤 **[Karaoke vezérlő](https://magferenc.github.io/songtext/ControllerKaraoke.html)** — karaoke dal kiválasztása és indítása (🎤 gombbal hangos keresés is: előadó, cím vagy szám bemondva; utána „fel” / „le” / „start” / „mégse” szóval a lista is vezérelhető)
 - 📱 **[Karaoke kijelző](https://magferenc.github.io/songtext/viewerKaraoke.html)** — a nézők ezen látják a futó szöveget
 - ⭐ **[Kedvencek rendezése](https://magferenc.github.io/songtext/KedvencekKaraoke.html)** — a karaoke kedvencek K számai, sorrendje, mentése
 - ⬆️ **[Karaoke dal feltöltése](https://magferenc.github.io/songtext/KaraokeFeltoltes.html)** — MIDI behúzása → LRC + akkord + szám + lista, egy kattintással a GitHubra (a törlés és a ZIP-mentés a Kezelés lapon van)
