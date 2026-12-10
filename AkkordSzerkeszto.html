@@ -324,8 +324,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 // ---------- GitHub API ----------
 let TOKEN='';
+const ghNet=(u,o)=>fetch(u,o).catch(e=>{throw new Error(/invalid|header|ISO-8859/i.test(e&&e.message||'')?'A kulcsban érvénytelen karakter van — másold be újra (szóköz, sortörés nélkül).':'Nem érem el a GitHubot — ellenőrizd az internetkapcsolatot, vagy kapcsold ki a reklám-/adatvédelmi blokkolót (próbáld inkognitó ablakban).');}); // hálózati hiba magyarul
 async function gh(path,opt={}){
-  const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Authorization':'Bearer '+TOKEN,'Accept':opt.accept||'application/vnd.github+json',
+  const r=await ghNet('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Authorization':'Bearer '+TOKEN,'Accept':opt.accept||'application/vnd.github+json',
     'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
   if(!r.ok){const t=await r.text();const e=new Error('GitHub '+r.status+': '+t.slice(0,200));e.status=r.status;throw e;}
   return opt.accept==='application/vnd.github.raw+json'?r.text():r.json();

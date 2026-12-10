@@ -490,9 +490,10 @@ let OWNER = 'MagFerenc', REPO = 'songtext', BRANCH = 'main';
 if(/\.github\.io$/i.test(location.hostname)){ const seg = location.pathname.split('/').filter(Boolean); if(seg.length > 1 || !/\.html$/i.test(seg[0] || '')) REPO = seg[0]; }
 const mkToken = () => { try{ return localStorage.getItem('ghToken') || ''; }catch(e){ return ''; } };
 const mkSafe = x => (x || '').replace(/[\\\/:*?"<>|#%]/g, '').replace(/\s+/g, ' ').trim();
+const ghNet=(u,o)=>fetch(u,o).catch(e=>{throw new Error(/invalid|header|ISO-8859/i.test(e&&e.message||'')?'A kulcsban érvénytelen karakter van — másold be újra (szóköz, sortörés nélkül).':'Nem érem el a GitHubot — ellenőrizd az internetkapcsolatot, vagy kapcsold ki a reklám-/adatvédelmi blokkolót (próbáld inkognitó ablakban).');}); // hálózati hiba magyarul
 async function gh(path, opt = {}){
   const tok = mkToken() || $('mkTok').value.trim();
-  const r = await fetch('https://api.github.com' + path, { ...opt, cache: 'no-store', headers: { 'Authorization': 'Bearer ' + tok, 'Accept': opt.accept || 'application/vnd.github+json',
+  const r = await ghNet('https://api.github.com' + path, { ...opt, cache: 'no-store', headers: { 'Authorization': 'Bearer ' + tok, 'Accept': opt.accept || 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
   if(!r.ok){ const t = await r.text(); const e = new Error('GitHub ' + r.status + ': ' + t.slice(0, 200)); e.status = r.status; throw e; }
   return opt.accept === 'application/vnd.github.raw+json' ? r.text() : r.json();
