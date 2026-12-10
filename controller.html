@@ -281,7 +281,7 @@
       url: song.url,
       pageFrom: song.pageFrom || null,
       pageTo: song.pageTo || null,
-      updatedAt: Date.now()
+      updatedAt: firebase.database.ServerValue.TIMESTAMP   // szerveridő: a közös nézői oldal ebből dönti el, melyik vezérlő volt utoljára
     });
     statusEl.innerHTML = `Most szól: <b>${song.title}</b>`;
     midiRitmus.setSong('pdf' + song.id, `${song.id}. ${song.title}`);

@@ -178,3 +178,10 @@ tartozó ritmust — ugyanúgy, mint a BandHelper: **Bank MSB** (CC 0), **Bank L
 - **MIDI híd (`MidiHid.html`):** ha a vezérlő iPaden fut (ott a böngésző nem tud MIDI-t küldeni), a keyboardra egy
   Android telefont (USB OTG adapterrel) vagy laptopot kell dugni, és azon Chrome-ban megnyitni a MIDI híd oldalt.
   Ez figyeli mindkét vezérlőt, és dalváltáskor elküldi a ritmust. A képernyőt ébren tartja, amíg az oldal elöl van.
+
+# Közös nézői oldal (egy QR-kód)
+
+A nézőknek elég **egy QR-kód: `viewer.html`**. Amelyik vezérlőn utoljára dalt választottak, a nézők telefonja
+magától arra lép át: Dal vezérlő → PDF-es kijelző, Karaoke vezérlő → karaoke kijelző (`nezo-valto.js`).
+A karaokén a Start / Szünet nem számít dalváltásnak. A régi `viewerKaraoke.html` QR-kód is ugyanígy működik.
+Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKaraoke.html?csak`) — az mindig a saját fajtáját mutatja.

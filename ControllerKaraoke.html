@@ -360,8 +360,8 @@
   const view = KaraokeView($('kv'), { next: 4 });
   keepScreenAwake();            // a vezérlő képernyője se sötétüljön el
 
-  // ---- QR a viewerKaraoke.html-re (ugyanabban a mappában) ----
-  const viewerUrl = window.location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, 'viewerKaraoke.html');
+  // ---- QR a közös nézői oldalra (viewer.html): magától átvált a karaokéra, ha itt választanak dalt ----
+  const viewerUrl = window.location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, 'viewer.html');   // közös nézői oldal: magától átvált a karaokéra
   if(typeof QRCode !== 'undefined'){
     new QRCode($('qrBox'), { text: viewerUrl, width: 160, height: 160 });
     new QRCode($('bigQr'), { text: viewerUrl, width: 512, height: 512 });

@@ -103,7 +103,7 @@
   new MutationObserver(showRit).observe($('midiRitmus'), { subtree: true, characterData: true, childList: true });
 
   function pdfPick(v){ return v && v.id != null ? { key: 'pdf' + v.id, label: v.id + '. ' + (v.title || ''), t: v.updatedAt || 0 } : null; }
-  function karPick(v){ return v && v.url ? { key: MidiRitmus.keyOfUrl(v.url), label: v.title || '', t: typeof v.updatedAt === 'number' ? v.updatedAt - serverOffset : 0 } : null; }
+  function karPick(v){ return v && v.url ? { key: MidiRitmus.keyOfUrl(v.url), label: v.title || '', t: typeof v.updatedAt === 'number' ? v.updatedAt : 0 } : null; }
 
   function firstShow(){
     if(started || !pdfLoaded || !karLoaded) return;

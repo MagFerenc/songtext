@@ -88,10 +88,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-core.js?v=202612091815"></script>
+<script src="nezo-valto.js?v=202612100853"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
   const kRef = db.ref('karaoke');          // külön csatorna, a normál kijelzőt nem zavarja
+  // közös nézői oldal: ha a Dal vezérlőn (PDF) választanak dalt, átlép a PDF-es kijelzőre
+  NezoValto.start(db, 'karaoke');
 
   // A Firebase szerver órájához igazítunk, így minden telefon egyszerre lép
   let serverOffset = 0;
@@ -102,7 +105,7 @@
   const view = KaraokeView($('kv'), { next: 'auto', min: 4, max: 16, fitTo: document.getElementById('lyrics') });
 
   // QR-kódok erre az oldalra
-  const selfUrl = window.location.href.split('#')[0];
+  const selfUrl = NezoValto.url();   // mindig a közös viewer.html (egy QR-kód mindenre)
   if(typeof QRCode !== 'undefined'){
     new QRCode($('qrBox'),  { text: selfUrl, width: 200, height: 200 });
     new QRCode($('miniQr'), { text: selfUrl, width: 64,  height: 64 });
