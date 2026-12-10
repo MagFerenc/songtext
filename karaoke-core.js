@@ -355,7 +355,8 @@ function KaraokeView(box, opts){
       let k = 0; for(let j = 0; j < syl.length; j++){ if(syl[j].t <= ch.t + 0.15) k = j; else break; }
       out[k].push(ch.c);
     }
-    return out.map(a => a.filter((c, i) => i === 0 || c !== a[i - 1]));
+    // ugyanannál a szótagnál előbb az akkord(ok), utána a megjegyzés (pl. „C (f#)”, nem „(f#) C”)
+    return out.map(a => a.filter(c => !isChordNote(c)).concat(a.filter(isChordNote))).map(a => a.filter((c, i) => i === 0 || c !== a[i - 1]));
   }
   function fill(target, idx, keepSpans){
     const l = lrc.lines[idx];
