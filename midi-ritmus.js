@@ -71,9 +71,9 @@
         <label><input type="checkbox" class="mrSS"> A karaoke Start / Szünet / Stop gombja (pedál) indítsa és állítsa le a keyboard ritmusát is — csak a ritmus-beállítással rendelkező daloknál</label>
       </div>
       <div class="mrRow">
-        <label>Start/Stop parancs
-          <select class="mrSsMod" style="min-width:0">
-            <option value="sysex">Ketron gomb (SysEx — alapból Intro/Ending 1: egy nyomás indít, a következő megállít)</option>
+        <label style="flex:1; min-width:0;">Start/Stop parancs
+          <select class="mrSsMod" style="min-width:0; max-width:100%; flex:1;">
+            <option value="sysex">Ketron gomb (SysEx)</option>
             <option value="midi">Szabványos MIDI Start / Stop</option>
           </select></label>
         <button type="button" class="mrSsTest" title="Egyszer elküldi az indító (ha áll) / megállító (ha megy) parancsot">▶■ Start/Stop próba</button>
@@ -82,6 +82,8 @@
         <label>Indításkor (SysEx) <input type="text" class="mrHex" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
         <label>Szünet / Stop / dal vége (SysEx) <input type="text" class="mrHex2" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
       </div>
+      <div class="mrMsg mrHexL">Ketron gomb: alapból az Intro/Ending 1 — ha a ritmus áll, intróval indul; ha megy, befejezéssel leáll.
+        (A sima Start/Stop gomb kódja: F0 26 79 03 12 7F F7.)</div>
       <div class="mrMsg mrInfo"></div>
       <div class="mrMsg">A számokat ugyanúgy kell beírni, mint a BandHelperben (0–127). Üres mezőt nem küld.
         A csatorna üresen = ${DEF_CH}. Csak Chrome / Edge böngészőben működik, a keyboard USB-n csatlakozzon ehhez a géphez.</div>
@@ -99,7 +101,7 @@
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
-      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: q('.mrHexL'), ssTest: q('.mrSsTest'), info: q('.mrInfo')
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: mount.querySelectorAll('.mrHexL'), ssTest: q('.mrSsTest'), info: q('.mrInfo')
     };
 
     // ---- tároló ----
@@ -268,7 +270,7 @@
       el.ssMod.value = ssMod();
       if(document.activeElement !== el.hex) el.hex.value = ssHex();
       if(document.activeElement !== el.hex2) el.hex2.value = ssHex2();
-      el.hexL.style.display = ssMod() === 'sysex' ? '' : 'none';
+      el.hexL.forEach(x => x.style.display = ssMod() === 'sysex' ? '' : 'none');
     }
     function saveAlap(){
       const fmtHex = v => hexBytes(v).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
