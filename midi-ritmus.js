@@ -22,7 +22,8 @@
 (function(){
   const LS_DATA = 'midiRitmus', LS_OUT = 'midiRitmusKimenet', LS_AUTO = 'midiRitmusAuto', LS_ON = 'midiRitmusBe', LS_SS = 'midiRitmusStartStop';
   const DEF_CH = 16;
-  const DEF_HEX = 'F0 26 79 03 12 7F F7';   // Ketron: a Start/Stop gomb megnyomása (Ferenc BandHelper-makrójából)
+  const DEF_HEX = 'F0 26 79 03 0F 7F F7';   // Ketron: Intro/Ending 1 gomb (Ferenc „intro/ending1” makrójából) — áll: intróval indul, megy: befejezéssel leáll
+  //  (a sima Start/Stop gomb kódja: F0 26 79 03 12 7F F7 — a MIDI-lapon átírható)
 
   const css = `
   .mrBox{margin-top:14px; border:1px solid #374151; border-radius:10px; background:#111827;}
@@ -72,7 +73,7 @@
       <div class="mrRow">
         <label>Start/Stop parancs
           <select class="mrSsMod" style="min-width:0">
-            <option value="sysex">Ketron Start/Stop gomb (SysEx — egy nyomás indít, a következő megállít)</option>
+            <option value="sysex">Ketron gomb (SysEx — alapból Intro/Ending 1: egy nyomás indít, a következő megállít)</option>
             <option value="midi">Szabványos MIDI Start / Stop</option>
           </select></label>
         <button type="button" class="mrSsTest" title="Egyszer elküldi az indító (ha áll) / megállító (ha megy) parancsot">▶■ Start/Stop próba</button>

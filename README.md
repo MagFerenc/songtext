@@ -194,7 +194,8 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
   a keyboardnak, a Szünet / Stop / dalváltás MIDI Stop-ot, a folytatás Continue-t. Elölről induláskor a karaoke a Start kiküldésének
   pillanatától indul, hogy a szöveg és a ritmus együtt kezdődjön. Csak a ritmus-beállítással rendelkező daloknál, azon a gépen,
   amelyikre a keyboard rá van dugva (vezérlő vagy MIDI híd).
-  A parancs alapból a **Ketron Start/Stop gombja SysEx-ként** (`F0 26 79 03 12 7F F7`, Ferenc BandHelper-makrójából) — ugyanaz a
+  A parancs alapból a **Ketron Intro/Ending 1 gombja SysEx-ként** (`F0 26 79 03 0F 7F F7`, Ferenc „intro/ending1” makrójából;
+  a sima Start/Stop gomb: `F0 26 79 03 12 7F F7`) — ugyanaz a
   nyomás indít és megállít, ezért a program nyilvántartja, megy-e a ritmus. Átállítható szabványos MIDI Start/Stop-ra; a beállítás
   minden gépen ugyanaz. A böngésző ehhez SysEx-engedélyt kér (egyszer).
   Külön kód adható meg **indításkor** és **szünet / stop / dal vége** esetére (pl. Intro/Ending gomb: indításkor intróval indul,
