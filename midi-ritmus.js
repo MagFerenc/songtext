@@ -82,6 +82,10 @@
         <label>Indításkor (SysEx) <input type="text" class="mrHex" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
         <label>Szünet / Stop / dal vége (SysEx) <input type="text" class="mrHex2" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
       </div>
+      <div class="mrRow">
+        <label><input type="checkbox" class="mrIntroOn"> Ketron intro: a karaoke ennyivel később induljon</label>
+        <label><input type="number" class="mrIntroSec" min="0" max="30" step="0.1" style="width:75px;"> mp</label>
+      </div>
       <div class="mrMsg mrHexL">Ketron gomb: alapból az Intro/Ending 1 — ha a ritmus áll, intróval indul; ha megy, befejezéssel leáll.
         (A sima Start/Stop gomb kódja: F0 26 79 03 12 7F F7.)</div>
       <div class="mrMsg mrInfo"></div>
@@ -101,7 +105,7 @@
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
-      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: mount.querySelectorAll('.mrHexL'), ssTest: q('.mrSsTest'), info: q('.mrInfo')
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: mount.querySelectorAll('.mrHexL'), ssTest: q('.mrSsTest'), introOn: q('.mrIntroOn'), introSec: q('.mrIntroSec'), info: q('.mrInfo')
     };
 
     // ---- tároló ----
@@ -265,23 +269,31 @@
     function ssMod(){ return (data.alap && data.alap.ssMod) || 'sysex'; }
     function ssHex(){ return (data.alap && data.alap.ssHex) || DEF_HEX; }                 // indításkor
     function ssHex2(){ return (data.alap && data.alap.ssHex2) || ssHex(); }                // megállításkor (alapból ugyanaz)
+    function introSec(){ const v = data.alap && parseFloat(data.alap.introSec); return v >= 0 ? v : 0; }
+    function introMs(){ return data.alap && data.alap.introOn ? Math.round(introSec() * 1000) : 0; }
     function hexBytes(h){ const b = (h || '').replace(/[^0-9a-f]/gi, '').match(/../g) || []; return b.map(x => parseInt(x, 16)); }
     function showSs(){
       el.ssMod.value = ssMod();
       if(document.activeElement !== el.hex) el.hex.value = ssHex();
       if(document.activeElement !== el.hex2) el.hex2.value = ssHex2();
+      el.introOn.checked = !!(data.alap && data.alap.introOn);
+      if(document.activeElement !== el.introSec) el.introSec.value = introSec();
       el.hexL.forEach(x => x.style.display = ssMod() === 'sysex' ? '' : 'none');
     }
     function saveAlap(){
       const fmtHex = v => hexBytes(v).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
       const a = { ssMod: el.ssMod.value, ssHex: fmtHex(el.hex.value) || DEF_HEX };
       a.ssHex2 = fmtHex(el.hex2.value) || a.ssHex;
+      a.introOn = el.introOn.checked;
+      a.introSec = Math.min(30, Math.max(0, Math.round((parseFloat(el.introSec.value) || 0) * 10) / 10));
       data.alap = a; lsSet(LS_DATA, data); showSs();
       if(ref) ref.child('alap').set(a).catch(e => console.warn('MIDI ritmus: alapbeállítás mentése nem sikerült', e));
     }
     el.ssMod.addEventListener('change', saveAlap);
     el.hex.addEventListener('change', saveAlap);
     el.hex2.addEventListener('change', saveAlap);
+    el.introOn.addEventListener('change', saveAlap);
+    el.introSec.addEventListener('change', saveAlap);
     showSs();
 
     // a keyboard ritmusa megy-e — a saját parancsainkból, és ha a keyboard küld Start/Stop jelet, abból javítva
@@ -331,7 +343,8 @@
               if(startStop(true, resume)){
                 info(resume ? 'Ritmus folytatva' : 'Ritmus elindítva', 'mrOk');
                 const now = Date.now() + offs;
-                if(!resume && st.startedAt < now) kRef.update({ startedAt: Math.round(now) });   // együtt induljon a ritmussal
+                // együtt induljon a ritmussal; ha be van állítva, a Ketron intro hosszával később
+                if(!resume){ const at = Math.round(now + introMs()); if(st.startedAt !== at) kRef.update({ startedAt: at }); }
               }
             }
             else if(!run && was){ if(startStop(false)) info('Ritmus leállítva', 'mrOk'); }

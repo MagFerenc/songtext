@@ -200,6 +200,8 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
   minden gépen ugyanaz. A böngésző ehhez SysEx-engedélyt kér (egyszer).
   Külön kód adható meg **indításkor** és **szünet / stop / dal vége** esetére (pl. Intro/Ending gomb: indításkor intróval indul,
   megállításkor befejezéssel áll le). A dal végén a karaoke vezérlő magától leáll, ilyenkor is a megállító kód megy ki.
+  **Ketron intro eltolás** (ki-be kapcsolható, mp-ben): indításkor a karaoke ennyivel később indul, hogy a Ketron intrója alatt
+  ne fusson a szöveg. Minden gépen ugyanaz.
 - **MIDI lábpedál a MIDI hídon** (alapból KI): ha a Bluetooth-os pedál MIDI üzemmódban a híd gépéhez van párosítva, minden
   nyomás (alapból: 1-es csatorna, CC 19, felváltva 127 / 0) = karaoke Start / Szünet / Folytatás — és ezzel együtt a Ketron
   is indul / áll (ritmus-panel). A csatorna és a CC szám állítható; a kapcsoló mellett kiírja, mi érkezett. (`midi-pedal.js`)
