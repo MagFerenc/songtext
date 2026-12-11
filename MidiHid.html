@@ -57,6 +57,8 @@
       <b>🥁 A Ketron figyelése</b> — csak ha a Ketron EHHEZ a géphez van dugva, és a karaoke vezérlő másik eszközön fut (pl. iPhone):
       <label><input type="checkbox" id="kClock"> Tempó a Ketron órajeléből (MIDI Clock) — csak a ritmus-beállítással rendelkező daloknál <span id="kClockState"></span></label>
       <div class="kNote">Csak egy helyen legyen bekapcsolva: itt VAGY a Karaoke vezérlőben.</div>
+      <label style="margin-top:12px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
+      <div class="kNote">Pedál: csatorna <input type="number" id="pCh" min="1" max="16" style="width:60px; padding:4px;"> &nbsp; vezérlő (CC) <input type="number" id="pCc" min="0" max="127" style="width:70px; padding:4px;"> — Ferenc pedálja: 1-es csatorna, CC 19 (felváltva 127 / 0, mindkettő egy nyomás)</div>
     </div>
 
     <!-- a ritmus-beállító panel (ugyanaz, mint a vezérlőkön): kimenet, számok, próba-küldés -->
@@ -74,6 +76,7 @@
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-core.js?v=202612101900"></script>
 <script src="ketron-ora.js?v=202612101742"></script>
+<script src="midi-pedal.js?v=202612111801"></script>
 <script src="midi-ritmus.js?v=202612111758"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -87,6 +90,8 @@
     key: 'hidKetronClock',
     hasRhythm: url => midiRitmus.has(MidiRitmus.keyOfUrl(url))
   });
+  // MIDI lábpedál (ha a pedál ehhez a géphez van párosítva) — alapból ki
+  MidiPedal.init({ db, ui: { chk: $('pChk'), state: $('pState'), ch: $('pCh'), cc: $('pCc') }, key: 'hidPedal' });
 
   // ---- melyik vezérlőt kövesse (gépenként megjegyzi) ----
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } };
