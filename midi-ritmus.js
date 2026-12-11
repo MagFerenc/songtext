@@ -277,7 +277,7 @@
       if(document.activeElement !== el.hex) el.hex.value = ssHex();
       if(document.activeElement !== el.hex2) el.hex2.value = ssHex2();
       el.introOn.checked = !!(data.alap && data.alap.introOn);
-      if(document.activeElement !== el.introSec) el.introSec.value = introSec();
+      if(document.activeElement !== el.introSec) el.introSec.value = introSec().toFixed(1);   // mindig tizedessel: 0.0, 3.5
       el.hexL.forEach(x => x.style.display = ssMod() === 'sysex' ? '' : 'none');
     }
     function saveAlap(){
@@ -294,6 +294,7 @@
     el.hex2.addEventListener('change', saveAlap);
     el.introOn.addEventListener('change', saveAlap);
     el.introSec.addEventListener('change', saveAlap);
+    el.introSec.addEventListener('blur', showSs);
     showSs();
 
     // a keyboard ritmusa megy-e — a saját parancsainkból, és ha a keyboard küld Start/Stop jelet, abból javítva
