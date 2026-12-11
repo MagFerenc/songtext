@@ -22,6 +22,7 @@
 (function(){
   const LS_DATA = 'midiRitmus', LS_OUT = 'midiRitmusKimenet', LS_AUTO = 'midiRitmusAuto', LS_ON = 'midiRitmusBe', LS_SS = 'midiRitmusStartStop';
   const DEF_CH = 16;
+  const DEF_HEX = 'F0 26 79 03 12 7F F7';   // Ketron: a Start/Stop gomb megnyomása (Ferenc BandHelper-makrójából)
 
   const css = `
   .mrBox{margin-top:14px; border:1px solid #374151; border-radius:10px; background:#111827;}
@@ -66,7 +67,16 @@
         <label><input type="checkbox" class="mrAuto"> Dalváltáskor magától küldje a keyboardnak</label>
       </div>
       <div class="mrRow">
-        <label><input type="checkbox" class="mrSS"> A karaoke Start / Szünet / Stop gombja (pedál) indítsa és állítsa le a keyboard ritmusát is (MIDI Start/Stop) — csak a ritmus-beállítással rendelkező daloknál</label>
+        <label><input type="checkbox" class="mrSS"> A karaoke Start / Szünet / Stop gombja (pedál) indítsa és állítsa le a keyboard ritmusát is — csak a ritmus-beállítással rendelkező daloknál</label>
+      </div>
+      <div class="mrRow">
+        <label>Start/Stop parancs
+          <select class="mrSsMod" style="min-width:0">
+            <option value="sysex">Ketron Start/Stop gomb (SysEx — egy nyomás indít, a következő megállít)</option>
+            <option value="midi">Szabványos MIDI Start / Stop</option>
+          </select></label>
+        <label class="mrHexL">SysEx <input type="text" class="mrHex" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
+        <button type="button" class="mrSsTest" title="Egyszer megnyomja a keyboard Start/Stop gombját">▶■ Start/Stop próba</button>
       </div>
       <div class="mrMsg mrInfo"></div>
       <div class="mrMsg">A számokat ugyanúgy kell beírni, mint a BandHelperben (0–127). Üres mezőt nem küld.
@@ -85,7 +95,7 @@
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
-      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), info: q('.mrInfo')
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hexL: q('.mrHexL'), ssTest: q('.mrSsTest'), info: q('.mrInfo')
     };
 
     // ---- tároló ----
@@ -96,7 +106,7 @@
     let fbOk = true;
 
     let curKey = null, curLabel = '', dirty = false;
-    let access = null, out = null;
+    let access = null, out = null, sysexOk = false;
 
     el.auto.checked = lsGet(LS_AUTO, true) !== false;
     el.auto.addEventListener('change', () => lsSet(LS_AUTO, el.auto.checked));
@@ -139,7 +149,7 @@
       ref.on('value', snap => {
         data = snap.val() || {}; lsSet(LS_DATA, data);
         if(!dirty) fillFields();
-        updateSummary();
+        updateSummary(); showSs();
       }, e => { fbOk = false; console.warn('MIDI ritmus: Firebase olvasás nem sikerült', e); });
     }
 
@@ -181,10 +191,12 @@
     });
     function enable(){
       if(!navigator.requestMIDIAccess){ stateText(); return; }
-      navigator.requestMIDIAccess({ sysex: false }).then(a => {
-        access = a; lsSet(LS_ON, true);
+      // SysEx engedély is kell (a Ketron Start/Stop gombja SysEx üzenet); ha nem adják meg, SysEx nélkül
+      navigator.requestMIDIAccess({ sysex: true }).then(a => { sysexOk = true; return a; },
+        () => navigator.requestMIDIAccess({ sysex: false }).then(a => { sysexOk = false; return a; })).then(a => {
+        access = a; lsSet(LS_ON, true); listenInputs();
         el.enable.style.display = 'none';
-        a.onstatechange = listOutputs;
+        a.onstatechange = () => { listOutputs(); listenInputs(); };
         listOutputs();
       }).catch(e => {
         el.state.innerHTML = '<span class="mrWarn">Nincs engedély a MIDI-hez. A címsor bal oldalán (lakat ikon) engedélyezd, majd próbáld újra.</span>';
@@ -243,8 +255,53 @@
 
     fillFields(); updateSummary();
 
-    // ---- a keyboard ritmusának indítása / leállítása a karaokéval (MIDI Start / Continue / Stop) ----
-    //  Karaoke Start (pedál) → Start (0xFA), Folytatás → Continue (0xFB), Szünet / Stop / dalváltás → Stop (0xFC).
+    // ---- Start/Stop parancs beállítása (központi, minden gépen ugyanaz) ----
+    function ssMod(){ return (data.alap && data.alap.ssMod) || 'sysex'; }
+    function ssHex(){ return (data.alap && data.alap.ssHex) || DEF_HEX; }
+    function hexBytes(h){ const b = (h || '').replace(/[^0-9a-f]/gi, '').match(/../g) || []; return b.map(x => parseInt(x, 16)); }
+    function showSs(){
+      el.ssMod.value = ssMod();
+      if(document.activeElement !== el.hex) el.hex.value = ssHex();
+      el.hexL.style.display = ssMod() === 'sysex' ? '' : 'none';
+    }
+    function saveAlap(){
+      const a = { ssMod: el.ssMod.value, ssHex: hexBytes(el.hex.value).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ') || DEF_HEX };
+      data.alap = a; lsSet(LS_DATA, data); showSs();
+      if(ref) ref.child('alap').set(a).catch(e => console.warn('MIDI ritmus: alapbeállítás mentése nem sikerült', e));
+    }
+    el.ssMod.addEventListener('change', saveAlap);
+    el.hex.addEventListener('change', saveAlap);
+    showSs();
+
+    // a keyboard ritmusa megy-e — a saját parancsainkból, és ha a keyboard küld Start/Stop jelet, abból javítva
+    let kbRun = false;
+    function listenInputs(){
+      if(!access || !access.inputs) return;
+      const h = m => { const b = m.data[0]; if(b === 0xFA || b === 0xFB) kbRun = true; else if(b === 0xFC) kbRun = false; };
+      access.inputs.forEach(i => { if(!i._mrSS){ i._mrSS = true; i.addEventListener('midimessage', h); } });
+    }
+    // egy Start / Stop parancs kiküldése; want: true = induljon, false = álljon meg
+    function startStop(want, resume){
+      if(!out) return false;
+      if(ssMod() === 'midi'){ out.send([want ? (resume ? 0xFB : 0xFA) : 0xFC]); kbRun = want; return true; }
+      if(want === kbRun) return false;                          // már olyan állapotban van — a gombot nem nyomjuk meg (különben átváltana)
+      const b = hexBytes(ssHex());
+      if(b[0] !== 0xF0 || b[b.length - 1] !== 0xF7) throw new Error('hibás SysEx (F0-val kezdődjön, F7-tel végződjön)');
+      if(!sysexOk) throw new Error('a böngésző nem engedte a SysEx küldést — engedélyezd a címsor lakat ikonjánál (MIDI-eszközök teljes vezérlése), majd töltsd újra');
+      out.send(b); kbRun = want; return true;
+    }
+    el.ssTest.addEventListener('click', () => {
+      if(!out){ info('Nincs MIDI kimenet.', 'mrWarn'); return; }
+      try {
+        if(ssMod() === 'midi'){ startStop(!kbRun); }
+        else { const b = hexBytes(el.hex.value || ssHex()); if(!sysexOk) throw new Error('nincs SysEx engedély'); out.send(b); kbRun = !kbRun; }
+        info('Start/Stop elküldve (próba)', 'mrOk');
+      } catch(e){ info('Küldési hiba: ' + e.message, 'mrWarn'); }
+    });
+
+    // ---- a keyboard ritmusának indítása / leállítása a karaokéval ----
+    //  Karaoke Start (pedál) / Folytatás → indít, Szünet / Stop / dalváltás → megállít.
+    //  Ketron (SysEx): ugyanaz a gombnyomás indít és állít meg, ezért figyeljük, épp megy-e.
     //  Elölről induláskor a karaoke indulását a Start kiküldésének pillanatához igazítja,
     //  hogy a szöveg és a ritmus együtt induljon (az internetes késés ne tolja el).
     //  Csak azon a gépen küld, amelyikre a keyboard rá van dugva (vezérlő vagy MIDI híd).
@@ -260,12 +317,13 @@
           try {
             if(run && !was && mine){
               const resume = typeof st.minT === 'number';
-              out.send([resume ? 0xFB : 0xFA]);
-              info(resume ? 'Ritmus folytatva' : 'Ritmus elindítva', 'mrOk');
-              const now = Date.now() + offs;
-              if(!resume && st.startedAt < now) kRef.update({ startedAt: Math.round(now) });   // együtt induljon a ritmussal
+              if(startStop(true, resume)){
+                info(resume ? 'Ritmus folytatva' : 'Ritmus elindítva', 'mrOk');
+                const now = Date.now() + offs;
+                if(!resume && st.startedAt < now) kRef.update({ startedAt: Math.round(now) });   // együtt induljon a ritmussal
+              }
             }
-            else if(!run && was){ out.send([0xFC]); info('Ritmus leállítva', 'mrOk'); }
+            else if(!run && was){ if(startStop(false)) info('Ritmus leállítva', 'mrOk'); }
           } catch(e){ info('Küldési hiba: ' + e.message, 'mrWarn'); }
         }
         was = run; wasUrl = st.url || null;
