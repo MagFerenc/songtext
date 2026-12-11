@@ -190,3 +190,7 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
   ha a Ketronon más a tempó vagy menet közben tempót váltanak. Csak azoknál a daloknál, amelyekhez van mentett ritmus és tempó adat —
   a többi dal a megszokott módon megy. Gépenként megmarad. Csak egy helyen legyen bekapcsolva (két helyen az oldal figyelmeztet).
   A Ketron a ritmusváltó parancsra (dalválasztáskor) magától indul; a Ketron Start/Stop gombját a program nem figyeli.
+- **A keyboard ritmusának indítása a karaokéval** (ritmus-panel, alapból BE): a karaoke Start gombja (pedál) MIDI Start-ot küld
+  a keyboardnak, a Szünet / Stop / dalváltás MIDI Stop-ot, a folytatás Continue-t. Elölről induláskor a karaoke a Start kiküldésének
+  pillanatától indul, hogy a szöveg és a ritmus együtt kezdődjön. Csak a ritmus-beállítással rendelkező daloknál, azon a gépen,
+  amelyikre a keyboard rá van dugva (vezérlő vagy MIDI híd).
