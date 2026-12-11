@@ -75,8 +75,11 @@
             <option value="sysex">Ketron Start/Stop gomb (SysEx — egy nyomás indít, a következő megállít)</option>
             <option value="midi">Szabványos MIDI Start / Stop</option>
           </select></label>
-        <label class="mrHexL">SysEx <input type="text" class="mrHex" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
-        <button type="button" class="mrSsTest" title="Egyszer megnyomja a keyboard Start/Stop gombját">▶■ Start/Stop próba</button>
+        <button type="button" class="mrSsTest" title="Egyszer elküldi az indító (ha áll) / megállító (ha megy) parancsot">▶■ Start/Stop próba</button>
+      </div>
+      <div class="mrRow mrHexL">
+        <label>Indításkor (SysEx) <input type="text" class="mrHex" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
+        <label>Szünet / Stop / dal vége (SysEx) <input type="text" class="mrHex2" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
       </div>
       <div class="mrMsg mrInfo"></div>
       <div class="mrMsg">A számokat ugyanúgy kell beírni, mint a BandHelperben (0–127). Üres mezőt nem küld.
@@ -95,7 +98,7 @@
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
-      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hexL: q('.mrHexL'), ssTest: q('.mrSsTest'), info: q('.mrInfo')
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: q('.mrHexL'), ssTest: q('.mrSsTest'), info: q('.mrInfo')
     };
 
     // ---- tároló ----
@@ -257,20 +260,25 @@
 
     // ---- Start/Stop parancs beállítása (központi, minden gépen ugyanaz) ----
     function ssMod(){ return (data.alap && data.alap.ssMod) || 'sysex'; }
-    function ssHex(){ return (data.alap && data.alap.ssHex) || DEF_HEX; }
+    function ssHex(){ return (data.alap && data.alap.ssHex) || DEF_HEX; }                 // indításkor
+    function ssHex2(){ return (data.alap && data.alap.ssHex2) || ssHex(); }                // megállításkor (alapból ugyanaz)
     function hexBytes(h){ const b = (h || '').replace(/[^0-9a-f]/gi, '').match(/../g) || []; return b.map(x => parseInt(x, 16)); }
     function showSs(){
       el.ssMod.value = ssMod();
       if(document.activeElement !== el.hex) el.hex.value = ssHex();
+      if(document.activeElement !== el.hex2) el.hex2.value = ssHex2();
       el.hexL.style.display = ssMod() === 'sysex' ? '' : 'none';
     }
     function saveAlap(){
-      const a = { ssMod: el.ssMod.value, ssHex: hexBytes(el.hex.value).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ') || DEF_HEX };
+      const fmtHex = v => hexBytes(v).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+      const a = { ssMod: el.ssMod.value, ssHex: fmtHex(el.hex.value) || DEF_HEX };
+      a.ssHex2 = fmtHex(el.hex2.value) || a.ssHex;
       data.alap = a; lsSet(LS_DATA, data); showSs();
       if(ref) ref.child('alap').set(a).catch(e => console.warn('MIDI ritmus: alapbeállítás mentése nem sikerült', e));
     }
     el.ssMod.addEventListener('change', saveAlap);
     el.hex.addEventListener('change', saveAlap);
+    el.hex2.addEventListener('change', saveAlap);
     showSs();
 
     // a keyboard ritmusa megy-e — a saját parancsainkból, és ha a keyboard küld Start/Stop jelet, abból javítva
@@ -285,7 +293,7 @@
       if(!out) return false;
       if(ssMod() === 'midi'){ out.send([want ? (resume ? 0xFB : 0xFA) : 0xFC]); kbRun = want; return true; }
       if(want === kbRun) return false;                          // már olyan állapotban van — a gombot nem nyomjuk meg (különben átváltana)
-      const b = hexBytes(ssHex());
+      const b = hexBytes(want ? ssHex() : ssHex2());
       if(b[0] !== 0xF0 || b[b.length - 1] !== 0xF7) throw new Error('hibás SysEx (F0-val kezdődjön, F7-tel végződjön)');
       if(!sysexOk) throw new Error('a böngésző nem engedte a SysEx küldést — engedélyezd a címsor lakat ikonjánál (MIDI-eszközök teljes vezérlése), majd töltsd újra');
       out.send(b); kbRun = want; return true;
@@ -294,7 +302,7 @@
       if(!out){ info('Nincs MIDI kimenet.', 'mrWarn'); return; }
       try {
         if(ssMod() === 'midi'){ startStop(!kbRun); }
-        else { const b = hexBytes(el.hex.value || ssHex()); if(!sysexOk) throw new Error('nincs SysEx engedély'); out.send(b); kbRun = !kbRun; }
+        else { const b = hexBytes(kbRun ? (el.hex2.value || ssHex2()) : (el.hex.value || ssHex())); if(!sysexOk) throw new Error('nincs SysEx engedély'); out.send(b); kbRun = !kbRun; }
         info('Start/Stop elküldve (próba)', 'mrOk');
       } catch(e){ info('Küldési hiba: ' + e.message, 'mrWarn'); }
     });

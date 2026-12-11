@@ -197,3 +197,5 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
   A parancs alapból a **Ketron Start/Stop gombja SysEx-ként** (`F0 26 79 03 12 7F F7`, Ferenc BandHelper-makrójából) — ugyanaz a
   nyomás indít és megállít, ezért a program nyilvántartja, megy-e a ritmus. Átállítható szabványos MIDI Start/Stop-ra; a beállítás
   minden gépen ugyanaz. A böngésző ehhez SysEx-engedélyt kér (egyszer).
+  Külön kód adható meg **indításkor** és **szünet / stop / dal vége** esetére (pl. Intro/Ending gomb: indításkor intróval indul,
+  megállításkor befejezéssel áll le). A dal végén a karaoke vezérlő magától leáll, ilyenkor is a megállító kód megy ki.
