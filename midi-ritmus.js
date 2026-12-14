@@ -75,12 +75,19 @@
           <select class="mrSsMod" style="min-width:0; max-width:100%; flex:1;">
             <option value="sysex">Ketron gomb (SysEx)</option>
             <option value="midi">Szabványos MIDI Start / Stop</option>
+            <option value="none">Nincs (csak a lenti CC)</option>
           </select></label>
         <button type="button" class="mrSsTest" title="Egyszer elküldi az indító (ha áll) / megállító (ha megy) parancsot">▶■ Start/Stop próba</button>
       </div>
       <div class="mrRow mrHexL">
         <label>Indításkor (SysEx) <input type="text" class="mrHex" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
         <label>Szünet / Stop / dal vége (SysEx) <input type="text" class="mrHex2" style="width:190px; padding:6px; margin:0; font-family:monospace;" spellcheck="false"></label>
+      </div>
+      <div class="mrRow">
+        <label><input type="checkbox" class="mrCcOn"> Mellé CC is: csatorna</label>
+        <label><input type="number" class="mrCcCh" min="1" max="16" style="width:60px;"></label>
+        <label>CC <input type="number" class="mrCcNum" min="0" max="127" style="width:70px;"></label>
+        <span class="mrMsg" style="margin:0;">indításkor 127, megállításkor 0 (pl. iPad ritmusgép-app)</span>
       </div>
       <div class="mrRow">
         <label><input type="checkbox" class="mrIntroOn"> Ketron intro: a karaoke ennyivel később induljon</label>
@@ -105,7 +112,7 @@
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
-      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: mount.querySelectorAll('.mrHexL'), ssTest: q('.mrSsTest'), introOn: q('.mrIntroOn'), introSec: q('.mrIntroSec'), info: q('.mrInfo')
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: mount.querySelectorAll('.mrHexL'), ssTest: q('.mrSsTest'), introOn: q('.mrIntroOn'), ccOn: q('.mrCcOn'), ccCh: q('.mrCcCh'), ccNum: q('.mrCcNum'), introSec: q('.mrIntroSec'), info: q('.mrInfo')
     };
 
     // ---- tároló ----
@@ -269,6 +276,9 @@
     function ssMod(){ return (data.alap && data.alap.ssMod) || 'sysex'; }
     function ssHex(){ return (data.alap && data.alap.ssHex) || DEF_HEX; }                 // indításkor
     function ssHex2(){ return (data.alap && data.alap.ssHex2) || ssHex(); }                // megállításkor (alapból ugyanaz)
+    function ccOn(){ return !!(data.alap && data.alap.ccOn); }
+    function ccCh(){ const v = data.alap && parseInt(data.alap.ccCh, 10); return v >= 1 && v <= 16 ? v : 1; }
+    function ccNum(){ const v = data.alap && parseInt(data.alap.ccNum, 10); return v >= 0 && v <= 127 ? v : 19; }
     function introSec(){ const v = data.alap && parseFloat(data.alap.introSec); return v >= 0 ? v : 0; }
     function introMs(){ return data.alap && data.alap.introOn ? Math.round(introSec() * 1000) : 0; }
     function hexBytes(h){ const b = (h || '').replace(/[^0-9a-f]/gi, '').match(/../g) || []; return b.map(x => parseInt(x, 16)); }
@@ -277,6 +287,9 @@
       if(document.activeElement !== el.hex) el.hex.value = ssHex();
       if(document.activeElement !== el.hex2) el.hex2.value = ssHex2();
       el.introOn.checked = !!(data.alap && data.alap.introOn);
+      el.ccOn.checked = ccOn();
+      if(document.activeElement !== el.ccCh) el.ccCh.value = ccCh();
+      if(document.activeElement !== el.ccNum) el.ccNum.value = ccNum();
       if(document.activeElement !== el.introSec) el.introSec.value = introSec().toFixed(1);   // mindig tizedessel: 0.0, 3.5
       el.hexL.forEach(x => x.style.display = ssMod() === 'sysex' ? '' : 'none');
     }
@@ -285,6 +298,9 @@
       const a = { ssMod: el.ssMod.value, ssHex: fmtHex(el.hex.value) || DEF_HEX };
       a.ssHex2 = fmtHex(el.hex2.value) || a.ssHex;
       a.introOn = el.introOn.checked;
+      a.ccOn = el.ccOn.checked;
+      a.ccCh = Math.min(16, Math.max(1, parseInt(el.ccCh.value, 10) || 1));
+      a.ccNum = Math.min(127, Math.max(0, parseInt(el.ccNum.value, 10) >= 0 ? parseInt(el.ccNum.value, 10) : 19));
       a.introSec = Math.min(30, Math.max(0, Math.round((parseFloat(el.introSec.value) || 0) * 10) / 10));
       data.alap = a; lsSet(LS_DATA, data); showSs();
       if(ref) ref.child('alap').set(a).catch(e => console.warn('MIDI ritmus: alapbeállítás mentése nem sikerült', e));
@@ -293,6 +309,9 @@
     el.hex.addEventListener('change', saveAlap);
     el.hex2.addEventListener('change', saveAlap);
     el.introOn.addEventListener('change', saveAlap);
+    el.ccOn.addEventListener('change', saveAlap);
+    el.ccCh.addEventListener('change', saveAlap);
+    el.ccNum.addEventListener('change', saveAlap);
     el.introSec.addEventListener('change', saveAlap);
     el.introSec.addEventListener('blur', showSs);
     showSs();
@@ -307,19 +326,25 @@
     // egy Start / Stop parancs kiküldése; want: true = induljon, false = álljon meg
     function startStop(want, resume){
       if(!out) return false;
-      if(ssMod() === 'midi'){ out.send([want ? (resume ? 0xFB : 0xFA) : 0xFC]); kbRun = want; return true; }
-      if(want === kbRun) return false;                          // már olyan állapotban van — a gombot nem nyomjuk meg (különben átváltana)
-      const b = hexBytes(want ? ssHex() : ssHex2());
-      if(b[0] !== 0xF0 || b[b.length - 1] !== 0xF7) throw new Error('hibás SysEx (F0-val kezdődjön, F7-tel végződjön)');
-      if(!sysexOk) throw new Error('a böngésző nem engedte a SysEx küldést — engedélyezd a címsor lakat ikonjánál (MIDI-eszközök teljes vezérlése), majd töltsd újra');
-      out.send(b); kbRun = want; return true;
+      const mod = ssMod(), cc = ccOn();
+      if(mod === 'none' && !cc) return false;
+      if(mod !== 'midi' && want === kbRun) return false;        // már olyan állapotban van — a gombot nem nyomjuk meg (különben átváltana)
+      if(mod === 'midi') out.send([want ? (resume ? 0xFB : 0xFA) : 0xFC]);
+      else if(mod === 'sysex'){
+        const b = hexBytes(want ? ssHex() : ssHex2());
+        if(b[0] !== 0xF0 || b[b.length - 1] !== 0xF7) throw new Error('hibás SysEx (F0-val kezdődjön, F7-tel végződjön)');
+        if(!sysexOk) throw new Error('a böngésző nem engedte a SysEx küldést — engedélyezd a címsor lakat ikonjánál (MIDI-eszközök teljes vezérlése), majd töltsd újra');
+        out.send(b);
+      }
+      // mellé a CC (pl. iPad ritmusgép-app): indításkor 127, megállításkor 0 — mint a lábpedál
+      if(cc) out.send([0xB0 | (ccCh() - 1), ccNum(), want ? 127 : 0]);
+      kbRun = want; return true;
     }
     el.ssTest.addEventListener('click', () => {
       if(!out){ info('Nincs MIDI kimenet.', 'mrWarn'); return; }
       try {
-        if(ssMod() === 'midi'){ startStop(!kbRun); }
-        else { const b = hexBytes(kbRun ? (el.hex2.value || ssHex2()) : (el.hex.value || ssHex())); if(!sysexOk) throw new Error('nincs SysEx engedély'); out.send(b); kbRun = !kbRun; }
-        info('Start/Stop elküldve (próba)', 'mrOk');
+        if(!startStop(!kbRun)){ info('Nincs mit küldeni (a Start/Stop parancs „Nincs”, és a CC sincs bekapcsolva).', 'mrWarn'); return; }
+        info('Start/Stop elküldve (próba) — most: ' + (kbRun ? 'megy' : 'áll'), 'mrOk');
       } catch(e){ info('Küldési hiba: ' + e.message, 'mrWarn'); }
     });
 
