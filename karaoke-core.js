@@ -276,6 +276,142 @@ function karaokeEditChords(lrc, chords){
 // Kirajzoló: előző sor, aktuális sor, alatta a következő sorok.
 //   opts.next: hány következő sor látszódjon (szám), vagy 'auto' = amennyi kifér (min. opts.min)
 // Akkordokat csak akkor mutat, ha setChords()-szal kap — ezt csak a vezérlő hívja, a néző nem.
+function karaokeChordAt(chords, t){ let c = null; if(!chords) return c; for(const x of chords){ if(isChordNote(x.c)) continue; if(x.t <= t + 0.05) c = x.c; else break; } return c; }
+function karaokeChordsFor(chords, line, nextLine){
+  const out = line.syl.map(() => []);
+  if(!chords) return out;
+  const syl = line.syl, last = syl[syl.length - 1].t;
+  const end = Math.min(nextLine ? nextLine.t : Infinity, last + 2);   // hosszú hangszeres részt nem írunk a sor fölé
+  const first = karaokeChordAt(chords, syl[0].t + 0.15);
+  if(first) out[0].push(first);
+  for(const ch of chords){
+    if(isChordNote(ch.c)){             // megjegyzés: ahhoz a szótaghoz, amelyiknél van (a sor elején is)
+      if(ch.t < syl[0].t - 0.3 || ch.t >= end - 0.1) continue;
+      let k = 0; for(let j = 0; j < syl.length; j++){ if(syl[j].t <= ch.t + 0.15) k = j; else break; }
+      out[k].push(ch.c); continue;
+    }
+    if(ch.t <= syl[0].t + 0.15 || ch.t >= end - 0.1) continue;
+    // az a szótag kapja, amelyik ott (vagy közvetlenül utána) kezdődik
+    let k = 0; for(let j = 0; j < syl.length; j++){ if(syl[j].t <= ch.t + 0.15) k = j; else break; }
+    out[k].push(ch.c);
+  }
+  // ugyanannál a szótagnál előbb az akkord(ok), utána a megjegyzés (pl. „C (f#)”, nem „(f#) C”)
+  return out.map(a => a.filter(c => !isChordNote(c)).concat(a.filter(isChordNote))).map(a => a.filter((c, i) => i === 0 || c !== a[i - 1]));
+}
+
+  // Akkordjelek ne érjenek össze: ha kell, a szövegben nagyobb hézagot hagyunk (csak a vezérlőn,
+  // mert akkord csak ott van)
+function karaokeSpaceChords(sp){
+    let prev = null;
+    for(const s of sp){
+      const ch = s.querySelector('.kv-ch');
+      if(!ch) continue;
+      if(prev){
+        const a = prev.ch.getBoundingClientRect(), b = s.getBoundingClientRect();
+        const gap = parseFloat(getComputedStyle(ch).fontSize) * 0.5;
+        if(Math.abs(b.top - prev.s.getBoundingClientRect().top) < 4 && b.left < a.right + gap){
+          const need = a.right + gap - b.left, before = s.previousElementSibling;
+          if(before){ before.style.marginRight = need + 'px';
+            // ha ez egy szó belseje (nincs szóköz a szótag után), halvány vonal köti össze, hogy egy szónak látsszon
+            if(!/\s$/.test(before.firstChild && before.firstChild.nodeValue || '')){ before.classList.add('kv-join'); before.style.setProperty('--jw', need + 'px'); } }
+        }
+      }
+      prev = { s, ch };
+    }
+  }
+
+
+// ---------- Szöveges nézet (időzítés nélkül) ----------
+// A teljes dal szakaszokra bontva, görgethetően. A vezérlőn akkordokkal és megjegyzésekkel
+// (és a szöveg nélküli részek akkordjaival), a nézőknél csak a szöveg.
+// Szakaszhatár: hosszabb szünet a sorok között (kb. egy ütem); a nagyon hosszú szakasz 4 soronként tagolva.
+function karaokeStanzas(lrc){
+  const L = lrc.lines, out = [];
+  if(!L.length) return out;
+  const bar = karaokeBar(lrc.meta || {}), gapMin = Math.max(1.8, (bar || 2) * 0.9);
+  let cur = [0];
+  for(let k = 1; k < L.length; k++){
+    if(L[k].t - (L[k - 1].end || L[k - 1].t) >= gapMin){ out.push(cur); cur = []; }
+    cur.push(k);
+  }
+  out.push(cur);
+  const res = [];
+  out.forEach(st => { if(st.length <= 8) res.push(st); else for(let i = 0; i < st.length; i += 4) res.push(st.slice(i, i + 4)); });
+  return res;
+}
+function KaraokeTextView(box, opts){
+  opts = opts || {};
+  box.classList.add('kt');
+  let lrc = null, chords = null, st = [], cur = -1, onPick = null;
+  const lineEl = (l, next) => {
+    const d = document.createElement('div'); d.className = 'kt-ln';
+    if(!chords){ d.textContent = l.syl.map(x => x.s).join('').trim(); return d; }
+    d.classList.add('kv-hasch');
+    const cs = karaokeChordsFor(chords, l, next), sp = [];
+    l.syl.forEach((x, k) => {
+      const s = document.createElement('span');
+      s.textContent = k === l.syl.length - 1 ? x.s.replace(/\s+$/, '') : x.s;
+      if(cs[k].length){ const c = document.createElement('i'); c.className = 'kv-ch';
+        cs[k].forEach((y, j) => { if(isChordNote(y)){ const m = document.createElement('small'); m.className = 'kv-cm'; m.textContent = y.trim().slice(1, -1).trim(); c.appendChild(m); }
+          else c.appendChild(document.createTextNode((j && !isChordNote(cs[k][j - 1]) ? ' ' : '') + y)); });
+        s.appendChild(c); s.classList.add('kv-w'); }
+      d.appendChild(s); sp.push(s);
+    });
+    d._sp = sp; return d;
+  };
+  // szöveg nélküli rész akkordjai (csak a vezérlőn): "♪ C G Am F"
+  const chordRow = (from, to, label) => {
+    if(!chords) return null;
+    let cs = chords.filter(c => c.t >= from - 0.05 && c.t < to - 0.15 && c.c !== 'N.C.' && !isChordNote(c.c)).map(c => c.c);
+    const act = karaokeChordAt(chords, from - 0.05);
+    if(act && act !== 'N.C.' && cs[0] !== act) cs.unshift(act);
+    cs = cs.filter((c, i) => i === 0 || c !== cs[i - 1]);
+    if(!cs.length) return null;
+    const d = document.createElement('div'); d.className = 'kt-chrow';
+    d.textContent = '♪ ' + (label ? label + ': ' : '') + (cs.length > 16 ? cs.slice(0, 16).join('  ') + '  …' : cs.join('  '));
+    return d;
+  };
+  function render(){
+    const sc = opts.scroller || box, y = sc.scrollTop;     // újrarajzoláskor (pl. telefon elforgatása) a görgetés maradjon
+    box.innerHTML = '';
+    if(!lrc){ return; }
+    const L = lrc.lines;
+    st.forEach((idx, n) => {
+      const first = L[idx[0]], prevEnd = n ? (L[st[n - 1][st[n - 1].length - 1]].end || 0) : 0;
+      if(first.t - prevEnd > 2.5 || n === 0){ const r = chordRow(prevEnd, first.t, n === 0 ? 'előjáték' : ''); if(r) box.appendChild(r); }
+      const d = document.createElement('div'); d.className = 'kt-st' + (n === cur ? ' kt-cur' : ''); d.dataset.n = n;
+      idx.forEach(i => d.appendChild(lineEl(L[i], L[i + 1])));
+      box.appendChild(d);
+    });
+    const last = L[L.length - 1];
+    if(last){ const r = chordRow(last.end || last.t, lrc.length || Infinity, 'vége'); if(r) box.appendChild(r); }
+    if(chords && box.offsetParent) box.querySelectorAll('.kt-ln').forEach(d => d._sp && karaokeSpaceChords(d._sp));
+    sc.scrollTop = y;
+  }
+  box.addEventListener('click', e => { const d = e.target.closest('.kt-st'); if(d && onPick) onPick(+d.dataset.n); });
+  let rt = null;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if(lrc && box.offsetParent) render(); }, 200); });
+  return {
+    load(x){ lrc = x; st = x ? karaokeStanzas(x) : []; cur = -1; render(); },
+    setChords(list){ chords = list && list.length ? list : null; render(); },
+    refresh(){ render(); if(cur >= 0) this.setCur(cur, false); },
+    clear(){ lrc = null; st = []; cur = -1; box.innerHTML = ''; },
+    count(){ return st.length; },
+    current(){ return cur; },
+    onPick(f){ onPick = f; },
+    // n: az aktuális szakasz (kiemelve); scroll: odagörgessen-e
+    setCur(n, scroll){
+      cur = typeof n === 'number' && n >= 0 && n < st.length ? n : -1;
+      box.querySelectorAll('.kt-st').forEach(d => d.classList.toggle('kt-cur', +d.dataset.n === cur));
+      const el = cur >= 0 ? box.querySelector('.kt-st[data-n="' + cur + '"]') : null;
+      if(el && scroll !== false){
+        const sc = opts.scroller || box, top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+        sc.scrollTo({ top: Math.max(0, top - sc.clientHeight * (opts.at || 0.18)), behavior: 'smooth' });
+      }
+    }
+  };
+}
+
 function KaraokeView(box, opts){
   opts = opts || {};
   box.classList.add('kv');
@@ -336,28 +472,8 @@ function KaraokeView(box, opts){
 // nem akkord (nem transzponálódik, és nem számít "most szóló" akkordnak).
 // Melyik akkord melyik szótag fölé kerül: a sor első szótagja fölé a
   // pillanatnyi akkord, a többi fölé csak akkor, ha ott váltás van.
-  function chordAt(t){ let c = null; for(const x of chords){ if(isChordNote(x.c)) continue; if(x.t <= t + 0.05) c = x.c; else break; } return c; }
-  function chordsFor(line, nextLine){
-    const out = line.syl.map(() => []);
-    if(!chords) return out;
-    const syl = line.syl, last = syl[syl.length - 1].t;
-    const end = Math.min(nextLine ? nextLine.t : Infinity, last + 2);   // hosszú hangszeres részt nem írunk a sor fölé
-    const first = chordAt(syl[0].t + 0.15);
-    if(first) out[0].push(first);
-    for(const ch of chords){
-      if(isChordNote(ch.c)){             // megjegyzés: ahhoz a szótaghoz, amelyiknél van (a sor elején is)
-        if(ch.t < syl[0].t - 0.3 || ch.t >= end - 0.1) continue;
-        let k = 0; for(let j = 0; j < syl.length; j++){ if(syl[j].t <= ch.t + 0.15) k = j; else break; }
-        out[k].push(ch.c); continue;
-      }
-      if(ch.t <= syl[0].t + 0.15 || ch.t >= end - 0.1) continue;
-      // az a szótag kapja, amelyik ott (vagy közvetlenül utána) kezdődik
-      let k = 0; for(let j = 0; j < syl.length; j++){ if(syl[j].t <= ch.t + 0.15) k = j; else break; }
-      out[k].push(ch.c);
-    }
-    // ugyanannál a szótagnál előbb az akkord(ok), utána a megjegyzés (pl. „C (f#)”, nem „(f#) C”)
-    return out.map(a => a.filter(c => !isChordNote(c)).concat(a.filter(isChordNote))).map(a => a.filter((c, i) => i === 0 || c !== a[i - 1]));
-  }
+  function chordAt(t){ return karaokeChordAt(chords, t); }
+  function chordsFor(line, nextLine){ return karaokeChordsFor(chords, line, nextLine); }
   function fill(target, idx, keepSpans){
     const l = lrc.lines[idx];
     target.innerHTML = '';
@@ -380,26 +496,7 @@ function KaraokeView(box, opts){
     if(chords && !l.chordOnly) spaceChords(sp);
     return sp;
   }
-  // Akkordjelek ne érjenek össze: ha kell, a szövegben nagyobb hézagot hagyunk (csak a vezérlőn,
-  // mert akkord csak ott van)
-  function spaceChords(sp){
-    let prev = null;
-    for(const s of sp){
-      const ch = s.querySelector('.kv-ch');
-      if(!ch) continue;
-      if(prev){
-        const a = prev.ch.getBoundingClientRect(), b = s.getBoundingClientRect();
-        const gap = parseFloat(getComputedStyle(ch).fontSize) * 0.5;
-        if(Math.abs(b.top - prev.s.getBoundingClientRect().top) < 4 && b.left < a.right + gap){
-          const need = a.right + gap - b.left, before = s.previousElementSibling;
-          if(before){ before.style.marginRight = need + 'px';
-            // ha ez egy szó belseje (nincs szóköz a szótag után), halvány vonal köti össze, hogy egy szónak látsszon
-            if(!/\s$/.test(before.firstChild && before.firstChild.nodeValue || '')){ before.classList.add('kv-join'); before.style.setProperty('--jw', need + 'px'); } }
-        }
-      }
-      prev = { s, ch };
-    }
-  }
+  function spaceChords(sp){ karaokeSpaceChords(sp); }
 
   function setLines(prevI, curI){
     el.prev.classList.remove('kv-hasch');

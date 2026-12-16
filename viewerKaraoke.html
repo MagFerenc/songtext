@@ -28,6 +28,15 @@
   }
   #lyrics{flex:1; display:flex; flex-direction:column; justify-content:flex-start; padding:4vh 2vw 0; overflow:hidden; min-height:0;}
   #msg{color:#9ca3af; font-size:1rem;}
+  /* Szöveges nézet: a teljes dal, görgethető; az énekes által kijelölt szakasz kiemelve */
+  #kt{display:none;}
+  body.szoveg #kv{display:none;}
+  body.szoveg #kt{display:block;}
+  body.szoveg #lyrics{overflow-y:auto; -webkit-overflow-scrolling:touch; text-align:left; padding:2vh 4vw 30vh;}
+  .kt{font-size:clamp(1.15rem,min(5.2vw,4.6vh),2.4rem); color:#cbd5e1;}
+  .kt-st{padding:.2em .6em .35em; margin:0 0 .7em; border-left:5px solid transparent; border-radius:5px; transition:background .3s, color .3s;}
+  .kt-st.kt-cur{border-left-color:#facc15; background:#1c1f12; color:#fff;}
+  .kt-ln{line-height:1.35; margin:.06em 0;}
 
   /* Karaoke szöveg */
   .kv > div, .kv-nexts > div{min-height:1.3em; line-height:1.25; margin:.12em 0;}
@@ -70,7 +79,7 @@
 
   <div id="songScreen">
     <div id="songTitleBar"></div>
-    <div id="lyrics"><div id="kv"></div><div id="msg"></div></div>
+    <div id="lyrics"><div id="kv"></div><div id="kt"></div><div id="msg"></div></div>
     <div id="miniQrBar">
       <span>Oszd meg — koppints a QR-kódra a nagyításhoz</span>
       <div id="miniQr"></div>
@@ -87,7 +96,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
-<script src="karaoke-core.js?v=202612101900"></script>
+<script src="karaoke-core.js?v=202612162300"></script>
 <script src="nezo-valto.js?v=202612100853"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
@@ -103,6 +112,18 @@
 
   const $ = id => document.getElementById(id);
   const view = KaraokeView($('kv'), { next: 'auto', min: 4, max: 16, fitTo: document.getElementById('lyrics') });
+  // Szöveges nézet (ha az énekes a vezérlőn bekapcsolja): a teljes szöveg, magad görgeted;
+  // ha az énekes továbblép, a telefon odagörget — kivéve, ha épp most görgettél magad
+  const textView = KaraokeTextView($('kt'), { scroller: $('lyrics'), at: 0.12 });
+  let lastOwnScroll = 0, shownSzak = null;
+  ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(ev => $('lyrics').addEventListener(ev, () => lastOwnScroll = Date.now(), { passive: true }));
+  function showMode(){
+    const on = !!(state && state.szoveg);
+    document.body.classList.toggle('szoveg', on);
+    if(!on){ shownSzak = null; return; }
+    const n = typeof state.szak === 'number' ? state.szak : -1;
+    if(n !== shownSzak){ textView.setCur(n, Date.now() - lastOwnScroll > 6000); shownSzak = n; }
+  }
 
   // QR-kódok erre az oldalra
   const selfUrl = NezoValto.url();   // mindig a közös viewer.html (egy QR-kód mindenre)
@@ -129,7 +150,7 @@
     $('connStatus').style.display = 'none';
     state = snap.val();
     if(!state || !state.url){
-      loadedUrl = null; view.clear();
+      loadedUrl = null; view.clear(); textView.clear(); document.body.classList.remove('szoveg');
       $('songScreen').style.display = 'none';
       $('idleScreen').style.display = 'flex';
       $('waitMsg').style.display = 'block';
@@ -140,14 +161,16 @@
     $('idleScreen').style.display = 'none';
     $('songScreen').style.display = 'flex';
     $('songTitleBar').textContent = state.title || '';
+    if(loadedUrl === state.url) showMode();
     if(state.url !== loadedUrl || !!state.full !== loadedFull || (state.gap || 'none') !== loadedGap){
       const my = ++loadToken, url = state.url, full = !!state.full, gap = state.gap || 'none';
-      loadedUrl = null; loadedFull = full; loadedGap = gap; view.clear(); $('msg').textContent = 'Betöltés…';
+      loadedUrl = null; loadedFull = full; loadedGap = gap; view.clear(); textView.clear(); shownSzak = null; $('msg').textContent = 'Betöltés…';
       fetchLrc(url).then(lrc => {
         if(my !== loadToken) return;
+        textView.load(lrc);                                    // szöveges nézethez: a teljes dal
         if(!full) lrc = compressKaraoke(lrc, null, gap).lrc;   // szöveg nélküli részek lerövidítve (mint a vezérlőn)
         $('msg').textContent = lrc.lines.length ? '' : 'A dalszöveg üres.';
-        view.load(lrc); loadedUrl = url;
+        view.load(lrc); loadedUrl = url; showMode();
       }).catch(e => {
         if(my !== loadToken) return;
         $('msg').textContent = 'A dalszöveget nem sikerült betölteni.';
