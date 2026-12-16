@@ -32,11 +32,11 @@
   #kt{display:none;}
   body.szoveg #kv{display:none;}
   body.szoveg #kt{display:block;}
-  body.szoveg #lyrics{overflow-y:auto; -webkit-overflow-scrolling:touch; text-align:left; padding:2vh 4vw 30vh;}
-  .kt{font-size:clamp(1.15rem,min(5.2vw,4.6vh),2.4rem); color:#cbd5e1;}
-  .kt-st{padding:.2em .6em .35em; margin:0 0 .7em; border-left:5px solid transparent; border-radius:5px; transition:background .3s, color .3s;}
+  body.szoveg #lyrics{overflow-y:auto; -webkit-overflow-scrolling:touch; text-align:left; padding:2vh 3vw 30vh;}
+  .kt{font-size:clamp(1.15rem,min(5.2vw,4.6vh),2.4rem); color:#cbd5e1;}   /* a betűméretet a fitText() állítja a sorok hosszához */
+  .kt-st{padding:.2em .4em .35em; margin:0 0 .7em; border-left:5px solid transparent; border-radius:5px; transition:background .3s, color .3s;}
   .kt-st.kt-cur{border-left-color:#facc15; background:#1c1f12; color:#fff;}
-  .kt-ln{line-height:1.35; margin:.06em 0;}
+  .kt-ln{line-height:1.3; margin:.08em 0; padding-left:.7em; text-indent:-.7em; text-wrap:balance;}   /* a tördelt sor folytatása kicsit beljebb, a két fele kb. egyforma */
 
   /* Karaoke szöveg */
   .kv > div, .kv-nexts > div{min-height:1.3em; line-height:1.25; margin:.12em 0;}
@@ -117,10 +117,43 @@
   const textView = KaraokeTextView($('kt'), { scroller: $('lyrics'), at: 0.12 });
   let lastOwnScroll = 0, shownSzak = null;
   ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(ev => $('lyrics').addEventListener(ev, () => lastOwnScroll = Date.now(), { passive: true }));
+  // Betűméret a sorok hosszához: a rövid soros dal nagy betűvel tölti ki a képernyőt; a méretet a sorok
+  // többsége (85%) szabja meg, a kilógó hosszú sorok inkább tördelődnek, nem lesz miattuk apró minden.
+  const fitCv = document.createElement('canvas').getContext('2d');
+  function fitText(){
+    const kt = $('kt'); if(!document.body.classList.contains('szoveg') || !kt.clientWidth) return;
+    const cs = getComputedStyle(kt); fitCv.font = '400 100px ' + cs.fontFamily;
+    const ls = [...kt.querySelectorAll('.kt-ln')];
+    ls.forEach(d => { if(d.dataset.t === undefined) d.dataset.t = d.textContent; else d.textContent = d.dataset.t; });
+    const em = t => fitCv.measureText(t).width / 100;               // szélesség 1 px betűmérethez
+    const w = ls.map(d => em(d.dataset.t)).filter(x => x > 0).sort((a, b) => a - b);
+    if(!w.length) return;
+    const ref = w[Math.floor((w.length - 1) * 0.85)];
+    const cw = $('lyrics').clientWidth - parseFloat(getComputedStyle($('lyrics')).paddingLeft) * 2 - 10;
+    let f = cw / (ref + 1.6);                                      // + a szakasz és a sor belső margója (em-ben)
+    f = Math.max(21, Math.min(f, 84, innerHeight * 0.08));
+    kt.style.fontSize = f.toFixed(1) + 'px';
+    // ami nem fér ki: lehetőleg a vesszőnél (vagy pontnál) törjön, ha az nagyjából középre esik és mindkét fele kifér
+    const room = cw / f - 1.5;
+    ls.forEach(d => {
+      const t = d.dataset.t; if(em(t) <= room) return;
+      let best = null;
+      for(const m of t.matchAll(/[,;:.!?] /g)){
+        const a = t.slice(0, m.index + 1), b = t.slice(m.index + 2);
+        if(em(a) > room || em(b) > room - 0.7) continue;
+        const bal = Math.abs(a.length - b.length) / t.length;
+        if(bal < 0.5 && (!best || bal < best.bal)) best = { a, b, bal };
+      }
+      if(best){ d.textContent = ''; d.append(best.a, document.createElement('br'), best.b); }
+    });
+  }
+  let fitT = null;
+  window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { fitText(); if(shownSzak !== null) textView.setCur(shownSzak, false); }, 250); });
   function showMode(){
     const on = !!(state && state.szoveg);
     document.body.classList.toggle('szoveg', on);
     if(!on){ shownSzak = null; return; }
+    if(!$('kt').style.fontSize) fitText();
     const n = typeof state.szak === 'number' ? state.szak : -1;
     if(n !== shownSzak){ textView.setCur(n, Date.now() - lastOwnScroll > 6000); shownSzak = n; }
   }
@@ -167,7 +200,7 @@
       loadedUrl = null; loadedFull = full; loadedGap = gap; view.clear(); textView.clear(); shownSzak = null; $('msg').textContent = 'Betöltés…';
       fetchLrc(url).then(lrc => {
         if(my !== loadToken) return;
-        textView.load(lrc);                                    // szöveges nézethez: a teljes dal
+        textView.load(lrc); $('kt').style.fontSize = '';       // szöveges nézethez: a teljes dal (a betűméretet újra kiszámolja)
         if(!full) lrc = compressKaraoke(lrc, null, gap).lrc;   // szöveg nélküli részek lerövidítve (mint a vezérlőn)
         $('msg').textContent = lrc.lines.length ? '' : 'A dalszöveg üres.';
         view.load(lrc); loadedUrl = url; showMode();
