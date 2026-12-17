@@ -1,0 +1,945 @@
+{
+ "mentve": "2026-12-17T10:39:26.274Z",
+ "megjegyzes": "kézi mentés",
+ "adatok": {
+  "midiRitmus": {
+   "alap": {
+    "ccCh": 1,
+    "ccNum": 19,
+    "ccOn": true,
+    "introOn": false,
+    "introSec": 0,
+    "ssHex": "F0 26 79 03 0F 7F F7",
+    "ssHex2": "F0 26 79 03 0F 7F F7",
+    "ssMod": "sysex"
+   },
+   "dal": {
+    "Karaoke%2F100-szulinap%2F101-Boldog-szuletesnapot%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Boldog születésnapot – Halász Judit",
+     "pc": 29
+    },
+    "Karaoke%2F150-rock%2F151-Regi-csibeszek%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Régi csibészek – Omega",
+     "pc": 39
+    },
+    "Karaoke%2F150-rock%2F152-Gyongyhaju-lany%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Gyöngyhajú lány – Omega",
+     "pc": 66
+    },
+    "Karaoke%2F150-rock%2F153-Valaki-mondja-meg%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Valaki mondja meg – LGT",
+     "pc": 76
+    },
+    "Karaoke%2F150-rock%2F154-Pocsolyaba-leptem%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Pocsolyába léptem – Takáts Tamás",
+     "pc": 57
+    },
+    "Karaoke%2F150-rock%2F155-Evszakok%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Évszakok – Balázs Fecó",
+     "pc": 74
+    },
+    "Karaoke%2F150-rock%2F156-Legy-ma-ejjel-a-tarsam%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Légy ma éjjel a társam – Fenyő Miklós",
+     "pc": 69
+    },
+    "Karaoke%2F150-rock%2F157-Kozeli-helyeken%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Közeli helyeken – Bikini",
+     "pc": 71
+    },
+    "Karaoke%2F150-rock%2F158-Erdo-kozepeben%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Erdő közepében – Republic",
+     "pc": 77
+    },
+    "Karaoke%2F150-rock%2F159-Ajandek%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Ajándék – Piramis",
+     "pc": 65
+    },
+    "Karaoke%2F150-rock%2F160-Europa%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Európa – Varga Miklós",
+     "pc": 65
+    },
+    "Karaoke%2F150-rock%2F161-Kell-meg-egy-szo%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Kell még egy szó (Honfoglalás) – Kormorán",
+     "pc": 78
+    },
+    "Karaoke%2F200-Pop%2F201-Mi-kene-meg%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Mi kéne még",
+     "pc": 63
+    },
+    "Karaoke%2F200-Pop%2F202-Mindig-kell-egy-barat%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Mindig kell egy barát",
+     "pc": 63
+    },
+    "Karaoke%2F200-Pop%2F203-Szep-nyari-nap%2Elrc": {
+     "ch": 16,
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Szép nyári nap",
+     "pc": 35
+    },
+    "Karaoke%2F200-Pop%2F204-Jo-az-almodozas%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Jó az álmodozás – Mount Blanc",
+     "pc": 58
+    },
+    "Karaoke%2F200-Pop%2F205-Midon-Havannaban-La-Paloma%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Midőn Havannában – A galamb (La Paloma)",
+     "pc": 51
+    },
+    "Karaoke%2F200-Pop%2F206-A-tavollet%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "A távollét – Szécsi Pál",
+     "pc": 61
+    },
+    "Karaoke%2F200-Pop%2F207-Gyongeden-olelj-at%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Gyöngéden ölelj át – Nino Rota",
+     "pc": 47
+    },
+    "Karaoke%2F200-Pop%2F208-Level-a-tavolbol%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Levél a távolból – Fonográf",
+     "pc": 39
+    },
+    "Karaoke%2F200-Pop%2F209-Millio-rozsaszal%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Millió rózsaszál – Csongrádi Kata",
+     "pc": 68
+    },
+    "Karaoke%2F200-Pop%2F213-Mama-kerlek%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Mama kérlek – Koncz Zsuzsa",
+     "pc": 70
+    },
+    "Karaoke%2F300-nemzetkozi%2F302-Country-Road%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Country Road",
+     "pc": 64
+    },
+    "Karaoke%2F400-mulatos%2F404-Pedro-kocsmaja%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Pedro kocsmája",
+     "pc": 36
+    },
+    "Karaoke%2F400-mulatos%2F405-Love-In-Portofino%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Love In Portofino",
+     "pc": 36
+    },
+    "Karaoke%2F400-mulatos%2F406-Ujra-itt-van-a-nagy-csapat%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Újra itt van a nagy csapat",
+     "pc": 29
+    },
+    "Karaoke%2F400-mulatos%2F409-Hetre-ma-varom-a-Nemzetinel%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Hétre ma várom a Nemzetinél",
+     "pc": 29
+    },
+    "Karaoke%2F400-mulatos%2F413-Jaj-cica%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Jaj, cica",
+     "pc": 29
+    },
+    "Karaoke%2F400-mulatos%2F604-Hopp-te-Zsiga%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Hopp te Zsiga",
+     "pc": 46
+    },
+    "Karaoke%2F400-mulatos%2F605-Foztem-neked-szaraz-babot-Nem-kell-nekem-a-pogacsa-A-babam-fekete-romalany-Hej-Rigo-Rigo-Elment-a-Lidi-neni%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "(Föztem neked száraz babot, Nem kell nékem a pogácsa, A babám fekete romalány, Hej Rigó, Rigó, Elment a Lidi néni) – Mix 1",
+     "pc": 46
+    },
+    "Karaoke%2F450-mulatos-fox%2F451-Isten-veled-edes-Piroskam%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Isten véled, édes Piroskám – Aradszky László",
+     "pc": 62
+    },
+    "Karaoke%2F450-mulatos-fox%2F452-Probalj-meg-lazitani%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Próbálj meg lazítani – Balázs Pali",
+     "pc": 62
+    },
+    "Karaoke%2F450-mulatos-fox%2F453-Pokhalo-az-ablakon%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Pókháló az ablakon (A régi kunyhó) – Aradszky László",
+     "pc": 62
+    },
+    "Karaoke%2F450-mulatos-fox%2F454-Szallj-szallj-madar%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Szállj, szállj madár – Solymos Toni",
+     "pc": 62
+    },
+    "Karaoke%2F500-nepi%2F501-A-csitari-hegyek-alatt%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "A csitári hegyek alatt",
+     "pc": 34
+    },
+    "Karaoke%2F600-cigany%2F608-Elment-a-Lidi-neni-a-vasarba%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Elment a Lidi néni a vásárba",
+     "pc": 46
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD1%2FMAGYAR%20KAR%2F100009-Gyeng%C3%A9den%20%C3%B6lelj%20%C3%A1t%20(Keresztapa)%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Gyengéden ölelj át (Keresztapa)",
+     "pc": 47
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%205%20-%20Cig%C3%A1ny%2F100407-Ciganyok%20satora%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Ciganyok satora",
+     "pc": 46
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FH%2F101259-Harangoz%C3%B3%20Ter%C3%A9z%20-%20Mindenkinek%20Van%20Egy%20%C3%81lma%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Mindenkinek Van Egy Álma – Harangozó Teréz",
+     "pc": 67
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FH%2F101324-Huszka%20Jen%C5%91%20-%20Londonban%2Elrc": {
+     "ch": 16,
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Londonban – Huszka Jenő",
+     "pc": 33
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101461-Kar%C3%A1dy%20Katalin%20-%20Szeretlek%20%C3%89n%20J%C3%B6jj%20Vissza%20Hozz%C3%A1m%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Szeretlek Én Jöjj Vissza Hozzám – Karády Katalin",
+     "pc": 36
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101635-Kredenc%20-%20Sz%C5%91r%20A%20Szit%C3%A1ban%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Szőr A Szitában – Kredenc",
+     "pc": 29
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101845-Matyi%20%C3%89s%20A%20Heged%C5%B1s%20-%20Erd%C5%91%20Sz%C3%A9l%C3%A9n%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Erdő Szélén – Matyi És A Hegedűs",
+     "pc": 46
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101902-Mc%20Hawer-Tekkn%C5%91%20-%20M%C3%A1r%20Mi%20N%C3%A1lunk%20Bab%C3%A1m%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Már Mi Nálunk Babám – Mc Hawer-Tekknő",
+     "pc": 26
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F101970-Matyi%20%C3%A9s%20a%20Hegedus%20-%20Hej%20rigo%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Hej rigo – Matyi és a Hegedus",
+     "pc": 46
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102066-Mulat%C3%B3s%20-%20%C3%89desany%C3%A1m%20kedves%20any%C3%A1m%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Édesanyám kedves anyám – Mulatós",
+     "pc": 26
+    },
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102070-Mulat%C3%B3s%20-%20L%C3%A1nyok%20a%20leg%C3%A9nyt%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Lányok a legényt – Mulatós",
+     "pc": 26
+    },
+    "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FMagyar%20midik%2FMidi%20Txt%2F104068-Romantika%20-%20Zor%C3%A1n3%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Zorán3 – Romantika",
+     "pc": 29
+    },
+    "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104800-Kering%C5%91%20-%20Ahogy%20(B%C3%A1rhogy)%20Lessz%20%C3%9Agy%20Lessz%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Ahogy (Bárhogy) Lessz Úgy Lessz – Keringő",
+     "pc": 33
+    },
+    "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104802-Kering%C5%91%20-%20Egy%20Sz%C3%A1l%20Harangvir%C3%A1g%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Egy Szál Harangvirág – Keringő",
+     "pc": 33
+    },
+    "Karaoke%2F960-ChordAI%2F96001-Neoton%20Familia%20-%20Sz%C3%A9p%20ny%C3%A1ri%20nap%2Elrc": {
+     "ch": 16,
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Szép nyári nap – Neoton Familia",
+     "pc": 35
+    },
+    "Karaoke%2F960-ChordAI%2F96002-Zor%C3%A1n%20-%20Ap%C3%A1m%20hitte%2Elrc": {
+     "lsb": 0,
+     "msb": 0,
+     "nev": "Apám hitte – Zorán",
+     "pc": 82
+    }
+   }
+  },
+  "karaokeTempo": {
+   "Karaoke%2F100-szulinap%2F101-Boldog-szuletesnapot%2Elrc": 0.8013,
+   "Karaoke%2F150-rock%2F151-Regi-csibeszek%2Elrc": 0.9091,
+   "Karaoke%2F150-rock%2F153-Valaki-mondja-meg%2Elrc": 0.8462,
+   "Karaoke%2F150-rock%2F154-Pocsolyaba-leptem%2Elrc": 0.828,
+   "Karaoke%2F150-rock%2F155-Evszakok%2Elrc": 0.9444,
+   "Karaoke%2F150-rock%2F157-Kozeli-helyeken%2Elrc": 0.9286,
+   "Karaoke%2F150-rock%2F158-Erdo-kozepeben%2Elrc": 0.6757,
+   "Karaoke%2F150-rock%2F159-Ajandek%2Elrc": 1.0294,
+   "Karaoke%2F150-rock%2F161-Kell-meg-egy-szo%2Elrc": 0.9184,
+   "Karaoke%2F200-Pop%2F201-Mi-kene-meg%2Elrc": 1.075,
+   "Karaoke%2F200-Pop%2F202-Mindig-kell-egy-barat%2Elrc": 0.9552,
+   "Karaoke%2F200-Pop%2F204-Jo-az-almodozas%2Elrc": 0.96,
+   "Karaoke%2F200-Pop%2F205-Midon-Havannaban-La-Paloma%2Elrc": 0.8,
+   "Karaoke%2F200-Pop%2F206-A-tavollet%2Elrc": 0.9231,
+   "Karaoke%2F200-Pop%2F207-Gyongeden-olelj-at%2Elrc": 1.175,
+   "Karaoke%2F200-Pop%2F213-Mama-kerlek%2Elrc": 1.0857,
+   "Karaoke%2F400-mulatos%2F404-Pedro-kocsmaja%2Elrc": 0.9048,
+   "Karaoke%2F400-mulatos%2F405-Love-In-Portofino%2Elrc": 0.95,
+   "Karaoke%2F400-mulatos%2F409-Hetre-ma-varom-a-Nemzetinel%2Elrc": 0.8993,
+   "Karaoke%2F400-mulatos%2F604-Hopp-te-Zsiga%2Elrc": 0.925,
+   "Karaoke%2F400-mulatos%2F605-Foztem-neked-szaraz-babot-Nem-kell-nekem-a-pogacsa-A-babam-fekete-romalany-Hej-Rigo-Rigo-Elment-a-Lidi-neni%2Elrc": 0.9867,
+   "Karaoke%2F450-mulatos-fox%2F451-Isten-veled-edes-Piroskam%2Elrc": 0.9195,
+   "Karaoke%2F450-mulatos-fox%2F452-Probalj-meg-lazitani%2Elrc": 1.203,
+   "Karaoke%2F450-mulatos-fox%2F453-Pokhalo-az-ablakon%2Elrc": 0.9412,
+   "Karaoke%2F450-mulatos-fox%2F454-Szallj-szallj-madar%2Elrc": 0.8,
+   "Karaoke%2F500-nepi%2F501-A-csitari-hegyek-alatt%2Elrc": 1.5,
+   "Karaoke%2F500-nepi%2F502-Most-mulik-pontosan%2Elrc": 0.9677,
+   "Karaoke%2F600-cigany%2F608-Elment-a-Lidi-neni-a-vasarba%2Elrc": 1.0278,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD1%2FMAGYAR%20KAR%2F100009-Gyeng%C3%A9den%20%C3%B6lelj%20%C3%A1t%20(Keresztapa)%2Elrc": 1.1375,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD1%2FMAGYAR%20KAR%2F100238-Omega%20-%20Trombit%C3%A1s%20Fr%C3%A9di%2Elrc": 0.9615,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%205%20-%20Cig%C3%A1ny%2F100407-Ciganyok%20satora%2Elrc": 0.908,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FH%2F101259-Harangoz%C3%B3%20Ter%C3%A9z%20-%20Mindenkinek%20Van%20Egy%20%C3%81lma%2Elrc": 0.9135,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101461-Kar%C3%A1dy%20Katalin%20-%20Szeretlek%20%C3%89n%20J%C3%B6jj%20Vissza%20Hozz%C3%A1m%2Elrc": 0.9194,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101546-Koncz%20Zsuzsa%20-%20Valaki%20Mondja%20Meg%2Elrc": 0.9872,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101635-Kredenc%20-%20Sz%C5%91r%20A%20Szit%C3%A1ban%2Elrc": 0.8224,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101845-Matyi%20%C3%89s%20A%20Heged%C5%B1s%20-%20Erd%C5%91%20Sz%C3%A9l%C3%A9n%2Elrc": 0.9367,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101878-Mc%20Hawer%20%26%20Tekkn%C5%91%20-%20Utc%C3%A1ra%20ny%C3%ADlik%2Elrc": 0.8286,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101902-Mc%20Hawer-Tekkn%C5%91%20-%20M%C3%A1r%20Mi%20N%C3%A1lunk%20Bab%C3%A1m%2Elrc": 0.8286,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F101970-Matyi%20%C3%A9s%20a%20Hegedus%20-%20Hej%20rigo%2Elrc": 1.0137,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102066-Mulat%C3%B3s%20-%20%C3%89desany%C3%A1m%20kedves%20any%C3%A1m%2Elrc": 0.7785,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102070-Mulat%C3%B3s%20-%20L%C3%A1nyok%20a%20leg%C3%A9nyt%2Elrc": 0.716,
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FQuimby%2F102340-Most%20Mulik%20Pontosan%20-%20Cs%C3%ADk%2Elrc": 0.9677,
+   "Karaoke%2F950-Osszes%2FLEHOCKI%2FVEGYES%2F104434-Portofino%2Elrc": 0.75,
+   "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104800-Kering%C5%91%20-%20Ahogy%20(B%C3%A1rhogy)%20Lessz%20%C3%9Agy%20Lessz%2Elrc": 0.9319,
+   "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104802-Kering%C5%91%20-%20Egy%20Sz%C3%A1l%20Harangvir%C3%A1g%2Elrc": 0.91,
+   "Karaoke%2F960-ChordAI%2F96002-Zor%C3%A1n%20-%20Ap%C3%A1m%20hitte%2Elrc": 0.8807
+  },
+  "karaokeHangnem": {
+   "dal": {
+    "Karaoke%2F150-rock%2F152-Gyongyhaju-lany%2Elrc": 0,
+    "Karaoke%2F150-rock%2F153-Valaki-mondja-meg%2Elrc": 2,
+    "Karaoke%2F150-rock%2F154-Pocsolyaba-leptem%2Elrc": 0,
+    "Karaoke%2F150-rock%2F155-Evszakok%2Elrc": 2,
+    "Karaoke%2F150-rock%2F157-Kozeli-helyeken%2Elrc": 0,
+    "Karaoke%2F200-Pop%2F201-Mi-kene-meg%2Elrc": 0,
+    "Karaoke%2F200-Pop%2F202-Mindig-kell-egy-barat%2Elrc": -4,
+    "Karaoke%2F200-Pop%2F203-Szep-nyari-nap%2Elrc": 0,
+    "Karaoke%2F200-Pop%2F204-Jo-az-almodozas%2Elrc": 2,
+    "Karaoke%2F200-Pop%2F205-Midon-Havannaban-La-Paloma%2Elrc": 0,
+    "Karaoke%2F200-Pop%2F206-A-tavollet%2Elrc": 0,
+    "Karaoke%2F200-Pop%2F208-Level-a-tavolbol%2Elrc": 0,
+    "Karaoke%2F200-Pop%2F209-Millio-rozsaszal%2Elrc": -3,
+    "Karaoke%2F300-nemzetkozi%2F302-Country-Road%2Elrc": 0,
+    "Karaoke%2F400-mulatos%2F404-Pedro-kocsmaja%2Elrc": -5,
+    "Karaoke%2F400-mulatos%2F406-Ujra-itt-van-a-nagy-csapat%2Elrc": -5,
+    "Karaoke%2F400-mulatos%2F604-Hopp-te-Zsiga%2Elrc": 2,
+    "Karaoke%2F400-mulatos%2F605-Foztem-neked-szaraz-babot-Nem-kell-nekem-a-pogacsa-A-babam-fekete-romalany-Hej-Rigo-Rigo-Elment-a-Lidi-neni%2Elrc": -3,
+    "Karaoke%2F450-mulatos-fox%2F452-Probalj-meg-lazitani%2Elrc": 3,
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD1%2FMAGYAR%20KAR%2F100009-Gyeng%C3%A9den%20%C3%B6lelj%20%C3%A1t%20(Keresztapa)%2Elrc": -5,
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%203%20-%20Sl%C3%A1ger%2F100395-Sz%C3%A9csi%20P%C3%A1l%20-%20Tavollet%2Elrc": 0,
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%205%20-%20Cig%C3%A1ny%2F100407-Ciganyok%20satora%2Elrc": 2,
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101546-Koncz%20Zsuzsa%20-%20Valaki%20Mondja%20Meg%2Elrc": -5,
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F101970-Matyi%20%C3%A9s%20a%20Hegedus%20-%20Hej%20rigo%2Elrc": 0,
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102066-Mulat%C3%B3s%20-%20%C3%89desany%C3%A1m%20kedves%20any%C3%A1m%2Elrc": 4,
+    "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FQuimby%2F102340-Most%20Mulik%20Pontosan%20-%20Cs%C3%ADk%2Elrc": 0,
+    "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FKareoke%20show-4600-magyar%20%C3%A9s%20k%C3%BClf%2F103244-Omega%20-%20Petr%C3%B3leuml%C3%A1mpa%2Elrc": 2,
+    "Karaoke%2F960-ChordAI%2F96001-Neoton%20Familia%20-%20Sz%C3%A9p%20ny%C3%A1ri%20nap%2Elrc": 0
+   }
+  },
+  "karaokeKedvencek": {
+   "Karaoke%2F100-szulinap%2F101-Boldog-szuletesnapot%2Elrc": {
+    "artist": "Halász Judit",
+    "k": 101,
+    "title": "Boldog születésnapot",
+    "url": "Karaoke/100-szulinap/101-Boldog-szuletesnapot.lrc"
+   },
+   "Karaoke%2F150-rock%2F151-Regi-csibeszek%2Elrc": {
+    "artist": "Omega",
+    "k": 151,
+    "title": "Régi csibészek",
+    "url": "Karaoke/150-rock/151-Regi-csibeszek.lrc"
+   },
+   "Karaoke%2F150-rock%2F152-Gyongyhaju-lany%2Elrc": {
+    "artist": "Omega",
+    "k": 152,
+    "title": "Gyöngyhajú lány",
+    "url": "Karaoke/150-rock/152-Gyongyhaju-lany.lrc"
+   },
+   "Karaoke%2F150-rock%2F153-Valaki-mondja-meg%2Elrc": {
+    "artist": "LGT",
+    "k": 153,
+    "title": "Valaki mondja meg",
+    "url": "Karaoke/150-rock/153-Valaki-mondja-meg.lrc"
+   },
+   "Karaoke%2F150-rock%2F154-Pocsolyaba-leptem%2Elrc": {
+    "artist": "Takáts Tamás",
+    "k": 154,
+    "title": "Pocsolyába léptem",
+    "url": "Karaoke/150-rock/154-Pocsolyaba-leptem.lrc"
+   },
+   "Karaoke%2F150-rock%2F155-Evszakok%2Elrc": {
+    "artist": "Balázs Fecó",
+    "k": 155,
+    "title": "Évszakok",
+    "url": "Karaoke/150-rock/155-Evszakok.lrc"
+   },
+   "Karaoke%2F150-rock%2F156-Legy-ma-ejjel-a-tarsam%2Elrc": {
+    "artist": "Fenyő Miklós",
+    "k": 156,
+    "title": "Légy ma éjjel a társam",
+    "url": "Karaoke/150-rock/156-Legy-ma-ejjel-a-tarsam.lrc"
+   },
+   "Karaoke%2F150-rock%2F157-Kozeli-helyeken%2Elrc": {
+    "artist": "Bikini",
+    "k": 157,
+    "title": "Közeli helyeken",
+    "url": "Karaoke/150-rock/157-Kozeli-helyeken.lrc"
+   },
+   "Karaoke%2F150-rock%2F158-Erdo-kozepeben%2Elrc": {
+    "artist": "Republic",
+    "k": 158,
+    "title": "Erdő közepében",
+    "url": "Karaoke/150-rock/158-Erdo-kozepeben.lrc"
+   },
+   "Karaoke%2F150-rock%2F159-Ajandek%2Elrc": {
+    "artist": "Piramis",
+    "k": 159,
+    "title": "Ajándék",
+    "url": "Karaoke/150-rock/159-Ajandek.lrc"
+   },
+   "Karaoke%2F150-rock%2F160-Europa%2Elrc": {
+    "artist": "Varga Miklós",
+    "k": 160,
+    "title": "Európa",
+    "url": "Karaoke/150-rock/160-Europa.lrc"
+   },
+   "Karaoke%2F150-rock%2F161-Kell-meg-egy-szo%2Elrc": {
+    "artist": "Kormorán",
+    "k": 161,
+    "title": "Kell még egy szó (Honfoglalás)",
+    "url": "Karaoke/150-rock/161-Kell-meg-egy-szo.lrc"
+   },
+   "Karaoke%2F150-rock%2F163-Melleted-minden-reggel%2Elrc": {
+    "artist": "Koral",
+    "k": 162,
+    "title": "Melleted minden reggel",
+    "url": "Karaoke/150-rock/163-Melleted-minden-reggel.lrc"
+   },
+   "Karaoke%2F150-rock%2F164-Elloptakabiciklim%2Elrc": {
+    "artist": "Hamkoham",
+    "k": 163,
+    "title": "Elloptakabiciklim",
+    "url": "Karaoke/150-rock/164-Elloptakabiciklim.lrc"
+   },
+   "Karaoke%2F200-Pop%2F201-Mi-kene-meg%2Elrc": {
+    "artist": "",
+    "k": 201,
+    "title": "Mi kéne még",
+    "url": "Karaoke/200-Pop/201-Mi-kene-meg.lrc"
+   },
+   "Karaoke%2F200-Pop%2F202-Mindig-kell-egy-barat%2Elrc": {
+    "artist": "",
+    "k": 202,
+    "title": "Mindig kell egy barát",
+    "url": "Karaoke/200-Pop/202-Mindig-kell-egy-barat.lrc"
+   },
+   "Karaoke%2F200-Pop%2F203-Szep-nyari-nap%2Elrc": {
+    "artist": "",
+    "k": 203,
+    "title": "Szép nyári nap",
+    "url": "Karaoke/200-Pop/203-Szep-nyari-nap.lrc"
+   },
+   "Karaoke%2F200-Pop%2F204-Jo-az-almodozas%2Elrc": {
+    "artist": "Mount Blanc",
+    "k": 204,
+    "title": "Jó az álmodozás",
+    "url": "Karaoke/200-Pop/204-Jo-az-almodozas.lrc"
+   },
+   "Karaoke%2F200-Pop%2F205-Midon-Havannaban-La-Paloma%2Elrc": {
+    "artist": "A galamb (La Paloma)",
+    "k": 205,
+    "title": "Midőn Havannában",
+    "url": "Karaoke/200-Pop/205-Midon-Havannaban-La-Paloma.lrc"
+   },
+   "Karaoke%2F200-Pop%2F206-A-tavollet%2Elrc": {
+    "artist": "Szécsi Pál",
+    "k": 206,
+    "title": "A távollét",
+    "url": "Karaoke/200-Pop/206-A-tavollet.lrc"
+   },
+   "Karaoke%2F200-Pop%2F207-Gyongeden-olelj-at%2Elrc": {
+    "artist": "Nino Rota",
+    "k": 207,
+    "title": "Gyöngéden ölelj át",
+    "url": "Karaoke/200-Pop/207-Gyongeden-olelj-at.lrc"
+   },
+   "Karaoke%2F200-Pop%2F208-Level-a-tavolbol%2Elrc": {
+    "artist": "Fonográf",
+    "k": 208,
+    "title": "Levél a távolból",
+    "url": "Karaoke/200-Pop/208-Level-a-tavolbol.lrc"
+   },
+   "Karaoke%2F200-Pop%2F209-Millio-rozsaszal%2Elrc": {
+    "artist": "Csongrádi Kata",
+    "k": 209,
+    "title": "Millió rózsaszál",
+    "url": "Karaoke/200-Pop/209-Millio-rozsaszal.lrc"
+   },
+   "Karaoke%2F200-Pop%2F211-Husz-ev-mulva%2Elrc": {
+    "artist": "Komár László",
+    "k": 211,
+    "title": "Húsz év múlva",
+    "url": "Karaoke/200-Pop/211-Husz-ev-mulva.lrc"
+   },
+   "Karaoke%2F200-Pop%2F212-Azok-a-szep-napok%2Elrc": {
+    "artist": "",
+    "k": 212,
+    "title": "Azok a szép napok (Those were the days)",
+    "url": "Karaoke/200-Pop/212-Azok-a-szep-napok.lrc"
+   },
+   "Karaoke%2F200-Pop%2F213-Mama-kerlek%2Elrc": {
+    "artist": "Koncz Zsuzsa",
+    "k": 213,
+    "title": "Mama kérlek",
+    "url": "Karaoke/200-Pop/213-Mama-kerlek.lrc"
+   },
+   "Karaoke%2F300-nemzetkozi%2F302-Country-Road%2Elrc": {
+    "artist": "",
+    "k": 302,
+    "title": "Country Road",
+    "url": "Karaoke/300-nemzetkozi/302-Country-Road.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F404-Pedro-kocsmaja%2Elrc": {
+    "artist": "",
+    "k": 404,
+    "title": "Pedro kocsmája",
+    "url": "Karaoke/400-mulatos/404-Pedro-kocsmaja.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F405-Love-In-Portofino%2Elrc": {
+    "artist": "",
+    "k": 405,
+    "title": "Love In Portofino",
+    "url": "Karaoke/400-mulatos/405-Love-In-Portofino.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F406-Ujra-itt-van-a-nagy-csapat%2Elrc": {
+    "artist": "",
+    "k": 406,
+    "title": "Újra itt van a nagy csapat",
+    "url": "Karaoke/400-mulatos/406-Ujra-itt-van-a-nagy-csapat.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F409-Hetre-ma-varom-a-Nemzetinel%2Elrc": {
+    "artist": "",
+    "k": 409,
+    "title": "Hétre ma várom a Nemzetinél",
+    "url": "Karaoke/400-mulatos/409-Hetre-ma-varom-a-Nemzetinel.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F411-Hajmasi-Peter%2Elrc": {
+    "artist": "Csárdáskirálynő",
+    "k": 411,
+    "title": "Hajmási Péter",
+    "url": "Karaoke/400-mulatos/411-Hajmasi-Peter.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F413-Jaj-cica%2Elrc": {
+    "artist": "",
+    "k": 413,
+    "title": "Jaj, cica",
+    "url": "Karaoke/400-mulatos/413-Jaj-cica.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F604-Hopp-te-Zsiga%2Elrc": {
+    "artist": "",
+    "k": 604,
+    "title": "Hopp te Zsiga",
+    "url": "Karaoke/400-mulatos/604-Hopp-te-Zsiga.lrc"
+   },
+   "Karaoke%2F400-mulatos%2F605-Foztem-neked-szaraz-babot-Nem-kell-nekem-a-pogacsa-A-babam-fekete-romalany-Hej-Rigo-Rigo-Elment-a-Lidi-neni%2Elrc": {
+    "artist": "Mix 1",
+    "k": 605,
+    "title": "(Föztem neked száraz babot, Nem kell nékem a pogácsa, A babám fekete romalány, Hej Rigó, Rigó, Elment a Lidi néni)",
+    "url": "Karaoke/400-mulatos/605-Foztem-neked-szaraz-babot-Nem-kell-nekem-a-pogacsa-A-babam-fekete-romalany-Hej-Rigo-Rigo-Elment-a-Lidi-neni.lrc"
+   },
+   "Karaoke%2F450-mulatos-fox%2F451-Isten-veled-edes-Piroskam%2Elrc": {
+    "artist": "Aradszky László",
+    "k": 451,
+    "title": "Isten véled, édes Piroskám",
+    "url": "Karaoke/450-mulatos-fox/451-Isten-veled-edes-Piroskam.lrc"
+   },
+   "Karaoke%2F450-mulatos-fox%2F452-Probalj-meg-lazitani%2Elrc": {
+    "artist": "Balázs Pali",
+    "k": 452,
+    "title": "Próbálj meg lazítani",
+    "url": "Karaoke/450-mulatos-fox/452-Probalj-meg-lazitani.lrc"
+   },
+   "Karaoke%2F450-mulatos-fox%2F453-Pokhalo-az-ablakon%2Elrc": {
+    "artist": "Aradszky László",
+    "k": 453,
+    "title": "Pókháló az ablakon (A régi kunyhó)",
+    "url": "Karaoke/450-mulatos-fox/453-Pokhalo-az-ablakon.lrc"
+   },
+   "Karaoke%2F450-mulatos-fox%2F454-Szallj-szallj-madar%2Elrc": {
+    "artist": "Solymos Toni",
+    "k": 454,
+    "title": "Szállj, szállj madár",
+    "url": "Karaoke/450-mulatos-fox/454-Szallj-szallj-madar.lrc"
+   },
+   "Karaoke%2F500-nepi%2F501-A-csitari-hegyek-alatt%2Elrc": {
+    "artist": "",
+    "k": 4,
+    "title": "A csitári hegyek alatt",
+    "url": "Karaoke/500-nepi/501-A-csitari-hegyek-alatt.lrc"
+   },
+   "Karaoke%2F600-cigany%2F608-Elment-a-Lidi-neni-a-vasarba%2Elrc": {
+    "artist": "",
+    "k": 608,
+    "title": "Elment a Lidi néni a vásárba",
+    "url": "Karaoke/600-cigany/608-Elment-a-Lidi-neni-a-vasarba.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD1%2FMAGYAR%20KAR%2F100009-Gyeng%C3%A9den%20%C3%B6lelj%20%C3%A1t%20(Keresztapa)%2Elrc": {
+    "artist": "",
+    "k": 102,
+    "title": "Gyengéden ölelj át (Keresztapa)",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD1/MAGYAR KAR/100009-Gyengéden ölelj át (Keresztapa).lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%202%20-%20N%C3%B3t%C3%A1k%2F100320-Maros%20menti%20fenyves%20erdo%2Elrc": {
+    "artist": "",
+    "k": 29,
+    "title": "Maros menti fenyves erdo",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD2/MIDI 2 - Nóták/100320-Maros menti fenyves erdo.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%204%20-%20Vegyes%2F100402-Szeressuk%20egymast%20gyerekek%20-Seress%20Rezs%C3%B6%2Elrc": {
+    "artist": "",
+    "k": 31,
+    "title": "Szeressuk egymast gyerekek -Seress Rezsö",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD2/MIDI 4 - Vegyes/100402-Szeressuk egymast gyerekek -Seress Rezsö.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%204%20-%20Vegyes%2F100404-indul%C3%B3%20-%20Erdely%2Elrc": {
+    "artist": "induló",
+    "k": 6,
+    "title": "Erdely",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD2/MIDI 4 - Vegyes/100404-induló - Erdely.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD2%2FMIDI%205%20-%20Cig%C3%A1ny%2F100407-Ciganyok%20satora%2Elrc": {
+    "artist": "",
+    "k": 603,
+    "title": "Ciganyok satora",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD2/MIDI 5 - Cigány/100407-Ciganyok satora.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2F3%2F100613-3%2B2%20Egy%C3%BCttes%20-%20S%C3%A1rga%20a%20Csik%C3%B3%2Elrc": {
+    "artist": "3+2 Együttes",
+    "k": 17,
+    "title": "Sárga a Csikó",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/3/100613-3+2 Együttes - Sárga a Csikó.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FF%2F101183-Fekete%20Pak%C3%B3%20-%20Add%20Ide%20A%20Didit%2Elrc": {
+    "artist": "Fekete Pakó",
+    "k": 14,
+    "title": "Add Ide A Didit",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/F/101183-Fekete Pakó - Add Ide A Didit.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FH%2F101259-Harangoz%C3%B3%20Ter%C3%A9z%20-%20Mindenkinek%20Van%20Egy%20%C3%81lma%2Elrc": {
+    "artist": "Harangozó Teréz",
+    "k": 214,
+    "title": "Mindenkinek Van Egy Álma",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/H/101259-Harangozó Teréz - Mindenkinek Van Egy Álma.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FH%2F101324-Huszka%20Jen%C5%91%20-%20Londonban%2Elrc": {
+    "artist": "Huszka Jenő",
+    "k": 1,
+    "title": "Londonban",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/H/101324-Huszka Jenő - Londonban.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101450-Kadlott%20Karcsi%20-%20Volt%20Egyszer%20Egy%20Hadnagyocska%2Elrc": {
+    "artist": "Kadlott Karcsi",
+    "k": 35,
+    "title": "Volt Egyszer Egy Hadnagyocska",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/K/101450-Kadlott Karcsi - Volt Egyszer Egy Hadnagyocska.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101461-Kar%C3%A1dy%20Katalin%20-%20Szeretlek%20%C3%89n%20J%C3%B6jj%20Vissza%20Hozz%C3%A1m%2Elrc": {
+    "artist": "Karády Katalin",
+    "k": 103,
+    "title": "Szeretlek Én Jöjj Vissza Hozzám",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/K/101461-Karády Katalin - Szeretlek Én Jöjj Vissza Hozzám.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FK%2F101635-Kredenc%20-%20Sz%C5%91r%20A%20Szit%C3%A1ban%2Elrc": {
+    "artist": "Kredenc",
+    "k": 7,
+    "title": "Szőr A Szitában",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/K/101635-Kredenc - Szőr A Szitában.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FL%2F101773-Lagzi%20Lajcsi%20-%20Sz%C3%A9p%20a%20r%C3%B3zs%C3%A1m%2C%20nincs%20hib%C3%A1ja%2Elrc": {
+    "artist": "Lagzi Lajcsi",
+    "k": 26,
+    "title": "Szép a rózsám, nincs hibája",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/L/101773-Lagzi Lajcsi - Szép a rózsám, nincs hibája.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FL%2F101779-Lagzi%20Lajcsi%20-%20Z%C3%B6ldre%20van%20a%20r%C3%A1csos%20kapum%20festve%2Elrc": {
+    "artist": "Lagzi Lajcsi",
+    "k": 37,
+    "title": "Zöldre van a rácsos kapum festve",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/L/101779-Lagzi Lajcsi - Zöldre van a rácsos kapum festve.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101845-Matyi%20%C3%89s%20A%20Heged%C5%B1s%20-%20Erd%C5%91%20Sz%C3%A9l%C3%A9n%2Elrc": {
+    "artist": "Matyi És A Hegedűs",
+    "k": 601,
+    "title": "Erdő Szélén",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/101845-Matyi És A Hegedűs - Erdő Szélén.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101878-Mc%20Hawer%20%26%20Tekkn%C5%91%20-%20Utc%C3%A1ra%20ny%C3%ADlik%2Elrc": {
+    "artist": "Mc Hawer & Tekknő",
+    "k": 10,
+    "title": "Utcára nyílik",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/101878-Mc Hawer & Tekknő - Utcára nyílik.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2F101902-Mc%20Hawer-Tekkn%C5%91%20-%20M%C3%A1r%20Mi%20N%C3%A1lunk%20Bab%C3%A1m%2Elrc": {
+    "artist": "Mc Hawer-Tekknő",
+    "k": 9,
+    "title": "Már Mi Nálunk Babám",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/101902-Mc Hawer-Tekknő - Már Mi Nálunk Babám.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F101970-Matyi%20%C3%A9s%20a%20Hegedus%20-%20Hej%20rigo%2Elrc": {
+    "artist": "Matyi és a Hegedus",
+    "k": 602,
+    "title": "Hej rigo",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/101970-Matyi és a Hegedus - Hej rigo.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102037-Mc%20Hawer%20-%20Hogyha%20nekem%20sok%20penzem%20lesz%2Elrc": {
+    "artist": "Mc Hawer",
+    "k": 41,
+    "title": "Hogyha nekem sok penzem lesz",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/102037-Mc Hawer - Hogyha nekem sok penzem lesz.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102044-Mc%20Hawer%20-%20Mi%20mozog%20a%20z%C3%B6ldleveles%20bokorban%2Elrc": {
+    "artist": "Mc Hawer",
+    "k": 19,
+    "title": "Mi mozog a zöldleveles bokorban",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/102044-Mc Hawer - Mi mozog a zöldleveles bokorban.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102052-Melody%20Boys%20-%20Kis%20Kutya%20Nagy%20Kutya%2Elrc": {
+    "artist": "Melody Boys",
+    "k": 28,
+    "title": "Kis Kutya Nagy Kutya",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/102052-Melody Boys - Kis Kutya Nagy Kutya.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102066-Mulat%C3%B3s%20-%20%C3%89desany%C3%A1m%20kedves%20any%C3%A1m%2Elrc": {
+    "artist": "Mulatós",
+    "k": 11,
+    "title": "Édesanyám kedves anyám",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/102066-Mulatós - Édesanyám kedves anyám.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102067-Mulat%C3%B3s%20-%20H%C3%A1zasodom%20nem%20sok%C3%A1ra%20%C3%A9desany%C3%A1m%2Elrc": {
+    "artist": "Mulatós",
+    "k": 12,
+    "title": "Házasodom nem sokára édesanyám",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/102067-Mulatós - Házasodom nem sokára édesanyám.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102069-Mulat%C3%B3s%20-%20Kis%20k%C3%BAt%20kerekes%20k%C3%BAt%2Elrc": {
+    "artist": "Mulatós",
+    "k": 36,
+    "title": "Kis kút kerekes kút",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/102069-Mulatós - Kis kút kerekes kút.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FM%2FM%2ERar%2F102070-Mulat%C3%B3s%20-%20L%C3%A1nyok%20a%20leg%C3%A9nyt%2Elrc": {
+    "artist": "Mulatós",
+    "k": 8,
+    "title": "Lányok a legényt",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/M/M.Rar/102070-Mulatós - Lányok a legényt.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FO%2F102260-%C3%96r%C3%B6kz%C3%B6ld%20-%20M%C3%A1ma%20M%C3%A9g%20Nem%20Ittunk%20M%C3%A9g%20Semmit%2Elrc": {
+    "artist": "Örökzöld",
+    "k": 20,
+    "title": "Máma Még Nem Ittunk Még Semmit",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/O/102260-Örökzöld - Máma Még Nem Ittunk Még Semmit.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FO%2F102261-%C3%96r%C3%B6kz%C3%B6ld%20-%20Mi%20Muzsikus%20Lelkek%2Elrc": {
+    "artist": "Örökzöld",
+    "k": 21,
+    "title": "Mi Muzsikus Lelkek",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/O/102261-Örökzöld - Mi Muzsikus Lelkek.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FO%2F102278-%C3%96r%C3%B6kz%C3%B6ld%20-%20Szeretlek%20%C3%89n%20J%C3%B6jj%20Vissza%20Hozz%C3%A1m%2Elrc": {
+    "artist": "Örökzöld",
+    "k": 22,
+    "title": "Szeretlek Én Jöjj Vissza Hozzám",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/O/102278-Örökzöld - Szeretlek Én Jöjj Vissza Hozzám.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FHORVATH%2FOtto%20CD4%2FQuimby%2F102340-Most%20Mulik%20Pontosan%20-%20Cs%C3%ADk%2Elrc": {
+    "artist": "Most Mulik Pontosan",
+    "k": 5,
+    "title": "Csík",
+    "url": "Karaoke/950-Osszes/HORVATH/Otto CD4/Quimby/102340-Most Mulik Pontosan - Csík.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FKareoke%20show-4600-magyar%20%C3%A9s%20k%C3%BClf%2F103115-Cserh%C3%A1ti%20Zs%20-%20%C3%89des%20kisfiam%2Elrc": {
+    "artist": "Cserháti Zs",
+    "k": 30,
+    "title": "Édes kisfiam",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Kareoke show-4600-magyar és külf/103115-Cserháti Zs - Édes kisfiam.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FKareoke%20show-4600-magyar%20%C3%A9s%20k%C3%BClf%2F103231-Matyi%20es%20a%20hegedus%20-%20Szepasszonynak%20kurizalok(Yamaha)%2Elrc": {
+    "artist": "Matyi es a hegedus",
+    "k": 16,
+    "title": "Szepasszonynak kurizalok(Yamaha)",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Kareoke show-4600-magyar és külf/103231-Matyi es a hegedus - Szepasszonynak kurizalok(Yamaha).lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FMagyar%20midik%2FMidi%20-%20karaoke%20magyar%20-%20cinema%2Esmsforce%2Eeu%2F%C3%96%2F%C3%96r%C3%B6kz%C3%B6ld%2F103335-%C3%96r%C3%B6kz%C3%B6ld%20-%20Hossz%C3%BA%20fekete%20haj%2Elrc": {
+    "artist": "Örökzöld",
+    "k": 609,
+    "title": "Hosszú fekete haj",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Magyar midik/Midi - karaoke magyar - cinema.smsforce.eu/Ö/Örökzöld/103335-Örökzöld - Hosszú fekete haj.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FMagyar%20midik%2FMidi%20Txt%2F103376-Ahogy%20%C3%A9n%20szeretlek%2Elrc": {
+    "artist": "",
+    "k": 33,
+    "title": "Ahogy én szeretlek",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Magyar midik/Midi Txt/103376-Ahogy én szeretlek.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FMagyar%20midik%2FMidi%20Txt%2F103539-%C3%89desany%C3%A1m%20k%C3%B6ss%C3%B6n%20kend%C3%B6t%2Elrc": {
+    "artist": "",
+    "k": 13,
+    "title": "Édesanyám kössön kendöt",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Magyar midik/Midi Txt/103539-Édesanyám kössön kendöt.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FMagyar%20midik%2FMidi%20Txt%2F103846-Orszag%C3%BAton%20hossz%C3%BA%20a%20jegenyesor%2Elrc": {
+    "artist": "",
+    "k": 25,
+    "title": "Orszagúton hosszú a jegenyesor",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Magyar midik/Midi Txt/103846-Orszagúton hosszú a jegenyesor.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FMagyar%20midik%2FMidi%20Txt%2F103933-Sz%C3%A9p%20v%C3%A1ros%20Kolozsv%C3%A1r%2Elrc": {
+    "artist": "",
+    "k": 27,
+    "title": "Szép város Kolozsvár",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Magyar midik/Midi Txt/103933-Szép város Kolozsvár.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FKOLOZSVARI%2FMagyar%20midik%2FMidi%20Txt%2F103994-Zsuzsik%C3%A1m%20hogyha%20f%C3%A1j%2Elrc": {
+    "artist": "",
+    "k": 42,
+    "title": "Zsuzsikám hogyha fáj",
+    "url": "Karaoke/950-Osszes/KOLOZSVARI/Magyar midik/Midi Txt/103994-Zsuzsikám hogyha fáj.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FLEHOCKI%2FHallgat%C3%B3k-Csong%2F104252-KEK%20NEFELEJCS%2Elrc": {
+    "artist": "",
+    "k": 32,
+    "title": "KEK NEFELEJCS",
+    "url": "Karaoke/950-Osszes/LEHOCKI/Hallgatók-Csong/104252-KEK NEFELEJCS.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FLEHOCKI%2FHallgat%C3%B3k-Csong%2F104260-3%2B2%20-%20Ak%C3%A1cos%20Tt%2Elrc": {
+    "artist": "3+2",
+    "k": 15,
+    "title": "Akácos Tt",
+    "url": "Karaoke/950-Osszes/LEHOCKI/Hallgatók-Csong/104260-3+2 - Akácos Tt.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FLEHOCKI%2FLAGZIS%2F3%2B2%2F3%2B2%2F104308-Zavaros%20A%20Nyarad%2Elrc": {
+    "artist": "",
+    "k": 40,
+    "title": "Zavaros A Nyarad",
+    "url": "Karaoke/950-Osszes/LEHOCKI/LAGZIS/3+2/3+2/104308-Zavaros A Nyarad.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104476-Csillagok%20Csillagok%2Elrc": {
+    "artist": "",
+    "k": 38,
+    "title": "Csillagok Csillagok",
+    "url": "Karaoke/950-Osszes/SCRIDON/Midi-nyalánkságok - 800 magyar/104476-Csillagok Csillagok.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104537-Kislak%20%C3%81ll%20A%20Nagy%20Duna%20Ment%C3%A9ben%20A%2Elrc": {
+    "artist": "",
+    "k": 24,
+    "title": "Kislak Áll A Nagy Duna Mentében A",
+    "url": "Karaoke/950-Osszes/SCRIDON/Midi-nyalánkságok - 800 magyar/104537-Kislak Áll A Nagy Duna Mentében A.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104587-Sz%C3%A1zados%20%C3%9Ar%20Ablaka%2Elrc": {
+    "artist": "",
+    "k": 18,
+    "title": "Százados Úr Ablaka",
+    "url": "Karaoke/950-Osszes/SCRIDON/Midi-nyalánkságok - 800 magyar/104587-Százados Úr Ablaka.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104800-Kering%C5%91%20-%20Ahogy%20(B%C3%A1rhogy)%20Lessz%20%C3%9Agy%20Lessz%2Elrc": {
+    "artist": "Keringő",
+    "k": 3,
+    "title": "Ahogy (Bárhogy) Lessz Úgy Lessz",
+    "url": "Karaoke/950-Osszes/SCRIDON/Midi-nyalánkságok - 800 magyar/104800-Keringő - Ahogy (Bárhogy) Lessz Úgy Lessz.lrc"
+   },
+   "Karaoke%2F950-Osszes%2FSCRIDON%2FMidi-nyal%C3%A1nks%C3%A1gok%20-%20800%20magyar%2F104802-Kering%C5%91%20-%20Egy%20Sz%C3%A1l%20Harangvir%C3%A1g%2Elrc": {
+    "artist": "Keringő",
+    "k": 2,
+    "title": "Egy Szál Harangvirág",
+    "url": "Karaoke/950-Osszes/SCRIDON/Midi-nyalánkságok - 800 magyar/104802-Keringő - Egy Szál Harangvirág.lrc"
+   },
+   "Karaoke%2F960-ChordAI%2F96001-Neoton%20Familia%20-%20Sz%C3%A9p%20ny%C3%A1ri%20nap%2Elrc": {
+    "artist": "Neoton Familia",
+    "k": 961,
+    "title": "Szép nyári nap",
+    "url": "Karaoke/960-ChordAI/96001-Neoton Familia - Szép nyári nap.lrc"
+   },
+   "Karaoke%2F960-ChordAI%2F96002-Zor%C3%A1n%20-%20Ap%C3%A1m%20hitte%2Elrc": {
+    "artist": "Zorán",
+    "k": 210,
+    "title": "Apám hitte",
+    "url": "Karaoke/960-ChordAI/96002-Zorán - Apám hitte.lrc"
+   }
+  }
+ }
+}
