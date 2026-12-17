@@ -107,7 +107,7 @@
   body.szoveg #kv{display:none;}
   body.szoveg #kt{display:block;}
   body.szoveg #clock{display:none;}   /* szöveges nézetben nincs időzítés — az óra sem kell */
-  body.szoveg #previewBox{display:block; text-align:left; justify-content:flex-start; overflow-y:auto; max-height:calc(100vh - 150px); min-height:300px; scroll-padding-top:10px;}
+  body.szoveg #previewBox{display:block; text-align:left; justify-content:flex-start; overflow-y:auto; max-height:calc(100vh - 150px); min-height:220px; scroll-padding-top:10px;}   /* a pontos magasságot a sizeTextBox() állítja: a képernyő látható aljáig */
   .kt{font-size:1.4rem; color:#e5e7eb;}
   .kt-st{padding:.15em .5em .35em; margin:0 0 .6em; border-left:4px solid transparent; border-radius:4px; cursor:pointer;}
   .kt-st:hover{background:#111a2c;}
@@ -592,16 +592,31 @@
   // csak bekapcsoláskor rajzol újra, és csak akkor görget, ha a szakasz tényleg változott
   // (különben pl. a Ketron-követés másodpercenkénti igazításai félbeszakítanák a görgetést)
   let wasText = false, shownSzak = null;
+  // szöveges nézetben a doboz a képernyő LÁTHATÓ aljáig ér (telefonon a böngésző sávjai nélkül) —
+  // így a "elfér-e a szakasz" számítás (betű kisebbítése, lapozás) a ténylegesen látható részhez igazodik
+  function sizeTextBox(){
+    const b = $('previewBox');
+    if(!textMode()){ b.style.height = ''; b.style.maxHeight = ''; return; }
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const h = Math.max(220, Math.floor(vh - Math.max(0, b.getBoundingClientRect().top) - 8));
+    if(b.style.height !== h + 'px'){ b.style.height = h + 'px'; b.style.maxHeight = h + 'px'; return true; }
+  }
+  let szT = null;
+  const reSize = () => { clearTimeout(szT); szT = setTimeout(() => { if(sizeTextBox() && textMode() && shownSzak !== null) textView.setCur(shownSzak, true); }, 200); };
+  window.addEventListener('resize', reSize);
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', reSize);
+  window.addEventListener('scroll', reSize, { passive: true });
   function showMode(){
     const on = textMode();
     document.body.classList.toggle('szoveg', on);
     $('textBtn').classList.toggle('on', on);
     $('textBtn').textContent = on ? '🎤 Karaoke' : '📄 Szöveg';
+    if(on !== wasText) sizeTextBox();
     if(on && !wasText){ textView.refresh(); shownSzak = null; }
     wasText = on;
     if(on){
       const n = typeof state.szak === 'number' ? state.szak : -1;
-      if(n !== shownSzak){ textView.setCur(n, true); shownSzak = n; }
+      if(n !== shownSzak){ sizeTextBox(); textView.setCur(n, true); shownSzak = n; }
     }
     updateButtons();
   }
