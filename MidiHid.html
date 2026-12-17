@@ -39,6 +39,14 @@
   #monList{font-family:ui-monospace,Consolas,monospace; font-size:.82rem; line-height:1.45; margin-top:6px; max-height:11.5em; overflow:auto;}
   #monList .o{color:#fbbf24;} #monList .i{color:#60a5fa;} #monList .t{color:#64748b;}
   #monList .e{color:#64748b; font-family:inherit;}
+  /* MIDI-parancsok táblázat */
+  .mpCmd{border-collapse:collapse; margin-top:8px; width:100%;}
+  .mpCmd td{padding:4px 6px; vertical-align:middle; border-top:1px solid #1f2937;}
+  .mpCmd input{width:100%; min-width:170px; padding:4px; font-family:ui-monospace,Consolas,monospace;}
+  .mpCmd button{padding:4px 8px;}
+  .mpCmd td:last-child{white-space:nowrap; width:1%;}
+  .mpNote{font-size:.78rem; color:#94a3b8;}
+  .mpFav{display:block; margin-top:8px; font-size:.9rem;}
 </style>
 </head>
 <body>
@@ -66,11 +74,11 @@
       <b>🦶 MIDI lábpedál</b> — csak ha a pedál MIDI üzemmódban EHHEZ a géphez csatlakozik:
       <label style="margin-top:8px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
       <div class="kNote">Pedál: csatorna <input type="number" id="pCh" min="1" max="16" style="width:60px; padding:4px;"> &nbsp; vezérlő (CC) <input type="number" id="pCc" min="0" max="127" style="width:70px; padding:4px;"> — alapból: 1-es csatorna, CC 19 (felváltva 127 / 0, mindkettő egy nyomás)</div>
-      <label style="margin-top:14px;"><input type="checkbox" id="kbChk"> 🎛 Betanított gomb (más pedál / eszköz): ugyanaz, mint a pedál <span id="kbState"></span></label>
-      <div class="kNote">Üzenet: <input type="text" id="kbMsg" spellcheck="false" style="width:210px; padding:4px; font-family:ui-monospace,Consolas,monospace;">
-        <button type="button" id="kbLearn" style="padding:4px 10px;">🎓 Tanítás</button>
-        — a Tanítás után nyomd meg a gombot az eszközön, és az az üzenet lesz a jel (most: F0 26 79 03 0F 7F F7).
-        Áll → indul, megy → szünet, szünet → folytatás; szöveges nézetben menet közben: következő szakasz, az utolsó után a dal vége.</div>
+      <label style="margin-top:14px;"><input type="checkbox" id="kbChk"> 🎛 MIDI-parancsok más eszközről (pedál, gomb…) <span id="kbState"></span></label>
+      <div class="kNote">A <b>🎓 Tanítás</b> után nyomd meg a gombot az eszközön — az az üzenet lesz a parancs. Kézzel is beírható hexában
+        (pl. <code>F0 26 79 03 0F 7F F7</code>, <code>FA</code> = MIDI Start, <code>B0 13 xx</code> = 1-es csatorna CC 19 bármilyen értékkel; <code>xx</code> = bármi).
+        Hogy mit küld egy gomb, a lenti 📟 MIDI-monitorban is látszik.</div>
+      <div id="kbCmds"></div>
     </div>
 
     <!-- a ritmus-beállító panel (ugyanaz, mint a vezérlőkön): kimenet, számok, próba-küldés -->
@@ -94,8 +102,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
+<script src="karaoke-songs.js?v=202612091546"></script>
+<script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-core.js?v=202612171530"></script>
-<script src="midi-pedal.js?v=202612171725"></script>
+<script src="midi-pedal.js?v=202612171755"></script>
 <script src="midi-ritmus.js?v=202612171725"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -103,7 +113,7 @@
   const db = firebase.database();
   const midiRitmus = MidiRitmus.init({ mount: $('midiRitmus'), db, open: true });
   // MIDI lábpedál (ha a pedál ehhez a géphez van párosítva) — alapból ki
-  MidiPedal.init({ db, ui: { chk: $('pChk'), state: $('pState'), ch: $('pCh'), cc: $('pCc'), kChk: $('kbChk'), kMsg: $('kbMsg'), kLearn: $('kbLearn'), kState: $('kbState') }, key: 'hidPedal' });
+  MidiPedal.init({ db, ui: { chk: $('pChk'), state: $('pState'), ch: $('pCh'), cc: $('pCc'), kChk: $('kbChk'), kState: $('kbState'), cmdBox: $('kbCmds') }, key: 'hidPedal' });
 
   // ---- MIDI-monitor ----
   (function(){

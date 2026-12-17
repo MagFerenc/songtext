@@ -9,17 +9,26 @@
 //  A Ketron indítása / leállítása ebből már magától jön (ritmus-panel, midi-ritmus.js).
 //  Alapból KI; a csatorna és a vezérlő száma állítható; gépenként megmarad.
 //
-//  BETANÍTOTT GOMB (opcionális): bármilyen más MIDI-eszköz egy gombja (pl. egy Bluetooth-os pedál,
-//  ami SysEx-et küld: F0 26 79 03 0F 7F F7). Ugyanazt csinálja, mint a pedál. Az üzenet betanítható.
+//  MIDI-PARANCSOK (opcionális): bármilyen MIDI-eszköz gombjai (pl. Bluetooth-os pedál, ami SysEx-et küld)
+//  → Start/Szünet, Stop, következő / előző dal, következő / előző szakasz. Mindegyik kód betanítható
+//  vagy kézzel beírható (hexa, "xx" = bármilyen bájt). Gépenként megmarad.
 //
-//  MidiPedal.init({ db, ui:{ chk, state, ch, cc, kChk?, kMsg?, kLearn?, kState? }, key })
+//  MidiPedal.init({ db, ui:{ chk, state, ch, cc, kChk?, kState?, cmdBox? }, key })
 // ============================================================================
 window.MidiPedal = { init(o){
   const db = o.db, kRef = db.ref('karaoke'), ui = o.ui, KEY = o.key;
   const SV = firebase.database.ServerValue;
   const D = typeof KARAOKE_SYNC_DELAY === 'number' ? KARAOKE_SYNC_DELAY : 400;
   const CLEAR = { pauseAt: null, pausedAt: null, minT: null };
-  let serverOffset = 0, state = null, access = null, lastAt = 0, learning = false;
+  let serverOffset = 0, state = null, access = null, lastAt = 0;
+  // visszhang elleni védelem: amit mi küldtünk ki (pl. a ritmus-panel Ketron-parancsa), ha 1,5 mp-en belül ugyanúgy visszajön
+  // (MIDI thru, Bluetooth-adapter), azt nem vesszük gombnyomásnak
+  const sentLog = [];
+  if(window.MIDIOutput && MIDIOutput.prototype.send && !MIDIOutput.prototype._mpEcho){
+    const orig = MIDIOutput.prototype.send;
+    MIDIOutput.prototype.send = function(d){ try{ sentLog.push({ h: Array.from(d).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' '), t: performance.now() }); if(sentLog.length > 20) sentLog.shift(); }catch(e){} return orig.apply(this, arguments); };
+    MIDIOutput.prototype._mpEcho = true;
+  }
   db.ref('.info/serverTimeOffset').on('value', s => serverOffset = s.val() || 0);
   // szöveges nézet: a dal szakaszainak száma (ugyanúgy bontva, mint a vezérlőn)
   let stUrl = null, stN = null;
@@ -88,28 +97,101 @@ window.MidiPedal = { init(o){
   const msg = (t, warn) => { ui.state.textContent = t; ui.state.style.color = warn ? '#f59e0b' : ''; };
   const kmsg = (t, warn) => { if(ui.kState){ ui.kState.textContent = t; ui.kState.style.color = warn ? '#f59e0b' : ''; } };
   const HEX = d => Array.from(d).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
-  const norm = t => (t || '').toUpperCase().replace(/[^0-9A-F]/g, '').replace(/(..)(?=.)/g, '$1 ');
-  const DEF_KBD = 'F0 26 79 03 0F 7F F7';
-  if(ui.kMsg){
-    ui.kMsg.value = ls('KbdMsg', DEF_KBD);
-    ui.kMsg.addEventListener('change', () => { ui.kMsg.value = norm(ui.kMsg.value); put('KbdMsg', ui.kMsg.value); });
+  // kézzel beírt kód: hexa bájtok szóközzel; "xx" = bármilyen érték (pl. B0 13 xx = CC 19 bármilyen értékkel)
+  const norm = t => (t || '').toUpperCase().replace(/[^0-9A-FX ]/g, ' ').trim().split(/\s+/).filter(Boolean)
+    .map(b => /^X+$/.test(b) ? 'xx' : b.replace(/X/g, '').padStart(2, '0').slice(-2)).join(' ');
+  const match = (h, code) => { const a = h.split(' '), b = code.split(' '); return a.length === b.length && b.every((x, i) => x === 'xx' || x === a[i]); };
+
+  // ---- MIDI-parancsok: egy-egy betanított (vagy kézzel beírt) kód → művelet ----
+  const SONGS = typeof KARAOKE_SONGS !== 'undefined' ? KARAOKE_SONGS : [];
+  let favs = [];
+  if(SONGS.length && typeof watchFavorites === 'function') watchFavorites(db, SONGS, f => favs = f);
+  const curIndex = () => !state ? -1 : typeof state.index === 'number' && SONGS[state.index] && SONGS[state.index].url === state.url ? state.index : SONGS.findIndex(x => x.url === state.url);
+  const favOnly = () => ls('FavOnly', '1') === '1' && favs.some(f => f.index >= 0);
+  function stepIndex(dir){                                   // ugyanaz, mint a karaoke vezérlő ⏮ ⏭ gombja
+    const cur = curIndex();
+    if(!favOnly()){ const i = cur + dir; return i >= 0 && i < SONGS.length ? i : -1; }
+    const list = favs.filter(f => f.index >= 0), pos0 = list.findIndex(f => f.index === cur);
+    if(pos0 < 0) return dir > 0 ? list[0].index : list[list.length - 1].index;
+    const pos = pos0 + dir; return pos >= 0 && pos < list.length ? list[pos].index : -1;
+  }
+  function selectSong(i){
+    const sg = SONGS[i], key = encodeURIComponent(sg.url).replace(/\./g, '%2E');
+    const title = sg.artist && !sg.title.includes(sg.artist) ? sg.title + ' – ' + sg.artist : sg.title;
+    return db.ref('karaokeTempo/' + key).once('value').then(x => x.val()).catch(() => null).then(r => {
+      kRef.set({ index: i, id: sg.id, title, url: sg.url, startedAt: null, updatedAt: SV.TIMESTAMP, full: (state && state.full) || null, gap: (state && state.gap) || null,
+        rate: typeof r === 'number' && r > 0 ? r : null, szoveg: (state && state.szoveg) || null, szak: null });
+      return title;
+    });
+  }
+  function song(dir){
+    if(!SONGS.length) return 'nincs daltár ezen a lapon';
+    const i = stepIndex(dir); if(i < 0) return dir > 0 ? 'nincs következő dal' : 'nincs előző dal';
+    selectSong(i).then(t => kmsg('— ' + (dir > 0 ? 'következő' : 'előző') + ' dal: ' + t));
+    return (dir > 0 ? 'következő' : 'előző') + ' dal…';
+  }
+  function stanza(dir){
+    if(!state || !state.url) return 'nincs kiválasztott karaoke dal';
+    if(!state.szoveg) return 'csak szöveges nézetben';
+    const n = stanzaCount(); if(n === null) return 'a dal még töltődik';
+    const c = typeof state.szak === 'number' ? state.szak : -1, t = Math.max(0, Math.min(n - 1, c + dir));
+    kRef.update({ szak: t }); return (t + 1) + '. szakasz';
+  }
+  const CMDS = [
+    { id: 'Start', label: '▶ Start / Szünet / Folytatás', note: 'mint a pedál; szöveges nézetben menet közben: következő szakasz', run: toggle },
+    { id: 'Stop',  label: '■ Stop', note: 'a dal leáll (a ritmus is)', run: () => { if(!state || !state.startedAt) return 'nem megy semmi'; kRef.update({ startedAt: null, ...CLEAR }); return 'stop'; } },
+    { id: 'Next',  label: '⏭ Következő dal', run: () => song(+1) },
+    { id: 'Prev',  label: '⏮ Előző dal', run: () => song(-1) },
+    { id: 'SzNext', label: '⬇ Következő szakasz', note: 'szöveges nézet', run: () => stanza(+1) },
+    { id: 'SzPrev', label: '⬆ Előző szakasz', note: 'szöveges nézet', run: () => stanza(-1) },
+  ];
+  // régi egygombos beállítás átvétele: az lesz a Start
+  if(ls('CmdStart', null) === null) put('CmdStart', ls('KbdMsg', 'F0 26 79 03 0F 7F F7'));
+  let learnCmd = null;
+  if(ui.cmdBox){
+    const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    ui.cmdBox.innerHTML = '<table class="mpCmd">' + CMDS.map(c =>
+      '<tr><td>' + esc(c.label) + (c.note ? '<div class="mpNote">' + esc(c.note) + '</div>' : '') + '</td>' +
+      '<td><input type="text" spellcheck="false" data-c="' + c.id + '" placeholder="— nincs —"></td>' +
+      '<td><button type="button" data-l="' + c.id + '">🎓 Tanítás</button> <button type="button" data-x="' + c.id + '" title="törlés">✖</button></td></tr>').join('') + '</table>' +
+      '<label class="mpFav"><input type="checkbox" class="mpFavChk"> ⏮ ⏭ csak a kedvencek között (K1, K2, … sorrendben), ha vannak kedvencek</label>';
+    CMDS.forEach(c => {
+      const inp = ui.cmdBox.querySelector('[data-c="' + c.id + '"]');
+      c.inp = inp; inp.value = ls('Cmd' + c.id, '');
+      inp.addEventListener('change', () => { inp.value = norm(inp.value); put('Cmd' + c.id, inp.value); });
+      c.btn = ui.cmdBox.querySelector('[data-l="' + c.id + '"]');
+      c.btn.addEventListener('click', () => learn(c));
+      ui.cmdBox.querySelector('[data-x="' + c.id + '"]').addEventListener('click', () => { inp.value = ''; put('Cmd' + c.id, ''); });
+    });
+    const fv = ui.cmdBox.querySelector('.mpFavChk');
+    fv.checked = ls('FavOnly', '1') === '1'; fv.addEventListener('change', () => put('FavOnly', fv.checked ? '1' : '0'));
+  }
+  function learn(c){
+    const was = learnCmd; if(was){ was.btn.textContent = '🎓 Tanítás'; learnCmd = null; }
+    if(was === c){ kmsg(''); return; }
+    ensureAccess().then(() => { bind(); learnCmd = c; c.btn.textContent = '✖ Mégse'; kmsg('— nyomd meg a gombot az eszközön („' + c.label + '”)…'); })
+      .catch(() => kmsg('— a MIDI nem érhető el (Chrome / Edge kell)', true));
   }
   const kbdOn = () => !!(ui.kChk && ui.kChk.checked);
-  // betanított gomb: tanítás vagy nyomás (= pedálnyomás)
   function onKbd(d){
     if(d[0] === 0xF8 || d[0] === 0xFE) return false;          // órajel, active sensing
     const h = HEX(d);
-    if(learning){
-      learning = false; ui.kMsg.value = h; put('KbdMsg', h);
-      if(ui.kLearn) ui.kLearn.textContent = '🎓 Tanítás';
-      kmsg('— megtanulva: ' + h); return true;
+    if(learnCmd){
+      const c = learnCmd; learnCmd = null; c.btn.textContent = '🎓 Tanítás';
+      c.inp.value = h; put('Cmd' + c.id, h);
+      const dup = CMDS.find(x => x !== c && x.inp.value && match(h, x.inp.value));
+      kmsg('— megtanulva („' + c.label + '”): ' + h + (dup ? ' — FIGYELEM: ugyanez a kód a(z) „' + dup.label + '” parancsnál is!' : ''), !!dup);
+      return true;
     }
-    if(!kbdOn() || !ui.kMsg || h !== norm(ui.kMsg.value)) return false;
+    if(!kbdOn()) return false;
+    const c = CMDS.find(x => x.inp && x.inp.value && match(h, x.inp.value));
+    if(!c) return false;
     const now = performance.now();
+    if(sentLog.some(x => x.h === h && now - x.t < 1500)){ kmsg('— ' + h + ': visszhang (épp mi küldtük ki) — kihagyva'); return true; }
     if(now - lastAt < 250) return true;                         // pergés ellen
     lastAt = now;
-    const r = toggle();
-    kmsg('— gomb → ' + r, r.indexOf('nincs') === 0);
+    const r = c.run();
+    kmsg('— ' + c.label + ' → ' + r, /^nincs|^csak|^nem/.test(r));
     return true;
   }
 
@@ -131,7 +213,7 @@ window.MidiPedal = { init(o){
     access.inputs.forEach(i => { if(!i._mp){ i._mp = true; i.addEventListener('midimessage', e => { if(!onKbd(e.data)) onMidi(e); }); } });
     const n = access.inputs.size;
     if(ui.chk.checked) msg(n ? '— figyelve (' + n + ' MIDI eszköz) — nyomd meg a pedált' : '— nincs MIDI eszköz (párosítsd a pedált ezzel a géppel)', !n);
-    if(kbdOn() && !learning) kmsg(n ? '— figyelve (' + n + ' MIDI bemenet)' : '— nincs MIDI bemenet', !n);
+    if(kbdOn() && !learnCmd) kmsg(n ? '— figyelve (' + n + ' MIDI bemenet)' : '— nincs MIDI bemenet', !n);
   }
   // MIDI-hozzáférés (SysEx-szel, hogy a keyboard SysEx-üzenetei is beérjenek)
   let asking = null;
@@ -156,9 +238,4 @@ window.MidiPedal = { init(o){
     });
     if(ls('Kbd', '0') === '1'){ ui.kChk.checked = true; ui.kChk.dispatchEvent(new Event('change')); }
   }
-  if(ui.kLearn) ui.kLearn.addEventListener('click', () => {
-    if(learning){ learning = false; ui.kLearn.textContent = '🎓 Tanítás'; kmsg(''); return; }
-    ensureAccess().then(a => { bind(); learning = true; ui.kLearn.textContent = '✖ Mégse'; kmsg('— nyomd meg a gombot a keyboardon…'); })
-      .catch(() => kmsg('— a MIDI nem érhető el (Chrome / Edge kell)', true));
-  });
 } };
