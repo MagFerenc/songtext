@@ -99,27 +99,10 @@ window.MidiPedal = { init(o){
   const msg = (t, warn) => { ui.state.textContent = t; ui.state.style.color = warn ? '#f59e0b' : ''; };
   const kmsg = (t, warn) => { if(ui.kState){ ui.kState.textContent = t; ui.kState.style.color = warn ? '#f59e0b' : ''; } };
   const HEX = d => Array.from(d).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
-  // A parancs kódja belül hexa minta ("xx" = bármilyen bájt, "+" = bármilyen, csak nem 0), de a zenész olvasható formában
-  // látja és írhatja: Start, Stop, Continue · CC 19 (= 127) · Program 5 · Hang 60 — mindegyik után opcionálisan: csat. 2
-  // (csatorna nélkül az 1-es). SysEx és minden más: hexa bájtok, pl. F0 26 79 03 0F 7F F7.
+  // A parancs kódja belül hexa minta ("xx" = bármilyen bájt, "+" = bármilyen, csak nem 0); a felületen típus + szám + csatorna.
   const H2 = n => n.toString(16).toUpperCase().padStart(2, '0');
   const hexNorm = t => t.toUpperCase().replace(/[^0-9A-FX+ ]/g, ' ').trim().split(/\s+/).filter(Boolean)
     .map(b => b === '+' ? '+' : /^X+$/.test(b) ? 'xx' : b.replace(/X/g, '').padStart(2, '0').slice(-2)).join(' ');
-  function parseCode(t){                                       // olvasható szöveg vagy hexa → minta ('' = hibás / üres)
-    t = (t || '').trim(); if(!t) return '';
-    const low = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if(/^start$/.test(low)) return 'FA';
-    if(/^stop$/.test(low)) return 'FC';
-    if(/^(continue|folytatas)$/.test(low)) return 'FB';
-    const chM = low.match(/(?:csat(?:orna)?|ch(?:annel)?)\.?\s*(\d{1,2})/), ch = chM ? Math.min(16, Math.max(1, +chM[1])) : 1;
-    const rest = chM ? low.replace(chM[0], ' ') : low;
-    let m;
-    if((m = rest.match(/^\W*cc\s*(\d{1,3})\s*(?:=\s*(\d{1,3}))?\W*$/))) return 'B' + H2(ch - 1).slice(1) + ' ' + H2(+m[1] & 127) + ' ' + (m[2] != null ? H2(+m[2] & 127) : 'xx');
-    if((m = rest.match(/^\W*(?:program|pc)\s*(\d{1,3})\W*$/))) return 'C' + H2(ch - 1).slice(1) + ' ' + H2(+m[1] & 127);
-    if((m = rest.match(/^\W*(?:hang|note)\s*(\d{1,3})\W*$/))) return '9' + H2(ch - 1).slice(1) + ' ' + H2(+m[1] & 127) + ' +';
-    if(/^[0-9a-fx+\s]+$/i.test(t)) return hexNorm(t);
-    return null;                                               // nem érthető
-  }
   function showCode(p){                                        // minta → olvasható szöveg
     if(!p) return '';
     const b = p.split(' '), st = parseInt(b[0], 16), cs = ' · csat. ' + ((st & 15) + 1);
@@ -183,43 +166,90 @@ window.MidiPedal = { init(o){
   // régi egygombos beállítás átvétele: az lesz a Start
   if(ls('CmdStart', null) === null) put('CmdStart', ls('KbdMsg', 'F0 26 79 03 0F 7F F7'));
   let learnCmd = null;
+  // ---- a parancsok sora: Típus legördülő + csak a szükséges mezők (nem kell hexát tudni) ----
+  const TYPES = [['', '— nincs —'], ['cc', 'CC (vezérlő)'], ['note', 'Hang leütése'], ['pc', 'Programváltás'],
+                 ['start', 'MIDI Start'], ['stop', 'MIDI Stop'], ['cont', 'MIDI Continue'], ['hex', 'Egyéb / SysEx (hexa)']];
+  function splitCode(p){                                       // minta → mezők
+    const f = { t: '', n: '', v: '', ch: 1, hex: '' };
+    if(!p) return f;
+    const b = p.split(' '), st = parseInt(b[0], 16), ty = st & 0xF0;
+    if(p === 'FA') f.t = 'start'; else if(p === 'FC') f.t = 'stop'; else if(p === 'FB') f.t = 'cont';
+    else if(ty === 0xB0 && b.length === 3 && b[1] !== 'xx'){ f.t = 'cc'; f.n = parseInt(b[1], 16); f.v = b[2] === 'xx' ? '' : parseInt(b[2], 16); f.ch = (st & 15) + 1; }
+    else if(ty === 0x90 && b.length === 3 && b[2] === '+'){ f.t = 'note'; f.n = parseInt(b[1], 16); f.ch = (st & 15) + 1; }
+    else if(ty === 0xC0 && b.length === 2 && b[1] !== 'xx'){ f.t = 'pc'; f.n = parseInt(b[1], 16); f.ch = (st & 15) + 1; }
+    else { f.t = 'hex'; f.hex = p; }
+    return f;
+  }
+  function joinCode(f){                                        // mezők → minta ('' = nincs; null = hiányzik valami)
+    const num = (x, a, b) => { const n = parseInt(x, 10); return n >= a && n <= b ? n : null; };
+    const ch = (num(f.ch, 1, 16) || 1) - 1, c = H2(ch).slice(1);
+    switch(f.t){
+      case '': return '';
+      case 'start': return 'FA'; case 'stop': return 'FC'; case 'cont': return 'FB';
+      case 'cc': { const n = num(f.n, 0, 127); if(n === null) return null; const v = f.v === '' ? null : num(f.v, 0, 127);
+                   return 'B' + c + ' ' + H2(n) + ' ' + (v === null ? 'xx' : H2(v)); }
+      case 'note': { const n = num(f.n, 0, 127); return n === null ? null : '9' + c + ' ' + H2(n) + ' +'; }
+      case 'pc': { const n = num(f.n, 0, 127); return n === null ? null : 'C' + c + ' ' + H2(n); }
+      case 'hex': { const h = hexNorm(f.hex || ''); return h || null; }
+    }
+    return null;
+  }
   if(ui.cmdBox){
     const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const opts = TYPES.map(([v, t]) => '<option value="' + v + '">' + esc(t) + '</option>').join('');
     ui.cmdBox.innerHTML = '<table class="mpCmd">' + CMDS.map(c =>
-      '<tr><td>' + esc(c.label) + (c.note ? '<div class="mpNote">' + esc(c.note) + '</div>' : '') + '</td>' +
-      '<td><input type="text" spellcheck="false" data-c="' + c.id + '" placeholder="— nincs —"><div class="mpNote mpDesc"></div></td>' +
+      '<tr data-r="' + c.id + '"><td>' + esc(c.label) + (c.note ? '<div class="mpNote">' + esc(c.note) + '</div>' : '') + '</td>' +
+      '<td><div class="mpF"><select class="mpT">' + opts + '</select>' +
+        '<label class="mpW mpN">szám <input type="number" class="mpNum" min="0" max="127"></label>' +
+        '<label class="mpW mpV">érték <input type="number" class="mpVal" min="0" max="127" placeholder="bármi"></label>' +
+        '<label class="mpW mpC">csatorna <input type="number" class="mpCh" min="1" max="16"></label>' +
+        '<label class="mpW mpH"><input type="text" class="mpHex" spellcheck="false" placeholder="pl. F0 26 79 03 0F 7F F7"></label></div>' +
+        '<div class="mpNote mpDesc"></div></td>' +
       '<td><button type="button" data-l="' + c.id + '">🎓 Tanítás</button> <button type="button" data-x="' + c.id + '" title="törlés">✖</button></td></tr>').join('') + '</table>' +
       '<label class="mpFav"><input type="checkbox" class="mpFavChk"> ⏮ ⏭ csak a kedvencek között (K1, K2, … sorrendben), ha vannak kedvencek</label>' +
       '<label class="mpFav">Dupla jel szűrése: <input type="number" class="mpGap" min="0" max="5000" step="50" style="width:80px; padding:4px;"> ms — ' +
       'ha egy nyomás kétszer jön meg, ennyi időn belül a második nem számít (pl. nem lép két szakaszt). A lábpedálra is érvényes.</label>';
     CMDS.forEach(c => {
-      const inp = ui.cmdBox.querySelector('[data-c="' + c.id + '"]');
-      c.inp = inp; c.desc = inp.parentNode.querySelector('.mpDesc');
-      c.code = ls('Cmd' + c.id, '').replace(/^\s+|\s+$/g, ''); inp.value = showCode(c.code); describe(c);
-      inp.addEventListener('change', () => {
-        const p = parseCode(inp.value);
-        if(p === null){ c.desc.textContent = '⚠ nem érthető — pl. „CC 19”, „CC 19 = 127 csat. 2”, „Program 5”, „Hang 60”, „Start” vagy hexa'; c.desc.style.color = '#f59e0b'; return; }
-        c.code = p; put('Cmd' + c.id, p); inp.value = showCode(p); describe(c);
-      });
-      c.btn = ui.cmdBox.querySelector('[data-l="' + c.id + '"]');
+      const row = ui.cmdBox.querySelector('[data-r="' + c.id + '"]'), q = x => row.querySelector(x);
+      c.el = { t: q('.mpT'), n: q('.mpNum'), v: q('.mpVal'), ch: q('.mpCh'), hex: q('.mpHex') };
+      c.desc = q('.mpDesc');
+      c.code = ls('Cmd' + c.id, '').trim(); fill(c);
+      const upd = () => {
+        const f = { t: c.el.t.value, n: c.el.n.value, v: c.el.v.value, ch: c.el.ch.value, hex: c.el.hex.value };
+        layout(c, f.t);
+        const p = joinCode(f);
+        if(p === null){ c.desc.textContent = f.t === 'hex' ? 'írd be a hexa bájtokat, ahogy a MIDI-monitor mutatja' : 'add meg a számot (0–127)'; c.desc.style.color = '#f59e0b'; c.code = ''; put('Cmd' + c.id, ''); return; }
+        c.code = p; put('Cmd' + c.id, p); describe(c);
+      };
+      Object.values(c.el).forEach(e => e.addEventListener(e.tagName === 'SELECT' ? 'change' : 'input', upd));
+      c.btn = q('[data-l="' + c.id + '"]');
       c.btn.addEventListener('click', () => learn(c));
-      ui.cmdBox.querySelector('[data-x="' + c.id + '"]').addEventListener('click', () => { c.code = ''; inp.value = ''; put('Cmd' + c.id, ''); describe(c); });
+      q('[data-x="' + c.id + '"]').addEventListener('click', () => { c.code = ''; put('Cmd' + c.id, ''); fill(c); });
     });
     const fv = ui.cmdBox.querySelector('.mpFavChk');
     fv.checked = ls('FavOnly', '1') === '1'; fv.addEventListener('change', () => put('FavOnly', fv.checked ? '1' : '0'));
     const gp = ui.cmdBox.querySelector('.mpGap');
     gp.value = gapMs(); gp.addEventListener('change', () => { put('Gap', String(Math.max(0, Math.min(5000, parseInt(gp.value, 10) || 0)))); gp.value = gapMs(); });
   }
-  function describe(c){                                       // a mező alatt: mit jelent (és a hexa kód)
+  function layout(c, t){                                       // csak a típushoz kellő mezők látszanak
+    const show = (k, on) => { const l = c.el[k].parentNode; if(on) l.style.removeProperty('display'); else l.style.setProperty('display', 'none', 'important'); };
+    show('n', t === 'cc' || t === 'note' || t === 'pc'); show('v', t === 'cc'); show('ch', t === 'cc' || t === 'note' || t === 'pc'); show('hex', t === 'hex');
+    c.el.n.parentNode.firstChild.textContent = t === 'note' ? 'hang ' : t === 'pc' ? 'program ' : 'szám ';
+  }
+  function fill(c){                                            // minta → mezők kitöltése
+    if(!c.el) return;
+    const f = splitCode(c.code);
+    c.el.t.value = f.t; c.el.n.value = f.n; c.el.v.value = f.v; c.el.ch.value = f.ch; c.el.hex.value = f.hex;
+    layout(c, f.t); describe(c);
+  }
+  function describe(c){                                        // a sor alatt: mit jelent
     if(!c.desc) return;
-    const p = c.code || '', b = p.split(' '), st = parseInt(b[0], 16);
-    let t = '';
-    if(p){
-      if((st & 0xF0) === 0xB0 && b.length === 3) t = b[2] === 'xx' ? 'bármilyen értékkel' : 'csak ezzel az értékkel — ha a pedál felváltva 127-et és 0-t küld, töröld az „= …” részt';
-      else if((st & 0xF0) === 0x90 && b[2] === '+') t = 'a hang leütése, bármilyen erővel';
-      else if(st === 0xF0) t = 'SysEx (gyártói üzenet)';
-      if(showCode(p) !== p) t += (t ? ' · ' : '') + 'kód: ' + p;
-    }
+    const f = splitCode(c.code || ''); let t = '';
+    if(f.t === 'cc') t = f.v === '' ? 'a ' + f.n + '-es vezérlő bármilyen értékkel jön → parancs' : 'csak ha az érték ' + f.v + ' — ha a pedál felváltva 127-et és 0-t küld, hagyd üresen az értéket';
+    else if(f.t === 'note') t = 'a ' + f.n + '-as hang leütése (bármilyen erővel); 60 = középső C';
+    else if(f.t === 'pc') t = 'programváltás ' + f.n + '-re';
+    else if(f.t === 'hex') t = 'pontosan ez az üzenet (pl. a Ketron SysEx-e)';
+    else if(f.t) t = 'a szabványos MIDI ' + (f.t === 'start' ? 'Start' : f.t === 'stop' ? 'Stop' : 'Continue') + ' üzenet';
     c.desc.textContent = t; c.desc.style.color = '';
   }
   function learn(c){
@@ -234,7 +264,7 @@ window.MidiPedal = { init(o){
     const h = HEX(d);
     if(learnCmd){
       const c = learnCmd; learnCmd = null; c.btn.textContent = '🎓 Tanítás';
-      const lp = learnPattern(d); c.code = lp; c.inp.value = showCode(lp); put('Cmd' + c.id, lp); describe(c);
+      const lp = learnPattern(d); c.code = lp; put('Cmd' + c.id, lp); fill(c);
       const dup = CMDS.find(x => x !== c && x.code && match(h, x.code));
       kmsg('— megtanulva („' + c.label + '”): ' + showCode(lp) + (dup ? ' — FIGYELEM: ugyanez a kód a(z) „' + dup.label + '” parancsnál is!' : ''), !!dup);
       return true;

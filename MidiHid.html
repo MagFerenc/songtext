@@ -42,7 +42,11 @@
   /* MIDI-parancsok táblázat */
   .mpCmd{border-collapse:collapse; margin-top:8px; width:100%;}
   .mpCmd td{padding:4px 6px; vertical-align:middle; border-top:1px solid #1f2937;}
-  .mpCmd input{width:100%; min-width:170px; padding:4px; font-family:ui-monospace,Consolas,monospace;}
+  .mpF{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  .mpF select{padding:4px;}
+  .mpW{display:inline-flex !important; align-items:center; gap:4px; margin:0 !important; font-size:.85rem; color:#cbd5e1;}
+  .mpNum,.mpVal{width:64px; padding:4px;} .mpCh{width:52px; padding:4px;}
+  .mpHex{width:220px; padding:4px; font-family:ui-monospace,Consolas,monospace;}
   .mpCmd button{padding:4px 8px;}
   .mpCmd td:last-child{white-space:nowrap; width:1%;}
   .mpNote{font-size:.78rem; color:#94a3b8;}
@@ -75,10 +79,9 @@
       <label style="margin-top:8px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
       <div class="kNote">Pedál: csatorna <input type="number" id="pCh" min="1" max="16" style="width:60px; padding:4px;"> &nbsp; vezérlő (CC) <input type="number" id="pCc" min="0" max="127" style="width:70px; padding:4px;"> — alapból: 1-es csatorna, CC 19 (felváltva 127 / 0, mindkettő egy nyomás)</div>
       <label style="margin-top:14px;"><input type="checkbox" id="kbChk"> 🎛 MIDI-parancsok más eszközről (pedál, gomb…) <span id="kbState"></span></label>
-      <div class="kNote">A legegyszerűbb: <b>🎓 Tanítás</b>, aztán nyomd meg a gombot az eszközön — az lesz a parancs. Kézzel is beírható, így:
-        <b>Start</b> / <b>Stop</b> (MIDI Start/Stop) · <b>CC 19</b> (vezérlő 19, bármilyen értékkel) · <b>CC 19 = 127</b> (csak 127-tel) ·
-        <b>Program 5</b> · <b>Hang 60</b> (a 60-as hang = középső C leütése) — mindegyik után írható csatorna: <b>csat. 2</b> (ha nincs, az 1-es).
-        Minden más (pl. SysEx) hexában, ahogy a 📟 MIDI-monitor mutatja: <b>F0 26 79 03 0F 7F F7</b>.</div>
+      <div class="kNote">A legegyszerűbb: <b>🎓 Tanítás</b>, aztán nyomd meg a gombot az eszközön — kitölti magától.
+        Kézzel: válaszd ki a <b>típust</b> (pl. <b>CC</b>), írd be a <b>számát</b> (pl. 19) és a <b>csatornát</b>; az <b>értéket</b> hagyd üresen, ha bármilyen érték jó.
+        Hogy egy gomb mit küld, a lenti 📟 MIDI-monitorban látszik.</div>
       <div id="kbCmds"></div>
     </div>
 
@@ -106,7 +109,7 @@
 <script src="karaoke-songs.js?v=202612091546"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-core.js?v=202612171530"></script>
-<script src="midi-pedal.js?v=202612171835"></script>
+<script src="midi-pedal.js?v=202612171850"></script>
 <script src="midi-ritmus.js?v=202612171725"></script>
 <script>
   const $ = id => document.getElementById(id);
