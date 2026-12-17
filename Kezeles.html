@@ -35,6 +35,8 @@ code{background:#222;padding:1px 5px;border-radius:4px}
 .tiles a{display:block;text-decoration:none;background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:16px 18px;color:#eee;font-size:18px;font-weight:700}
 .tiles a:hover{border-color:#ffcc00;background:#242424}
 #tileDel{border-color:#5a2a2a}#tileDel:hover{border-color:#e55}
+#fbTbl td{font-size:14px}#fbTbl td.n{text-align:right;white-space:nowrap}
+#fbVer{max-width:100%;min-width:300px}
 .tiles a small{display:block;font-size:13.5px;font-weight:400;color:#999;margin-top:5px;line-height:1.4}
 </style></head><body>
 <div class="row" style="justify-content:space-between"><h1>🎛️ Karaoke kezelés</h1>
@@ -61,6 +63,7 @@ code{background:#222;padding:1px 5px;border-radius:4px}
   <a href="KedvencekKaraoke.html">⭐ Kedvencek rendezése<small>K számok, sorrend</small></a>
   <a href="#" id="tileDel">🗑 Dal törlése<small>karaoke dal törlése minden fájljával (a kedvencek közül is)</small></a>
   <a href="#" id="tileZip">💾 Teljes mentés<small>a teljes GitHub-tartalom egy ZIP-be, dátummal</small></a>
+  <a href="#" id="tileFb">🎹 Ritmusok mentése<small>a ritmusok (MIDI-parancsok), tempók, hangnemek és a kedvencek — ezek a Firebase-ben vannak — biztonsági mentése a GitHubra, vagy visszatöltése</small></a>
 </div>
 
 <div id="loginSec">
@@ -88,6 +91,22 @@ code{background:#222;padding:1px 5px;border-radius:4px}
   <div id="delHits" class="small" style="font-size:14px;color:#ccc;max-height:300px;overflow:auto"></div>
   <div id="delSel" class="hidden"></div>
   <div id="delLog"></div>
+</div>
+</div>
+
+<div id="fbSec" class="hidden">
+<h2>🎹 Ritmusok és beállítások mentése</h2>
+<div class="box">
+  <p>A Firebase-ben tárolt beállítások biztonsági mentése a GitHubra (<code>Mentes/ritmusok-beallitasok.json</code>):
+  a dalok ritmusa a Ketronhoz (MIDI-parancsok), a dalonkénti tempó (BPM), a hangnem-beállítások és a kedvencek (K-számok).
+  A GitHub minden mentést megőriz, így korábbi állapot is visszatölthető. A „Teljes mentés” ZIP is tartalmazza a legutóbbi mentést.</p>
+  <table id="fbTbl"></table>
+  <div class="row" style="margin-top:12px"><button id="fbSave">⬆️ Mentés a GitHubra</button><span id="fbSaveInfo" class="small" style="font-size:14px"></span></div>
+  <h3 style="color:#ffcc00;font-size:16px;margin:22px 0 6px">⬇️ Visszatöltés a GitHubról</h3>
+  <div class="row"><select id="fbVer"><option value="">— a mentések betöltése… —</option></select>
+    <button class="sec" id="fbPreview" disabled>Mi változna?</button></div>
+  <div id="fbDiff"></div>
+  <div id="fbLog"></div>
 </div>
 </div>
 
@@ -348,6 +367,86 @@ async function backup(){
   btn.disabled=false;
 }
 
+// ---------- ritmusok, tempók, hangnemek, kedvencek: Firebase ⇄ GitHub ----------
+const FB_FILE='Mentes/ritmusok-beallitasok.json';
+const FB_SECS=[['midiRitmus','Ritmusok a Ketronhoz (MIDI-parancsok)'],['karaokeTempo','Tempók (BPM) dalonként'],['karaokeHangnem','Hangnem-beállítások'],[FAV_PATH,'Kedvencek (K-számok)']];
+const fbCount=v=>v&&typeof v==='object'?Object.keys(v).length:0;
+const fbStable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+async function fbRead(){
+  if(!favDb)throw new Error('A Firebase nem érhető el.');
+  const out={};for(const [k] of FB_SECS)out[k]=(await favDb.ref(k).once('value')).val()||null;return out;
+}
+let FB_NOW=null,FB_LAST=null;   // a Firebase most, és a legutóbbi GitHub-mentés
+async function fbShow(){
+  $('fbTbl').innerHTML='<tr><td>Betöltés…</td></tr>';
+  try{
+    FB_NOW=await fbRead();
+    try{FB_LAST=JSON.parse(await getRaw(FB_FILE,BRANCH));}catch(e){if(e.status!==404)throw e;FB_LAST=null;}
+    $('fbTbl').innerHTML='<tr><th>Beállítás</th><th class="n">Most (Firebase)</th><th class="n">Legutóbbi mentés</th><th></th></tr>'
+      +FB_SECS.map(([k,t])=>{const a=FB_NOW[k],b=FB_LAST&&FB_LAST.adatok?FB_LAST.adatok[k]:undefined,same=FB_LAST&&fbStable(a||null)===fbStable(b||null);
+        return '<tr><td>'+esc(t)+'</td><td class="n">'+fbCount(a)+' tétel</td><td class="n">'+(FB_LAST?fbCount(b)+' tétel':'—')+'</td><td>'+(!FB_LAST?'':same?'<span class="ok">✔ egyezik</span>':'<span class="warn">változott a mentés óta</span>')+'</td></tr>';}).join('');
+    $('fbSaveInfo').textContent=FB_LAST&&FB_LAST.mentve?'Legutóbbi mentés: '+new Date(FB_LAST.mentve).toLocaleString('hu-HU'):'Még nincs mentés a GitHubon.';
+  }catch(e){$('fbTbl').innerHTML='<tr><td class="no">✘ '+esc(e.message)+'</td></tr>';}
+  fbVersions();
+}
+async function fbPut(data,msg){
+  let sha=null;try{sha=(await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(FB_FILE)}?ref=${encodeURIComponent(BRANCH)}`)).sha;}catch(e){if(e.status!==404)throw e;}
+  const body={message:msg,content:btoa(unescape(encodeURIComponent(JSON.stringify(data,null,1)+'\n'))),branch:BRANCH};if(sha)body.sha=sha;
+  await gh(`/repos/${OWNER}/${REPO}/contents/${encPath(FB_FILE)}`,{method:'PUT',body:JSON.stringify(body)});
+}
+async function fbSave(reason){
+  const now=await fbRead(),n=FB_SECS.map(([k])=>fbCount(now[k]));
+  await fbPut({mentve:new Date().toISOString(),megjegyzes:reason||'kézi mentés',adatok:now},
+    'Ritmusok és beállítások mentése'+(reason?' ('+reason+')':'')+' — ritmus: '+n[0]+', tempó: '+n[1]+', hangnem: '+n[2]+', kedvenc: '+n[3]+'\n\nMentve a Kezeles.html lapról (Firebase → GitHub).');
+}
+$('fbSave').onclick=async()=>{
+  $('fbSave').disabled=true;$('fbLog').innerHTML='Mentés…';
+  try{await fbSave();$('fbLog').innerHTML='<span class="ok">✔ Elmentve a GitHubra.</span>';await fbShow();}
+  catch(e){$('fbLog').innerHTML='<span class="no">✘ '+esc(e.message)+'</span>';}
+  $('fbSave').disabled=false;
+};
+async function fbVersions(){
+  const sel=$('fbVer');
+  try{
+    const cs=await gh(`/repos/${OWNER}/${REPO}/commits?path=${encodeURIComponent(FB_FILE)}&sha=${encodeURIComponent(BRANCH)}&per_page=30`);
+    sel.innerHTML=cs.length?'':'<option value="">— még nincs mentés —</option>';
+    cs.forEach((c,i)=>{const o=document.createElement('option');o.value=c.sha;
+      o.textContent=(i===0?'legutóbbi: ':'')+new Date(c.commit.author.date).toLocaleString('hu-HU')+' — '+(c.commit.message.split('\n')[0].replace(/^Ritmusok és beállítások mentése\s*/,'')||'mentés');sel.appendChild(o);});
+    $('fbPreview').disabled=!cs.length;
+  }catch(e){sel.innerHTML='<option value="">— nem sikerült betölteni —</option>';}
+}
+let FB_PICK=null;
+$('fbPreview').onclick=async()=>{
+  const sha=$('fbVer').value;if(!sha)return;$('fbDiff').innerHTML='Betöltés…';$('fbLog').innerHTML='';
+  try{
+    FB_PICK=JSON.parse(await getRaw(FB_FILE,sha));const now=await fbRead(),A=FB_PICK.adatok||{};
+    let rows='',any=false;
+    FB_SECS.forEach(([k,t])=>{
+      const a=now[k]||{},b=A[k]||{},keys=new Set([...Object.keys(a),...Object.keys(b)]);let ch=0,nw=0,rm=0;
+      keys.forEach(x=>{if(!(x in a))nw++;else if(!(x in b))rm++;else if(fbStable(a[x])!==fbStable(b[x]))ch++;});
+      const diff=ch+nw+rm;if(diff)any=true;
+      rows+='<tr><td><label><input type="checkbox" class="fbSec" value="'+k+'"'+(diff?' checked':' disabled')+'> '+esc(t)+'</label></td><td>'
+        +(diff?(ch?ch+' megváltozik ':'')+(nw?nw+' visszakerül ':'')+(rm?'<span class="warn">'+rm+' törlődik (a mentés óta került be)</span>':''):'<span class="ok">nincs változás</span>')+'</td></tr>';
+    });
+    $('fbDiff').innerHTML='<p style="margin-top:12px">Mentés ideje: <b>'+esc(new Date(FB_PICK.mentve).toLocaleString('hu-HU'))+'</b>. Ha visszatöltöd, a bejelölt részek a Firebase-ben erre az állapotra állnak vissza:</p><table>'+rows+'</table>'
+      +(any?'<p class="hint">Visszatöltés előtt a mostani állapot is felkerül a GitHubra, így ez is visszavonható.</p><button class="red" id="fbRestore">⬇️ Visszatöltés</button>':'');
+    if(any)$('fbRestore').onclick=fbRestore;
+  }catch(e){$('fbDiff').innerHTML='<span class="no">✘ '+esc(e.message)+'</span>';}
+};
+async function fbRestore(){
+  const secs=[...document.querySelectorAll('.fbSec:checked')].map(x=>x.value);if(!secs.length||!FB_PICK)return;
+  const names=FB_SECS.filter(([k])=>secs.includes(k)).map(([,t])=>t).join(', ');
+  if(!confirm('Biztosan visszatöltöd ezeket a Firebase-be?\n\n'+names+'\n\n(Előtte a mostani állapot felkerül a GitHubra.)'))return;
+  $('fbRestore').disabled=true;$('fbLog').innerHTML='A mostani állapot mentése…';
+  try{
+    await fbSave('visszatöltés előtti állapot');
+    $('fbLog').innerHTML='Visszatöltés…';
+    for(const k of secs)await favDb.ref(k).set((FB_PICK.adatok||{})[k]||null);
+    $('fbLog').innerHTML='<span class="ok">✔ Visszatöltve: '+esc(names)+'. A nyitott vezérlők azonnal az új beállításokat használják.</span>';
+    $('fbDiff').innerHTML='';await fbShow();
+  }catch(e){$('fbLog').innerHTML='<span class="no">✘ '+esc(e.message)+'</span>';}
+}
+
 // ---------- csempék: törlés / mentés ----------
 let pendingPanel=null;
 function showPanel(which){
@@ -355,12 +454,14 @@ function showPanel(which){
     pendingPanel=which;$('loginSec').scrollIntoView({behavior:'smooth',block:'center'});$('tok').focus();
     $('loginMsg').innerHTML='<span class="warn">Ehhez előbb lépj be.</span>';return;}
   pendingPanel=null;
-  $('delSec').classList.toggle('hidden',which!=='del');$('zipSec').classList.toggle('hidden',which!=='zip');
-  $(which==='del'?'delSec':'zipSec').scrollIntoView({behavior:'smooth',block:'start'});
+  $('delSec').classList.toggle('hidden',which!=='del');$('zipSec').classList.toggle('hidden',which!=='zip');$('fbSec').classList.toggle('hidden',which!=='fb');
+  $(which==='del'?'delSec':which==='fb'?'fbSec':'zipSec').scrollIntoView({behavior:'smooth',block:'start'});
   if(which==='del')$('delQ').focus();
+  if(which==='fb')fbShow();
 }
 $('tileDel').onclick=e=>{e.preventDefault();showPanel('del');};
 $('tileZip').onclick=e=>{e.preventDefault();showPanel('zip');};
+$('tileFb').onclick=e=>{e.preventDefault();showPanel('fb');};
 
 // ---------- események ----------
 $('delQ').oninput=delSearch;
