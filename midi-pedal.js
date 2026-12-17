@@ -150,8 +150,8 @@ window.MidiPedal = { init(o){
     { id: 'Stop',  label: '■ Stop', note: 'a dal leáll (a ritmus is)', run: () => { if(!state || !state.startedAt) return 'nem megy semmi'; kRef.update({ startedAt: null, ...CLEAR }); return 'stop'; } },
     { id: 'Next',  label: '⏭ Következő dal', run: () => song(+1) },
     { id: 'Prev',  label: '⏮ Előző dal', run: () => song(-1) },
-    { id: 'SzNext', label: '⬇ Következő szakasz', note: 'szöveges nézet', run: () => stanza(+1) },
-    { id: 'SzPrev', label: '⬆ Előző szakasz', note: 'szöveges nézet', run: () => stanza(-1) },
+    { id: 'SzNext', label: '⬇ Következő szakasz', note: 'második gombhoz (szöveges nézet): csak lapoz, nem indít és nem fejez be — egy gombnál elég a Start', run: () => stanza(+1) },
+    { id: 'SzPrev', label: '⬆ Előző szakasz', note: 'második gombhoz (szöveges nézet): visszalapoz, ha túlment', run: () => stanza(-1) },
   ];
   // régi egygombos beállítás átvétele: az lesz a Start
   if(ls('CmdStart', null) === null) put('CmdStart', ls('KbdMsg', 'F0 26 79 03 0F 7F F7'));
