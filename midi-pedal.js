@@ -91,6 +91,8 @@ window.MidiPedal = { init(o){
   // ---- beállítások (gépenként) ----
   const ls = (k, d) => { try{ const v = localStorage.getItem(KEY + k); return v === null ? d : v; }catch(e){ return d; } };
   const put = (k, v) => { try{ localStorage.setItem(KEY + k, v); }catch(e){} };
+  // dupla jel szűrése: egy gombnyomás néha kétszer jön meg — ennyi időn belül a második nem számít (pedálnál is)
+  const gapMs = () => { const v = parseInt(ls('Gap', '600'), 10); return v >= 0 && v <= 5000 ? v : 600; };
   ui.ch.value = ls('Ch', '1'); ui.cc.value = ls('Cc', '19');
   ui.ch.addEventListener('change', () => put('Ch', ui.ch.value));
   ui.cc.addEventListener('change', () => put('Cc', ui.cc.value));
@@ -154,7 +156,9 @@ window.MidiPedal = { init(o){
       '<tr><td>' + esc(c.label) + (c.note ? '<div class="mpNote">' + esc(c.note) + '</div>' : '') + '</td>' +
       '<td><input type="text" spellcheck="false" data-c="' + c.id + '" placeholder="— nincs —"></td>' +
       '<td><button type="button" data-l="' + c.id + '">🎓 Tanítás</button> <button type="button" data-x="' + c.id + '" title="törlés">✖</button></td></tr>').join('') + '</table>' +
-      '<label class="mpFav"><input type="checkbox" class="mpFavChk"> ⏮ ⏭ csak a kedvencek között (K1, K2, … sorrendben), ha vannak kedvencek</label>';
+      '<label class="mpFav"><input type="checkbox" class="mpFavChk"> ⏮ ⏭ csak a kedvencek között (K1, K2, … sorrendben), ha vannak kedvencek</label>' +
+      '<label class="mpFav">Dupla jel szűrése: <input type="number" class="mpGap" min="0" max="5000" step="50" style="width:80px; padding:4px;"> ms — ' +
+      'ha egy nyomás kétszer jön meg, ennyi időn belül a második nem számít (pl. nem lép két szakaszt). A lábpedálra is érvényes.</label>';
     CMDS.forEach(c => {
       const inp = ui.cmdBox.querySelector('[data-c="' + c.id + '"]');
       c.inp = inp; inp.value = ls('Cmd' + c.id, '');
@@ -165,6 +169,8 @@ window.MidiPedal = { init(o){
     });
     const fv = ui.cmdBox.querySelector('.mpFavChk');
     fv.checked = ls('FavOnly', '1') === '1'; fv.addEventListener('change', () => put('FavOnly', fv.checked ? '1' : '0'));
+    const gp = ui.cmdBox.querySelector('.mpGap');
+    gp.value = gapMs(); gp.addEventListener('change', () => { put('Gap', String(Math.max(0, Math.min(5000, parseInt(gp.value, 10) || 0)))); gp.value = gapMs(); });
   }
   function learn(c){
     const was = learnCmd; if(was){ was.btn.textContent = '🎓 Tanítás'; learnCmd = null; }
@@ -188,7 +194,7 @@ window.MidiPedal = { init(o){
     if(!c) return false;
     const now = performance.now();
     if(sentLog.some(x => x.h === h && now - x.t < 1500)){ kmsg('— ' + h + ': visszhang (épp mi küldtük ki) — kihagyva'); return true; }
-    if(now - lastAt < 250) return true;                         // pergés ellen
+    if(now - lastAt < gapMs()) return true;                         // pergés ellen
     lastAt = now;
     const r = c.run();
     kmsg('— ' + c.label + ' → ' + r, /^nincs|^csak|^nem/.test(r));
@@ -203,7 +209,7 @@ window.MidiPedal = { init(o){
     const label = 'csatorna ' + ch + ', CC ' + num + ' = ' + val;
     if(ch !== wantCh || num !== wantCc){ msg('— jött: ' + label + ' (nem ez van beállítva)'); return; }
     const now = performance.now();
-    if(now - lastAt < 250) return;                              // pergés ellen
+    if(now - lastAt < gapMs()) return;                              // pergés ellen
     lastAt = now;
     const r = toggle();
     msg('— pedál (' + label + ') → ' + r, r.indexOf('nincs') === 0);
