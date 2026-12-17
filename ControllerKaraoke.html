@@ -609,7 +609,9 @@
   }
   // Start gomb / Szóköz: áll → indul, fut → szünet, szünet → folytatás
   // szöveges nézetben, ha már megy: a Start gomb (pedál, szóköz) a következő szakaszra lép; megállítás: Stop
-  function toggle(){ if(textMode() && running()){ stepStanza(+1); return; } if(running()) pause(); else if(paused()) resume(); else start(); }
+  // az utolsó szakasznál a következő nyomás a dal vége: Stop (a Ketronnak a 'dal vége' parancs megy, pl. Intro/Ending)
+  const lastStanza = () => textMode() && textView.count() > 0 && state.szak === textView.count() - 1;
+  function toggle(){ if(textMode() && running()){ if(lastStanza()) stop(); else stepStanza(+1); return; } if(running()) pause(); else if(paused()) resume(); else start(); }
   function stop(){ if(active()) kRef.update({ startedAt: null, ...CLEAR }); }
   // + : a szöveg előrébb ugrik (mintha korábban indult volna)
   function nudge(ms){
@@ -712,7 +714,7 @@
   function updateButtons(){
     const ready = !!(state && state.url && loadedUrl === state.url);
     $('startBtn').disabled = !ready;
-    $('startBtn').textContent = textMode() && running() ? '⏬ Következő szakasz' : running() ? '⏸ Szünet' : paused() ? '▶ Folytatás' : '▶ Start';
+    $('startBtn').textContent = textMode() && running() ? (lastStanza() ? '⏹ Dal vége' : '⏬ Következő szakasz') : running() ? '⏸ Szünet' : paused() ? '▶ Folytatás' : '▶ Start';
     $('stopBtn').disabled  = !active();
     $('backBtn').disabled  = !active();
     $('fwdBtn').disabled   = !active();
@@ -853,7 +855,8 @@
       }
       $('clock').innerHTML = t === null ? '' : '<span>' + fmt(t) + '</span>' + (songLength ? '<span>' + fmt(songLength).replace(/\.\d$/, '') + '</span>' : '');
       // A dal végén magától leáll (egyszer küldjük el)
-      if(t !== null && songLength && t > songLength + 1 && running()){
+      // a dal végén magától leáll — szöveges nézetben nem (ott nincs időzítés: a végét a Start / pedál adja az utolsó szakasz után)
+      if(t !== null && songLength && t > songLength + 1 && running() && !textMode()){
         if(!autoStopped){ autoStopped = true; stop(); }
       } else if(t === null) autoStopped = false;
     } else $('clock').textContent = '';

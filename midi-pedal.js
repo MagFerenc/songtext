@@ -5,6 +5,7 @@
 //  van párosítva: minden pedálnyomás (a pedál felváltva 127-et és 0-t küld — mindkettő
 //  egy-egy nyomás) ugyanaz, mint a karaoke vezérlő Start gombja:
 //      áll → indul,  megy → szünet,  szünet → folytatás.
+//  Szöveges nézetben, ha már megy: következő szakasz; az utolsó szakasz után: a dal vége (Stop).
 //  A Ketron indítása / leállítása ebből már magától jön (ritmus-panel, midi-ritmus.js).
 //  Alapból KI; a csatorna és a vezérlő száma állítható; gépenként megmarad.
 //
@@ -17,7 +18,18 @@ window.MidiPedal = { init(o){
   const CLEAR = { pauseAt: null, pausedAt: null, minT: null };
   let serverOffset = 0, state = null, access = null, lastAt = 0;
   db.ref('.info/serverTimeOffset').on('value', s => serverOffset = s.val() || 0);
-  kRef.on('value', s => state = s.val());
+  // szöveges nézet: a dal szakaszainak száma (ugyanúgy bontva, mint a vezérlőn)
+  let stUrl = null, stN = null;
+  function stanzaCount(){
+    if(!state || !state.url) return null;
+    if(stUrl !== state.url){
+      const url = stUrl = state.url; stN = null;
+      if(typeof fetchLrc === 'function' && typeof karaokeStanzas === 'function')
+        fetchLrc(url).then(l => { if(stUrl === url) stN = karaokeStanzas(l).length; }).catch(() => {});
+    }
+    return stN;
+  }
+  kRef.on('value', s => { state = s.val(); if(state && state.szoveg) stanzaCount(); });
   const serverNow = () => Date.now() + serverOffset;
   const rate    = () => (state && state.rate) || 1;
   const running = () => !!(state && state.startedAt && !state.pauseAt);
@@ -26,6 +38,12 @@ window.MidiPedal = { init(o){
   // ugyanaz, mint a Karaoke vezérlő Start gombja: áll → indul, megy → szünet, szünet → folytatás
   function toggle(){
     if(!state || !state.url) return 'nincs kiválasztott karaoke dal';
+    if(state.szoveg && running()){
+      const n = stanzaCount(), c = typeof state.szak === 'number' ? state.szak : -1;
+      if(n === null) return 'a dal még töltődik';
+      if(c >= n - 1){ kRef.update({ startedAt: null, ...CLEAR }); return 'dal vége'; }
+      kRef.update({ szak: c + 1 }); return 'következő szakasz';
+    }
     if(running()){
       const at = serverNow() + D;
       kRef.update({ pauseAt: at, pausedAt: (at - state.startedAt) / 1000 * rate(), minT: null });
