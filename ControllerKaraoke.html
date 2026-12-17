@@ -357,17 +357,19 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-songs.js?v=202612091546"></script>
-<script src="karaoke-core.js?v=202612171005"></script>
+<script src="karaoke-core.js?v=202612171530"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612101710"></script>
 <script src="ketron-ora.js?v=202612170930"></script>
-<script src="midi-ritmus.js?v=202612141736"></script>
+<script src="midi-ritmus.js?v=202612171530"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
   // Ritmus a keyboardon (MIDI): dalváltáskor elküldi a dalhoz mentett MSB/LSB/Program értéket
-  const midiRitmus = MidiRitmus.init({ mount: document.getElementById('midiRitmus'), db });
+  const midiRitmus = MidiRitmus.init({ mount: document.getElementById('midiRitmus'), db,
+    // egy ütem hossza (mp) a dal elején, a mostani tempóállítással — az intro hosszának kiírásához
+    barSec: () => { try{ if(!rawLrc) return null; const TM = rawLrc.timing || karaokeTiming(rawLrc.meta); return TM.barSec(rawLrc.lines.length ? Math.max(0, rawLrc.lines[0].t - 0.01) : 0) / rate(); }catch(e){ return null; } } });
   const kRef = db.ref('karaoke');
   const SV = firebase.database.ServerValue;
 
@@ -380,7 +382,7 @@
   const view = KaraokeView($('kv'), { next: 4 });
   // Szöveges nézet (időzítés nélkül): a teljes dal a kihagyásokkal, akkordokkal, megjegyzésekkel
   const textView = KaraokeTextView($('kt'), { scroller: $('previewBox'), at: 0.08, fit: true });
-  let rawLrc = null, rawChords = null;   // a dal lerövidítés nélkül (a szöveges nézethez)
+  let rawLrc = null, rawChords = null, shownLrc = null;   // shownLrc: ahogy a dal szól (lerövidítve vagy teljes hosszban)   // a dal lerövidítés nélkül (a szöveges nézethez)
   const textMode = () => !!(state && state.szoveg);
   keepScreenAwake();            // a vezérlő képernyője se sötétüljön el
 
@@ -622,10 +624,26 @@
   }
   // szöveges nézetben az új indítás az első szakasztól kezd (a folytatás szünet után ott marad, ahol tartott)
   const fromTop = () => { if(!textMode()) return {}; shownSzak = null; return { szak: 0 }; };   // (az elejére görget akkor is, ha már a 0. szakasz volt)
-  function start(){            // elejéről
-    if(ready() && !active()) kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ...fromTop() });
+  // Indítás a Ketron intrójához igazítva: Start után mindig (legalább) 5 mp visszaszámlálás, és az első sor
+  // pontosan ott kezdődik, ahol a Ketron intrója véget ér. A ritmus (MIDI Start) ehhez igazítva később indul
+  // (ketronAt); hosszabb intrónál azonnal, és az ének az intró végén jön. Ha a dalhoz nincs intro megadva: régi működés.
+  function startTimes(){
+    const key = state && state.url ? MidiRitmus.keyOfUrl(state.url) : null;
+    const N = key && !textMode() ? midiRitmus.introBars(key) : null;
+    if(N == null || !rawLrc || !rawLrc.lines.length || !shownLrc || !shownLrc.lines.length) return { startedAt: SV.TIMESTAMP, ketronAt: null };
+    const r = rate(), TM = rawLrc.timing || karaokeTiming(rawLrc.meta), l0 = rawLrc.lines[0];
+    const anc = karaokeLineAnchor(TM, l0);                               // az első sor ütemvonala (felütés esetén utána)
+    const d = l0.syl[0].t - anc;                                         // az első szótag ennyivel az ütemvonal után (felütésnél előtte: negatív)
+    const A = shownLrc.lines[0].syl[0].t - d;                            // az ütemvonal a lejátszott (rövidített) idővonalon
+    const I = N * TM.barSec(Math.max(0, anc - 0.01)) / r;                 // az intró hossza valós másodpercben (a tempóállítással)
+    // az intró vége (= a dal első ütemvonala): legalább annyi, hogy az első szótagig 5 mp visszaszámlálás legyen
+    const F = serverNow() + Math.max(KARAOKE_COUNTDOWN - d / r, I) * 1000;
+    return { startedAt: Math.round(F - A / r * 1000), ketronAt: Math.round(F - I * 1000) };
   }
-  function restart(){ if(ready()) kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ...fromTop() }); }
+  function start(){            // elejéről
+    if(ready() && !active()) kRef.update({ ...startTimes(), ...CLEAR, ...fromTop() });
+  }
+  function restart(){ if(ready()) kRef.update({ ...startTimes(), ...CLEAR, ...fromTop() }); }
   // Szünet: D ms múlva áll meg — addigra minden telefon megkapja, így egyszerre, ugrás nélkül állnak meg
   function pause(){
     if(!running()) return;
@@ -778,7 +796,7 @@
         if(!full) ({ lrc, chords: ch } = compressKaraoke(lrc, ch, gap));   // szöveg nélküli részek lerövidítve
         $('previewMsg').textContent = !lrc.lines.length ? 'A dalszöveg üres.' : /chord ai/i.test((lrc.meta && lrc.meta.by) || '') ? '🧪 Chord AI-ból készült dal — a szöveg soronként halad, az időzítés becsült.' : '';
         chordList = ch; songLength = lrc.length; lrcMeta = lrc.meta || {}; lrcTiming = lrc.timing || null;
-        view.load(lrc); loadedUrl = url; applyKey(); updateButtons(); showMode();
+        view.load(lrc); shownLrc = lrc; loadedUrl = url; applyKey(); updateButtons(); showMode();
       }).catch(e => {
         if(my !== loadToken) return;
         $('previewMsg').textContent = 'Az LRC fájlt nem sikerült betölteni: ' + url;
@@ -884,7 +902,7 @@
         if(running() && o && t !== null && t < 0) metroSchedule(t, null, o, 4);   // az első ütés a dal legelején
         else if(!running()) metroLast = -1;
       }
-      $('clock').innerHTML = t === null ? '' : '<span>' + fmt(t) + '</span>' + (songLength ? '<span>' + fmt(songLength).replace(/\.\d$/, '') + '</span>' : '');
+      $('clock').innerHTML = t === null ? '' : '<span>' + fmt(Math.max(0, t)) + '</span>' + (songLength ? '<span>' + fmt(songLength).replace(/\.\d$/, '') + '</span>' : '');
       // A dal végén magától leáll (egyszer küldjük el)
       // a dal végén magától leáll — szöveges nézetben nem (ott nincs időzítés: a végét a Start / pedál adja az utolsó szakasz után)
       if(t !== null && songLength && t > songLength + 1 && running() && !textMode()){

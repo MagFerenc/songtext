@@ -568,8 +568,10 @@ function KaraokeView(box, opts){
         el.cur.classList.remove('kv-line');
         if(shownIdx !== 'pre'){ shownIdx = 'pre'; setLines(-1, 0); }
         const left = t === null ? Infinity : lrc.lines[0].t - t;
-        el.prev.innerHTML = (left <= KARAOKE_COUNTDOWN && left > 0)
-          ? '<span class="kv-cd">' + Math.ceil(left) + '</span>' : '';
+        // visszaszámlálás az első sor előtt; ha már megy (pl. hosszú Ketron intro), előtte "♪ intro"
+        const html = (left <= KARAOKE_COUNTDOWN && left > 0) ? '<span class="kv-cd">' + Math.ceil(left) + '</span>'
+          : (t !== null && left > KARAOKE_COUNTDOWN) ? '<span class="kv-intro" style="opacity:.6">♪ intro</span>' : '';
+        if(el.prev._pre !== html){ el.prev._pre = html; el.prev.innerHTML = html; }
         spans.forEach(sp => sp.classList.remove('on'));
         return;
       }

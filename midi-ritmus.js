@@ -60,6 +60,10 @@
         <label>Program <input type="number" class="mrPc" min="0" max="127"></label>
       </div>
       <div class="mrRow">
+        <label>Ketron intro <input type="number" class="mrIntro" min="0" max="16" step="1" style="width:64px;"> ütem</label>
+        <span class="mrMsg mrIntroInfo" style="margin:0;"></span>
+      </div>
+      <div class="mrRow">
         <button type="button" class="mrSave primary">💾 Mentés ehhez a dalhoz</button>
         <button type="button" class="mrSend">▶ Küldés most</button>
         <button type="button" class="mrDel" title="A dal ritmus-beállításának törlése">🗑 Törlés</button>
@@ -90,9 +94,10 @@
         <span class="mrMsg" style="margin:0;">indításkor 127, megállításkor 0 (pl. iPad ritmusgép-app)</span>
       </div>
       <div class="mrRow">
-        <label><input type="checkbox" class="mrIntroOn"> Ketron intro: a karaoke ennyivel később induljon</label>
-        <label><input type="number" class="mrIntroSec" min="0" max="30" step="0.1" style="width:75px;"> mp</label>
+        <label>Alapértelmezett Ketron intro (ha a dalnál nincs megadva) <input type="number" class="mrIntroDef" min="0" max="16" step="1" style="width:64px;"> ütem</label>
       </div>
+      <div class="mrMsg">Indításkor mindig 5 mp visszaszámlálás van; a ritmus úgy indul, hogy a Ketron intrója pontosan a visszaszámlálás végén érjen véget
+        (hosszabb intrónál azonnal indul, és az ének az intró végén kezdődik). Üresen: a ritmus azonnal indul (régi működés).</div>
       <div class="mrMsg mrHexL">Ketron gomb: alapból az Intro/Ending 1 — ha a ritmus áll, intróval indul; ha megy, befejezéssel leáll.
         (A sima Start/Stop gomb kódja: F0 26 79 03 12 7F F7.)</div>
       <div class="mrMsg mrInfo"></div>
@@ -112,7 +117,7 @@
     const el = {
       box: q('.mrBox'), sum: q('.mrSum'), enable: q('.mrEnable'), out: q('.mrOut'), state: q('.mrState'),
       song: q('.mrSong'), ch: q('.mrCh'), msb: q('.mrMsb'), lsb: q('.mrLsb'), pc: q('.mrPc'),
-      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: mount.querySelectorAll('.mrHexL'), ssTest: q('.mrSsTest'), introOn: q('.mrIntroOn'), ccOn: q('.mrCcOn'), ccCh: q('.mrCcCh'), ccNum: q('.mrCcNum'), introSec: q('.mrIntroSec'), info: q('.mrInfo')
+      save: q('.mrSave'), send: q('.mrSend'), del: q('.mrDel'), auto: q('.mrAuto'), ss: q('.mrSS'), ssMod: q('.mrSsMod'), hex: q('.mrHex'), hex2: q('.mrHex2'), hexL: mount.querySelectorAll('.mrHexL'), ssTest: q('.mrSsTest'), intro: q('.mrIntro'), introInfo: q('.mrIntroInfo'), introDef: q('.mrIntroDef'), ccOn: q('.mrCcOn'), ccCh: q('.mrCcCh'), ccNum: q('.mrCcNum'), info: q('.mrInfo')
     };
 
     // ---- tároló ----
@@ -138,6 +143,7 @@
       if(s.msb != null) p.push('MSB ' + s.msb);
       if(s.lsb != null) p.push('LSB ' + s.lsb);
       if(s.pc  != null) p.push('Program ' + s.pc);
+      if(s.intro != null) p.push('intro ' + s.intro + ' ütem');
       p.push('Csat. ' + (s.ch || DEF_CH));
       return p.join(' · ');
     }
@@ -149,7 +155,8 @@
       el.msb.value = s && s.msb != null ? s.msb : '';
       el.lsb.value = s && s.lsb != null ? s.lsb : '';
       el.pc.value  = s && s.pc  != null ? s.pc  : '';
-      dirty = false;
+      el.intro.value = s && s.intro != null ? s.intro : '';
+      dirty = false; showIntroInfo();
     }
     function updateSummary(){
       const s = setting(curKey);
@@ -158,7 +165,7 @@
       el.sum.className = 'mrSum' + (s ? ' on' : '');
       [el.save, el.send, el.del].forEach(b => b.disabled = !curKey);
     }
-    [el.ch, el.msb, el.lsb, el.pc].forEach(i => i.addEventListener('input', () => { dirty = true; }));
+    [el.ch, el.msb, el.lsb, el.pc, el.intro].forEach(i => i.addEventListener('input', () => { dirty = true; showIntroInfo(); }));
     // gombnyomás után a fókusz ne maradjon a gombon, különben a lapozópedál (Szóköz/Enter) újra megnyomná
     mount.addEventListener('click', e => { const b = e.target.closest('button, summary'); if(b) setTimeout(() => b.blur(), 0); });
 
@@ -242,7 +249,7 @@
       return true;
     }
     function fieldsSetting(){
-      const s = { ch: num(el.ch.value, 1, 16), msb: num(el.msb.value, 0, 127), lsb: num(el.lsb.value, 0, 127), pc: num(el.pc.value, 0, 127) };
+      const s = { ch: num(el.ch.value, 1, 16), msb: num(el.msb.value, 0, 127), lsb: num(el.lsb.value, 0, 127), pc: num(el.pc.value, 0, 127), intro: num(el.intro.value, 0, 16) };
       if(s.msb == null && s.lsb == null && s.pc == null) return null;
       if(!s.ch) delete s.ch;
       Object.keys(s).forEach(k => s[k] == null && delete s[k]);
@@ -279,41 +286,48 @@
     function ccOn(){ return !!(data.alap && data.alap.ccOn); }
     function ccCh(){ const v = data.alap && parseInt(data.alap.ccCh, 10); return v >= 1 && v <= 16 ? v : 1; }
     function ccNum(){ const v = data.alap && parseInt(data.alap.ccNum, 10); return v >= 0 && v <= 127 ? v : 19; }
-    function introSec(){ const v = data.alap && parseFloat(data.alap.introSec); return v >= 0 ? v : 0; }
-    function introMs(){ return data.alap && data.alap.introOn ? Math.round(introSec() * 1000) : 0; }
+    // a dal Ketron-intrójának hossza ütemben: a dal saját beállítása, különben az alapértelmezett; null = nincs megadva
+    function introDef(){ const v = data.alap && parseInt(data.alap.introBars, 10); return v >= 0 && v <= 16 ? v : null; }
+    function introBarsOf(k){ const s = setting(k); if(!s) return null; return s.intro != null ? s.intro : introDef(); }
+    // mellé kiírja, hány másodperc ez a dal mostani tempóján (a vezérlő adja meg az ütem hosszát)
+    function showIntroInfo(){
+      const v = el.intro.value === '' ? null : parseInt(el.intro.value, 10), def = introDef();
+      const n = v != null && v >= 0 ? v : def, bs = opts.barSec ? opts.barSec() : null;
+      el.introInfo.textContent = n == null ? 'nincs megadva — a ritmus azonnal indul'
+        : (v == null ? '(alapértelmezett: ' + n + ' ütem) ' : '') + (bs ? '= ' + (n * bs).toFixed(1).replace('.', ',') + ' mp ezen a tempón' : '');
+    }
+    setInterval(() => { if(mount.querySelector('.mrBox').open) showIntroInfo(); }, 1500);
     function hexBytes(h){ const b = (h || '').replace(/[^0-9a-f]/gi, '').match(/../g) || []; return b.map(x => parseInt(x, 16)); }
     function showSs(){
       el.ssMod.value = ssMod();
       if(document.activeElement !== el.hex) el.hex.value = ssHex();
       if(document.activeElement !== el.hex2) el.hex2.value = ssHex2();
-      el.introOn.checked = !!(data.alap && data.alap.introOn);
       el.ccOn.checked = ccOn();
       if(document.activeElement !== el.ccCh) el.ccCh.value = ccCh();
       if(document.activeElement !== el.ccNum) el.ccNum.value = ccNum();
-      if(document.activeElement !== el.introSec) el.introSec.value = introSec().toFixed(1);   // mindig tizedessel: 0.0, 3.5
+      if(document.activeElement !== el.introDef) el.introDef.value = introDef() == null ? '' : introDef();
+      showIntroInfo();
       el.hexL.forEach(x => x.style.display = ssMod() === 'sysex' ? '' : 'none');
     }
     function saveAlap(){
       const fmtHex = v => hexBytes(v).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
       const a = { ssMod: el.ssMod.value, ssHex: fmtHex(el.hex.value) || DEF_HEX };
       a.ssHex2 = fmtHex(el.hex2.value) || a.ssHex;
-      a.introOn = el.introOn.checked;
       a.ccOn = el.ccOn.checked;
       a.ccCh = Math.min(16, Math.max(1, parseInt(el.ccCh.value, 10) || 1));
       a.ccNum = Math.min(127, Math.max(0, parseInt(el.ccNum.value, 10) >= 0 ? parseInt(el.ccNum.value, 10) : 19));
-      a.introSec = Math.min(30, Math.max(0, Math.round((parseFloat(el.introSec.value) || 0) * 10) / 10));
+      const idf = parseInt(el.introDef.value, 10); if(idf >= 0 && idf <= 16) a.introBars = idf;
       data.alap = a; lsSet(LS_DATA, data); showSs();
       if(ref) ref.child('alap').set(a).catch(e => console.warn('MIDI ritmus: alapbeállítás mentése nem sikerült', e));
     }
     el.ssMod.addEventListener('change', saveAlap);
     el.hex.addEventListener('change', saveAlap);
     el.hex2.addEventListener('change', saveAlap);
-    el.introOn.addEventListener('change', saveAlap);
     el.ccOn.addEventListener('change', saveAlap);
     el.ccCh.addEventListener('change', saveAlap);
     el.ccNum.addEventListener('change', saveAlap);
-    el.introSec.addEventListener('change', saveAlap);
-    el.introSec.addEventListener('blur', showSs);
+    el.introDef.addEventListener('change', saveAlap);
+    el.introDef.addEventListener('blur', showSs);
     showSs();
 
     // a keyboard ritmusa megy-e — a saját parancsainkból, és ha a keyboard küld Start/Stop jelet, abból javítva
@@ -355,34 +369,45 @@
     //  hogy a szöveg és a ritmus együtt induljon (az internetes késés ne tolja el).
     //  Csak azon a gépen küld, amelyikre a keyboard rá van dugva (vezérlő vagy MIDI híd).
     if(db){
-      let offs = 0, was = false, wasUrl = null;
+      let offs = 0, was = false, wasUrl = null, pend = null;
       db.ref('.info/serverTimeOffset').on('value', x => offs = x.val() || 0);
       const kRef = db.ref('karaoke');
       kRef.on('value', snap => {
         const st = snap.val() || {}, run = !!(st.startedAt && !st.pauseAt);
         const mine = st.url && setting(keyOfUrl(st.url));
         const wasMine = was && wasUrl && setting(keyOfUrl(wasUrl));
+        // az előző állapot megjegyzése MOST (a lenti kRef.update újra meghívja ezt — akkor már ne induljon újra)
+        const prevWas = was; was = run; wasUrl = st.url || null;
         if(el.ss.checked && out && (mine || wasMine)){
           try {
-            if(run && !was && mine){
-              const resume = typeof st.minT === 'number';
-              if(startStop(true, resume)){
+            if(run && !prevWas && mine){
+              const resume = typeof st.minT === 'number', now0 = Date.now() + offs;
+              // a vezérlő megadja, mikor induljon a ritmus (ketronAt), hogy a Ketron intrója a visszaszámlálás végén érjen véget
+              const at = !resume && typeof st.ketronAt === 'number' ? st.ketronAt : null, s0 = st.startedAt;
+              const go = () => {
+                pend = null;
+                if(!startStop(true, resume)) return;
                 info(resume ? 'Ritmus folytatva' : 'Ritmus elindítva', 'mrOk');
+                if(resume) return;
                 const now = Date.now() + offs;
-                // együtt induljon a ritmussal; ha be van állítva, a Ketron intro hosszával később
-                if(!resume){ const at = Math.round(now + introMs()); if(st.startedAt !== at) kRef.update({ startedAt: at }); }
-              }
+                // ha a jel későn ért ide (hálózat), a szöveg is ennyivel később induljon, hogy együtt maradjanak
+                if(at != null){ const late = Math.round(now - at); if(late > 80) kRef.update({ startedAt: s0 + late, ketronAt: at + late }); }
+                else if(s0 !== Math.round(now)) kRef.update({ startedAt: Math.round(now) });   // régi működés: a ritmussal együtt
+              };
+              if(at != null && at - now0 > 30){ pend = setTimeout(go, at - now0); info('A ritmus ' + ((at - now0) / 1000).toFixed(1).replace('.', ',') + ' mp múlva indul (Ketron intro)…'); }
+              else go();
             }
-            else if(!run && was){ if(startStop(false)) info('Ritmus leállítva', 'mrOk'); }
+            else if(!run && prevWas){ if(pend){ clearTimeout(pend); pend = null; info('Leállítva, mielőtt a ritmus elindult volna'); } else if(startStop(false)) info('Ritmus leállítva', 'mrOk'); }
           } catch(e){ info('Küldési hiba: ' + e.message, 'mrWarn'); }
         }
-        was = run; wasUrl = st.url || null;
       });
     }
 
     return {
       // van-e ehhez a dalhoz mentett ritmus (a vezérlő ebből tudja, hogy a dal a Ketronnal megy)
       has(key){ return !!setting(key); },
+      // a dal Ketron-intrójának hossza ütemben (null = nincs megadva vagy nincs ritmus-beállítás)
+      introBars(key){ return introBarsOf(key); },
       // dalváltáskor hívja a vezérlő; ugyanarra a dalra nem küld újra
       setSong(key, label){
         if(key === curKey){ curLabel = label || curLabel; updateSummary(); return; }
