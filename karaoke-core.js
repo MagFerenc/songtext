@@ -324,7 +324,8 @@ function karaokeSpaceChords(sp){
 // ---------- Szöveges nézet (időzítés nélkül) ----------
 // A teljes dal szakaszokra bontva, görgethetően. A vezérlőn akkordokkal és megjegyzésekkel
 // (és a szöveg nélküli részek akkordjaival), a nézőknél csak a szöveg.
-// Szakaszhatár: hosszabb szünet a sorok között (kb. egy ütem); a nagyon hosszú szakasz 4 soronként tagolva.
+// Szakaszhatár: hosszabb szünet a sorok között (kb. egy ütem); a 6 sornál hosszabb szakasz egyforma
+// részekre bontva (legfeljebb 5 soros lépések), hogy telefonon is elférjen.
 function karaokeStanzas(lrc){
   const L = lrc.lines, out = [];
   if(!L.length) return out;
@@ -336,7 +337,9 @@ function karaokeStanzas(lrc){
   }
   out.push(cur);
   const res = [];
-  out.forEach(st => { if(st.length <= 8) res.push(st); else for(let i = 0; i < st.length; i += 4) res.push(st.slice(i, i + 4)); });
+  out.forEach(st => { if(st.length <= 6){ res.push(st); return; }
+    const k = Math.ceil(st.length / 5), size = Math.ceil(st.length / k);
+    for(let i = 0; i < st.length; i += size) res.push(st.slice(i, i + size)); });
   return res;
 }
 function KaraokeTextView(box, opts){
@@ -388,6 +391,13 @@ function KaraokeTextView(box, opts){
     if(chords && box.offsetParent) box.querySelectorAll('.kt-ln').forEach(d => d._sp && karaokeSpaceChords(d._sp));
     sc.scrollTop = y;
   }
+  // az akkordok közti hézagok újraszámolása egy szakaszban (betűméret-váltás után)
+  function respace(el){
+    if(!chords) return;
+    el.querySelectorAll('.kt-ln').forEach(d => { if(!d._sp) return;
+      d._sp.forEach(s => { s.style.marginRight = ''; s.classList.remove('kv-join'); });
+      karaokeSpaceChords(d._sp); });
+  }
   box.addEventListener('click', e => { const d = e.target.closest('.kt-st'); if(d && onPick) onPick(+d.dataset.n); });
   let rt = null;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if(lrc && box.offsetParent) render(); }, 200); });
@@ -397,16 +407,30 @@ function KaraokeTextView(box, opts){
     refresh(){ render(); if(cur >= 0) this.setCur(cur, false); },
     clear(){ lrc = null; st = []; cur = -1; box.innerHTML = ''; },
     count(){ return st.length; },
+    // az aktuális szakaszból mennyi lóg ki alul / felül (px) — a vezérlő ennyit lapoz, mielőtt továbblép
+    hiddenBelow(){ const el = cur >= 0 ? box.querySelector('.kt-st[data-n="' + cur + '"]') : null, sc = opts.scroller || box;
+      return el ? Math.max(0, el.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom + 2) : 0; },
+    hiddenAbove(){ const el = cur >= 0 ? box.querySelector('.kt-st[data-n="' + cur + '"]') : null, sc = opts.scroller || box;
+      return el ? Math.max(0, sc.getBoundingClientRect().top - el.getBoundingClientRect().top + 2) : 0; },
     current(){ return cur; },
     onPick(f){ onPick = f; },
     // n: az aktuális szakasz (kiemelve); scroll: odagörgessen-e
     setCur(n, scroll){
       cur = typeof n === 'number' && n >= 0 && n < st.length ? n : -1;
-      box.querySelectorAll('.kt-st').forEach(d => d.classList.toggle('kt-cur', +d.dataset.n === cur));
+      box.querySelectorAll('.kt-st').forEach(d => { d.classList.toggle('kt-cur', +d.dataset.n === cur);
+        if(d.style.fontSize && +d.dataset.n !== cur){ d.style.fontSize = ''; respace(d); } });
       const el = cur >= 0 ? box.querySelector('.kt-st[data-n="' + cur + '"]') : null;
+      // opts.fit: ha az aktuális szakasz nem fér el a képernyőn, a betűje kisebb lesz (legfeljebb 70%-ra)
+      if(el && opts.fit && box.offsetParent){
+        const sc = opts.scroller || box, maxH = sc.clientHeight - 24;
+        el.style.fontSize = ''; respace(el);
+        if(el.offsetHeight > maxH){ el.style.fontSize = Math.max(0.7, maxH / el.offsetHeight * 0.98).toFixed(3) + 'em'; respace(el); }
+      }
       if(el && scroll !== false){
         const sc = opts.scroller || box, top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-        sc.scrollTo({ top: Math.max(0, top - sc.clientHeight * (opts.at || 0.18)), behavior: 'smooth' });
+        // a szakasz teteje kicsit lejjebb, de ha az egész elfér, az alja is látsszon
+        const off = Math.min(sc.clientHeight * (opts.at || 0.18), Math.max(6, sc.clientHeight - el.offsetHeight - 6));
+        sc.scrollTo({ top: Math.max(0, top - off), behavior: 'smooth' });
       }
     }
   };

@@ -356,7 +356,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-songs.js?v=202612091546"></script>
-<script src="karaoke-core.js?v=202612162300"></script>
+<script src="karaoke-core.js?v=202612171000"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612101710"></script>
@@ -378,7 +378,7 @@
   const SONGS = KARAOKE_SONGS;
   const view = KaraokeView($('kv'), { next: 4 });
   // Szöveges nézet (időzítés nélkül): a teljes dal a kihagyásokkal, akkordokkal, megjegyzésekkel
-  const textView = KaraokeTextView($('kt'), { scroller: $('previewBox'), at: 0.08 });
+  const textView = KaraokeTextView($('kt'), { scroller: $('previewBox'), at: 0.08, fit: true });
   let rawLrc = null, rawChords = null;   // a dal lerövidítés nélkül (a szöveges nézethez)
   const textMode = () => !!(state && state.szoveg);
   keepScreenAwake();            // a vezérlő képernyője se sötétüljön el
@@ -579,10 +579,15 @@
   function stepStanza(d){
     if(!textMode()) return;
     const n = textView.count(); if(!n) return;
+    // ha az aktuális szakasz nem fér el: előbb lapoz a szakaszon belül, csak utána lép tovább
+    const sc = $('previewBox'), hid = d > 0 ? textView.hiddenBelow() : textView.hiddenAbove();
+    if(hid > 8){ sc.scrollBy({ top: d * Math.min(hid + 16, sc.clientHeight * 0.85), behavior: 'smooth' }); setTimeout(updateButtons, 450); return; }
     const c = typeof state.szak === 'number' ? state.szak : -1;
     kRef.update({ szak: Math.max(0, Math.min(n - 1, c + d)) });
   }
   textView.onPick(n => { if(textMode()) kRef.update({ szak: n }); });
+  let scT = null;
+  $('previewBox').addEventListener('scroll', () => { if(!textMode()) return; clearTimeout(scT); scT = setTimeout(updateButtons, 150); }, { passive: true });
   function showMode(){
     const on = textMode();
     document.body.classList.toggle('szoveg', on);
@@ -610,7 +615,7 @@
   // Start gomb / Szóköz: áll → indul, fut → szünet, szünet → folytatás
   // szöveges nézetben, ha már megy: a Start gomb (pedál, szóköz) a következő szakaszra lép; megállítás: Stop
   // az utolsó szakasznál a következő nyomás a dal vége: Stop (a Ketronnak a 'dal vége' parancs megy, pl. Intro/Ending)
-  const lastStanza = () => textMode() && textView.count() > 0 && state.szak === textView.count() - 1;
+  const lastStanza = () => textMode() && textView.count() > 0 && state.szak === textView.count() - 1 && textView.hiddenBelow() <= 8;
   function toggle(){ if(textMode() && running()){ if(lastStanza()) stop(); else stepStanza(+1); return; } if(running()) pause(); else if(paused()) resume(); else start(); }
   function stop(){ if(active()) kRef.update({ startedAt: null, ...CLEAR }); }
   // + : a szöveg előrébb ugrik (mintha korábban indult volna)
@@ -714,7 +719,7 @@
   function updateButtons(){
     const ready = !!(state && state.url && loadedUrl === state.url);
     $('startBtn').disabled = !ready;
-    $('startBtn').textContent = textMode() && running() ? (lastStanza() ? '⏹ Dal vége' : '⏬ Következő szakasz') : running() ? '⏸ Szünet' : paused() ? '▶ Folytatás' : '▶ Start';
+    $('startBtn').textContent = textMode() && running() ? (textView.hiddenBelow() > 8 ? '⏬ Lapozás' : lastStanza() ? '⏹ Dal vége' : '⏬ Következő szakasz') : running() ? '⏸ Szünet' : paused() ? '▶ Folytatás' : '▶ Start';
     $('stopBtn').disabled  = !active();
     $('backBtn').disabled  = !active();
     $('fwdBtn').disabled   = !active();
