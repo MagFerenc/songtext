@@ -30,6 +30,15 @@
   .ketron span{color:var(--muted); font-size:.82rem;}
   .kNote{margin-top:8px; color:var(--muted); font-size:.8rem;}
   .help{margin-top:16px; font-size:.82rem; color:var(--muted); line-height:1.5;}
+  /* MIDI-monitor: kis, összecsukható doboz */
+  #mon{margin-top:14px; border:1px solid #334155; border-radius:10px; padding:6px 10px; background:#0b1220;}
+  #mon summary{cursor:pointer; font-weight:700; color:#cbd5e1;}
+  #monLed{display:inline-block; width:9px; height:9px; border-radius:50%; background:#334155; margin-left:8px; vertical-align:middle;}
+  #monLed.on{background:#22c55e;}
+  #monClk{font-weight:400; color:#94a3b8; font-size:.85rem; margin-left:6px;}
+  #monList{font-family:ui-monospace,Consolas,monospace; font-size:.82rem; line-height:1.45; margin-top:6px; max-height:11.5em; overflow:auto;}
+  #monList .o{color:#fbbf24;} #monList .i{color:#60a5fa;} #monList .t{color:#64748b;}
+  #monList .e{color:#64748b; font-family:inherit;}
 </style>
 </head>
 <body>
@@ -54,15 +63,21 @@
     </div>
 
     <div class="ketron">
-      <b>🥁 A Ketron figyelése</b> — csak ha a Ketron EHHEZ a géphez van dugva, és a karaoke vezérlő másik eszközön fut (pl. iPhone):
-      <label><input type="checkbox" id="kClock"> Tempó a Ketron órajeléből (MIDI Clock) — csak a ritmus-beállítással rendelkező daloknál. Ha itt bekapcsolod, a vezérlőn kikapcsol (egyszerre csak egy helyen követheti) <span id="kClockState"></span></label>
-      <div class="kNote">Csak egy helyen legyen bekapcsolva: itt VAGY a Karaoke vezérlőben.</div>
-      <label style="margin-top:12px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
+      <b>🦶 MIDI lábpedál</b> — csak ha a pedál MIDI üzemmódban EHHEZ a géphez csatlakozik:
+      <label style="margin-top:8px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
       <div class="kNote">Pedál: csatorna <input type="number" id="pCh" min="1" max="16" style="width:60px; padding:4px;"> &nbsp; vezérlő (CC) <input type="number" id="pCc" min="0" max="127" style="width:70px; padding:4px;"> — alapból: 1-es csatorna, CC 19 (felváltva 127 / 0, mindkettő egy nyomás)</div>
     </div>
 
     <!-- a ritmus-beállító panel (ugyanaz, mint a vezérlőkön): kimenet, számok, próba-küldés -->
     <div id="midiRitmus"></div>
+
+    <!-- MIDI-monitor: mi megy ki a keyboard felé (→) és mi jön be (←) -->
+    <details id="mon">
+      <summary>📟 MIDI-monitor<span id="monLed" title="órajel (MIDI Clock) jön"></span><span id="monClk"></span></summary>
+      <div id="monList"><div class="e">Még nem volt MIDI-üzenet.</div></div>
+      <div style="margin-top:6px"><button type="button" id="monClear" style="padding:4px 10px; font-size:.85rem;">Törlés</button>
+        <span style="font-size:.8rem; color:#94a3b8;">→ ki (a keyboard felé) · ← be (keyboardtól / pedáltól) · az órajelet csak a zöld pont jelzi</span></div>
+    </details>
 
     <div class="help">
       <b>Használat:</b> dugd a telefont USB OTG adapterrel a keyboard USB-csatlakozójára, nyisd meg ezt az oldalt Chrome-ban,
@@ -75,24 +90,65 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-core.js?v=202612171530"></script>
-<script src="ketron-ora.js?v=202612170930"></script>
 <script src="midi-pedal.js?v=202612170945"></script>
-<script src="midi-ritmus.js?v=202612171530"></script>
+<script src="midi-ritmus.js?v=202612171830"></script>
 <script>
   const $ = id => document.getElementById(id);
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
   const midiRitmus = MidiRitmus.init({ mount: $('midiRitmus'), db, open: true });
-  // Tempó a Ketron órajeléből — ugyanaz, mint a Karaoke vezérlőben
-  KetronOra.init({
-    db,
-    ui: { clockChk: $('kClock'), clockState: $('kClockState') },
-    key: 'hidKetronClock',
-    where: 'MIDI híd',
-    hasRhythm: url => midiRitmus.has(MidiRitmus.keyOfUrl(url))
-  });
   // MIDI lábpedál (ha a pedál ehhez a géphez van párosítva) — alapból ki
   MidiPedal.init({ db, ui: { chk: $('pChk'), state: $('pState'), ch: $('pCh'), cc: $('pCc') }, key: 'hidPedal' });
+
+  // ---- MIDI-monitor ----
+  (function(){
+    const MAX = 8, items = [];
+    const hex = d => Array.from(d).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+    function decode(d){
+      const b = d[0], ch = (b & 15) + 1, t = b & 0xF0;
+      if(b === 0xFA) return 'Start'; if(b === 0xFB) return 'Continue'; if(b === 0xFC) return 'Stop';
+      if(b === 0xF0) return 'SysEx ' + hex(d);
+      if(t === 0xC0) return 'Program ' + d[1] + ' · csat. ' + ch;
+      if(t === 0xB0) return (d[1] === 0 ? 'Bank MSB ' + d[2] : d[1] === 32 ? 'Bank LSB ' + d[2] : 'CC ' + d[1] + ' = ' + d[2]) + ' · csat. ' + ch;
+      if(t === 0x90) return (d[2] ? 'Hang be ' : 'Hang ki ') + d[1] + ' · csat. ' + ch;
+      if(t === 0x80) return 'Hang ki ' + d[1] + ' · csat. ' + ch;
+      return hex(d);
+    }
+    function add(dir, data){
+      const d = Array.from(data || []); if(!d.length) return;
+      if(d[0] === 0xF8){ clock(); return; }            // órajel: csak jelzés
+      if(d[0] === 0xFE) return;                         // active sensing: nem érdekes
+      const n = new Date(), ts = n.toLocaleTimeString('hu-HU') + '.' + Math.floor(n.getMilliseconds() / 100);
+      items.unshift('<div><span class="t">' + ts + '</span> <span class="' + (dir === 'ki' ? 'o">→' : 'i">←') + '</span> ' + decode(d).replace(/[<>&]/g, '') + '</div>');
+      items.length = Math.min(items.length, MAX);
+      $('monList').innerHTML = items.join('');
+    }
+    // órajel: villogó pont + tempó (24 jel / negyed)
+    let ticks = [], ledT = null, shown = 0;
+    function clock(){
+      const now = performance.now(); ticks.push(now); if(ticks.length > 49) ticks.shift();
+      $('monLed').classList.add('on'); clearTimeout(ledT); ledT = setTimeout(() => { $('monLed').classList.remove('on'); $('monClk').textContent = ''; ticks = []; }, 600);
+      if(ticks.length >= 25 && now - shown > 1000){ shown = now; const q = (ticks[ticks.length - 1] - ticks[ticks.length - 25]) / 1000; $('monClk').textContent = Math.round(60 / q) + ' BPM'; }
+    }
+    // kimenő üzenetek: minden MIDI-küldés ezen az oldalon
+    if(window.MIDIOutput && MIDIOutput.prototype.send && !MIDIOutput.prototype._monWrapped){
+      const orig = MIDIOutput.prototype.send;
+      MIDIOutput.prototype.send = function(data, ts){ try{ add('ki', data); }catch(e){} return orig.apply(this, arguments); };
+      MIDIOutput.prototype._monWrapped = true;
+    }
+    // bejövő üzenetek: minden bemenet (a monitor kinyitásakor kér MIDI-hozzáférést, ha még nincs)
+    let started = false;
+    function listen(){
+      if(started || !navigator.requestMIDIAccess) return; started = true;
+      navigator.requestMIDIAccess({ sysex: true }).catch(() => navigator.requestMIDIAccess()).then(a => {
+        const hook = () => a.inputs.forEach(i => { if(!i._mon){ i._mon = true; i.addEventListener('midimessage', m => add('be', m.data)); } });
+        hook(); a.addEventListener('statechange', hook);
+      }).catch(() => { $('monList').innerHTML = '<div class="e">A MIDI nem érhető el ebben a böngészőben (Chrome / Edge kell).</div>'; });
+    }
+    $('mon').addEventListener('toggle', () => { if($('mon').open) listen(); });
+    try{ if(localStorage.getItem('midiRitmusBe')) listen(); }catch(e){}   // ha a MIDI már be van kapcsolva ezen a gépen, rögtön figyel
+    $('monClear').onclick = () => { items.length = 0; $('monList').innerHTML = '<div class="e">Még nem volt MIDI-üzenet.</div>'; };
+  })();
 
   // ---- melyik vezérlőt kövesse (gépenként megjegyzi) ----
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } };

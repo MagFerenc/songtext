@@ -105,13 +105,25 @@ body.nm #nmBanner{display:block}
 #songInfo{line-height:1.5}
 /* szöveg mód */
 #modeSw #modeTx.on{background:#2563eb;color:#fff;font-weight:700}
+#modeSw #modeRm.on{background:#a855f7;color:#fff;font-weight:700}
+/* Ritmus fül: a dal csak nézet, jobb oldalt a ritmus-beállítás */
+body.rmm .ch,body.rmm .sy{pointer-events:none}
+body.rmm .ch{opacity:.45}
+body.rmm .gap .add,body.rmm .lnCut{display:none!important}
+body.rmm #song{box-shadow:inset 0 0 0 3px #a855f7}
+body.rmm .chOnlySide{display:none!important}
+body:not(.rmm) .onlyRm{display:none!important}
+#rmEd .row label{display:flex;flex-direction:column;font-size:14px;color:#bbb;gap:3px}
+#rmEd input[type=number]{width:84px;font-size:20px;padding:5px 8px}
+#rmIntroInfo{color:#d8b4fe;font-size:15px;margin:4px 0 10px;min-height:1.2em}
+#rmMsg{font-size:15px;margin-top:8px;min-height:1.2em}
 body.tm .ch{pointer-events:none;opacity:.45}
 body.tm .gap .add{display:none}
 #txBanner kbd{background:#172554;border:1px solid #60a5fa;border-radius:3px;padding:0 4px;font-size:13px}
 body.tm #song{box-shadow:inset 0 0 0 3px #2563eb}
 body.tm .chOnlySide{display:none!important}
 /* jobb oldali sáv: csak az aktív fülhöz tartozó részek */
-body.nm .onlyCh,body.tm .onlyCh{display:none!important}
+body.nm .onlyCh,body.tm .onlyCh,body.rmm .onlyCh{display:none!important}
 body:not(.nm) .onlyNt{display:none!important}
 body:not(.tm) .onlyTx{display:none!important}
 body:not(.tm) #txEd{display:none}
@@ -165,7 +177,7 @@ body.tm .ln:hover .lnCut{display:block}
   </div>
   <button id="prevSong" class="hidden" title="előző dal a listában">◀ előző dal</button>
   <button id="nextSong" class="hidden" title="következő dal a listában">következő dal ▶</button>
-  <div id="modeSw" class="hidden"><button id="modeCh" class="on" title="akkordok szerkesztése">🎸 Akkordok</button><button id="modeNt" title="megjegyzések írása — az akkordok nem változnak">💬 Megjegyzések</button><button id="modeTx" title="a dal szövegének javítása, sorok / szakaszok kihagyása, szöveg nélküli részek">✏️ Szöveg</button></div>
+  <div id="modeSw" class="hidden"><button id="modeCh" class="on" title="akkordok szerkesztése">🎸 Akkordok</button><button id="modeNt" title="megjegyzések írása — az akkordok nem változnak">💬 Megjegyzések</button><button id="modeRm" title="a dal ritmusa a keyboardhoz (MIDI: bank, program) és az intro hossza — ugyanaz, mint a vezérlő Ritmus paneljén">🎹 Ritmus</button><button id="modeTx" title="a dal szövegének javítása, sorok / szakaszok kihagyása, szöveg nélküli részek">✏️ Szöveg</button></div>
   <span style="margin-left:auto"></span>
   <button id="fsDown" class="fs" title="kisebb betű">A−</button><button id="fsUp" class="fs" title="nagyobb betű">A+</button>
 </header>
@@ -195,6 +207,17 @@ body.tm .ln:hover .lnCut{display:block}
   <div id="side">
     <div id="songInfo" class="mut">Nincs dal kiválasztva.</div>
 
+    <div id="rmEd" class="onlyRm">
+      <h3>Ritmus a keyboardon</h3>
+      <div class="mut" style="font-size:14px;margin-bottom:8px">Ugyanaz, mint a vezérlő 🎹 Ritmus paneljén — a dalváltáskor kimenő MIDI-parancs és az intro hossza.</div>
+      <div class="row"><label>Csatorna<input type="number" id="rmCh" min="1" max="16" placeholder="16"></label><label>MSB<input type="number" id="rmMsb" min="0" max="127"></label>
+        <label>LSB<input type="number" id="rmLsb" min="0" max="127"></label><label>Program<input type="number" id="rmPc" min="0" max="127"></label></div>
+      <div class="row" style="margin-top:10px"><label>Intro (ütem)<input type="number" id="rmIntro" min="0" max="16" step="1"></label></div>
+      <div id="rmIntroInfo"></div>
+      <div class="mut" style="font-size:13.5px">Indításkor 5 mp visszaszámlálás van; a ritmus úgy indul, hogy az intró pontosan a visszaszámlálás végén érjen véget. Üresen: a ritmus azonnal indul.</div>
+      <div class="row" style="margin-top:12px"><button id="rmSave">💾 Mentés ehhez a dalhoz</button><button class="red" id="rmDel">🗑 Törlés</button></div>
+      <div id="rmMsg"></div>
+    </div>
     <div id="txEd">
       <h3>Szöveg</h3>
       <div id="txHint">
@@ -289,6 +312,10 @@ body.tm .ln:hover .lnCut{display:block}
       Kattints egy szótagra: oda kerül a megjegyzés (pl. <b>f#</b>, <b>lassan</b>). Meglévő megjegyzésre kattintva átírható.<br>
       <kbd>Enter</kbd> = kész · <kbd>Delete</kbd> törlés · <kbd>Ctrl</kbd>+<kbd>Z</kbd> visszavonás · <kbd>Ctrl</kbd>+<kbd>S</kbd> mentés<br><br>
       Ilyenkor az akkordok nem változhatnak; ha végeztél, fent <b>🎸 Akkordok</b>. A vezérlőn a megjegyzés kicsiben, zölddel látszik az akkord mellett.<br><br>
+      </div>
+      <div class="onlyRm">
+      Írd be a számokat ugyanúgy, mint a BandHelperben (0–127), és az intro hosszát ütemben, majd <b>💾 Mentés ehhez a dalhoz</b>
+      (vagy <kbd>Ctrl</kbd>+<kbd>S</kbd>). A dalok között a fenti <b>előző / következő dal</b> gombbal lehet lépni.<br><br>
       </div>
       <div class="onlyTx">
       kattintás egy szótagra: javítás · <kbd>Enter</kbd> / <kbd>←</kbd> <kbd>→</kbd> előző / következő szótag<br>
@@ -493,7 +520,7 @@ async function openSong(s){
     history.replaceState(null,'','#'+encodeURIComponent(s.url));
     document.title='🎸 '+s.id+' '+s.title+' — akkordok';
     $('saveMsg').textContent='';
-    render();refresh();markTree();setBrowse(false);
+    render();refresh();markTree();setBrowse(false);if(rmMode)rmWatch();
   }catch(e){$('song').innerHTML='<div id="empty"><span class="no">✘ Nem sikerült betölteni: '+esc(e.message)+'</span></div>';}
 }
 function stepSong(d){
@@ -887,11 +914,58 @@ function setGap(g,v){
   else{const t=+lines[g].t.toFixed(2);GOV.list=GOV.list.filter(x=>Math.abs(x.t-t)>=0.03);if(v)GOV.list.push({t,v});}
   changed();
 }
+// ---------- Ritmus fül: a dal MIDI-ritmusa és intrója (Firebase midiRitmus/dal — ugyanaz, mint a vezérlő Ritmus panelje) ----------
+let rmMode=false,rmRef=null,rmCur=null,rmDirty=false,rmRate=1;
+const rmKey=s=>encodeURIComponent(s.url).replace(/\./g,'%2E');
+const rmNum=(v,a,b)=>{if(v===''||v==null)return null;const n=parseInt(v,10);return n>=a&&n<=b?n:null;};
+function rmFill(){
+  const s=rmCur||{};
+  $('rmCh').value=s.ch||'';$('rmMsb').value=s.msb!=null?s.msb:'';$('rmLsb').value=s.lsb!=null?s.lsb:'';$('rmPc').value=s.pc!=null?s.pc:'';
+  $('rmIntro').value=s.intro!=null?s.intro:'';rmDirty=false;rmInfo();
+}
+function rmInfo(){
+  const n=rmNum($('rmIntro').value,0,16);
+  if(n==null){$('rmIntroInfo').textContent='nincs megadva — a ritmus azonnal indul';return;}
+  if(!lrc||!lines.length){$('rmIntroInfo').textContent='';return;}
+  const TM=lrc.timing||karaokeTiming(lrc.meta),bs=TM.barSec(Math.max(0,lines[0].t-0.01))/rmRate;
+  $('rmIntroInfo').textContent='= '+(n*bs).toFixed(1).replace('.',',')+' mp (a dal tempóján'+(Math.abs(rmRate-1)>1e-3?', a beállított tempóval':'')+')';
+}
+function rmWatch(){
+  if(rmRef){rmRef.off();rmRef=null;}
+  rmCur=null;rmRate=1;rmFill();$('rmMsg').textContent='';
+  if(!song||typeof firebase==='undefined')return;
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+    const db=firebase.database(),k=rmKey(song);
+    rmRef=db.ref('midiRitmus/dal/'+k);
+    rmRef.on('value',x=>{rmCur=x.val();if(!rmDirty)rmFill();});
+    db.ref('karaokeTempo/'+k).once('value').then(x=>{const r=x.val();rmRate=typeof r==='number'&&r>0?r:1;rmInfo();}).catch(()=>{});
+  }catch(e){$('rmMsg').innerHTML='<span class="no">A Firebase nem érhető el: '+esc(e.message)+'</span>';}
+}
+async function rmSave(){
+  if(!song||!rmRef)return;
+  const v={ch:rmNum($('rmCh').value,1,16),msb:rmNum($('rmMsb').value,0,127),lsb:rmNum($('rmLsb').value,0,127),pc:rmNum($('rmPc').value,0,127),intro:rmNum($('rmIntro').value,0,16)};
+  if(v.msb==null&&v.lsb==null&&v.pc==null){$('rmMsg').innerHTML='<span class="no">Írj be legalább egy számot (MSB, LSB vagy Program).</span>';return;}
+  const out=Object.assign({},rmCur||{});['ch','msb','lsb','pc','intro'].forEach(k=>{if(v[k]==null)delete out[k];else out[k]=v[k];});
+  out.nev=song.title||out.nev||'';
+  try{await rmRef.set(out);rmDirty=false;$('rmMsg').innerHTML='<span class="ok">✔ Elmentve (minden gépen elérhető).</span>';}
+  catch(e){$('rmMsg').innerHTML='<span class="no">✘ Nem sikerült: '+esc(e.message)+'</span>';}
+}
+async function rmDel(){
+  if(!song||!rmRef||!rmCur)return;
+  if(!confirm('Törlöd ennek a dalnak a ritmus-beállítását?'))return;
+  try{await rmRef.remove();rmDirty=false;rmFill();$('rmMsg').innerHTML='<span class="ok">Törölve.</span>';}catch(e){$('rmMsg').innerHTML='<span class="no">✘ '+esc(e.message)+'</span>';}
+}
+['rmCh','rmMsb','rmLsb','rmPc','rmIntro'].forEach(id=>$(id).addEventListener('input',()=>{rmDirty=true;rmInfo();$('rmMsg').textContent='';}));
+$('rmSave').onclick=rmSave;$('rmDel').onclick=rmDel;
+$('rmEd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rmSave();}});
+
 function setMode(m){
-  noteMode=m==='nt';textMode=m==='tx';
-  document.body.classList.toggle('nm',noteMode);document.body.classList.toggle('tm',textMode);
-  $('modeCh').classList.toggle('on',m==='ch');$('modeNt').classList.toggle('on',noteMode);$('modeTx').classList.toggle('on',textMode);
-  const c=selCh();if(textMode||(c&&isChordNote(c.c)!==noteMode))selId=null;
+  noteMode=m==='nt';textMode=m==='tx';rmMode=m==='rm';
+  document.body.classList.toggle('nm',noteMode);document.body.classList.toggle('tm',textMode);document.body.classList.toggle('rmm',rmMode);
+  $('modeCh').classList.toggle('on',m==='ch');$('modeNt').classList.toggle('on',noteMode);$('modeTx').classList.toggle('on',textMode);$('modeRm').classList.toggle('on',rmMode);
+  if(rmMode)rmWatch();
+  const c=selCh();if(textMode||rmMode||(c&&isChordNote(c.c)!==noteMode))selId=null;
   cursor=null;
   if(textMode){rng=null;anchor=null;}else{tSel=null;tRng=null;tAnchor=null;}
   $('selTitle').textContent=noteMode?'Kiválasztott megjegyzés':'Kiválasztott akkord';
@@ -1004,11 +1078,13 @@ function setNoteMode(on){setMode(on?'nt':'ch');}
 $('modeCh').onclick=()=>setNoteMode(false);
 $('modeNt').onclick=()=>setNoteMode(true);
 $('modeTx').onclick=()=>setMode('tx');
+$('modeRm').onclick=()=>setMode('rm');
 function noteAt(t){   // új megjegyzés egy szótaghoz (az ott lévő akkord után)
   pushUndo();const n={id:nextId++,t:t+0.01,c:'(…)'};CH.push(n);changed();select(n.id);
   const i=$('noteIn');i.value='';i.focus();
 }
 $('song').onclick=e=>{
+  if(rmMode)return;
   const ch=e.target.closest('.ch'),sy=e.target.closest('.sy'),ad=e.target.closest('.add');
   const rb=e.target.closest('.cutHdr button');
   if(rb){txRestore(+rb.dataset.cut);return;}
@@ -1138,6 +1214,7 @@ $('fsDown').onclick=()=>setFs(curFs()-2);$('fsUp').onclick=()=>setFs(curFs()+2);
 try{const f=+localStorage.getItem('akkordFs');if(f)setFs(f);}catch(e){}
 
 document.addEventListener('keydown',e=>{
+  if(rmMode){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();rmSave();}return;}
   if(e.target.tagName==='INPUT')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo();return;}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!$('saveBtn').disabled)save();return;}

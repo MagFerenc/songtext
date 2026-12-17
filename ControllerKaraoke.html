@@ -314,7 +314,6 @@
       <kbd>↑</kbd> <kbd>↓</kbd> = szöveg előrébb / későbbre (0,25 mp) ·
       <kbd>+</kbd> <kbd>−</kbd> = tempó
     </div>
-    <label class="opt"><input type="checkbox" id="clockChk"> Tempó a Ketron órajeléből (MIDI Clock) — ha a Ketron ehhez a géphez van dugva; csak a ritmus-beállítással rendelkező daloknál; egyszerre csak egy helyen (vezérlő vagy MIDI híd) lehet bekapcsolva, a másikon magától kikapcsol <span id="clockState"></span></label>
     <label class="opt">Szünet a dal közepén (versszakok között):
       <select id="gapSel" style="width:auto; margin:0; padding:4px 8px; font-size:.9rem;">
         <option value="none">Nincs szünet</option>
@@ -361,8 +360,7 @@
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612101710"></script>
-<script src="ketron-ora.js?v=202612170930"></script>
-<script src="midi-ritmus.js?v=202612171530"></script>
+<script src="midi-ritmus.js?v=202612171830"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
@@ -675,13 +673,11 @@
   //  A dal eredeti tempója (BPM) az LRC [tempo:] mezőjéből jön (a MIDI → LRC átalakító írja bele);
   //  ha egy régi fájlban nincs benne, a gombok %-ban lépnek.
   const rate = () => (state && state.rate) || 1;
-  // ha a Ketron órajelét követi (és az tényleg jön): a tempó helyén "🎹 128 BPM", a + / − nem működik (a Ketronon kell állítani)
-  let clockFollow = { following: false, bpm: null };
   let lrcMeta = {}, lrcTiming = null;
   // eredeti tempó: tempótérképes dalnál a leghosszabb ideig szóló tempó
   function origBpm(){ const m = parseFloat(lrcMeta.tempo); return m > 0 ? (lrcTiming && lrcTiming.hasMap ? lrcTiming.mainBpm : m) : null; }
   function setRate(r){
-    if(!state || !state.url || clockFollow.following) return;
+    if(!state || !state.url) return;
     r = Math.min(1.5, Math.max(0.5, Math.round(r * 10000) / 10000));
     saveRate(state.url, r);                                   // dalonként magától elmentődik
     if(running()){
@@ -696,13 +692,6 @@
     else setRate((Math.round(rate() * 100) + dir) / 100);
   }
   function updateTempo(){
-    if(clockFollow.following){
-      $('tempoVal').textContent = '🎹 ' + Math.round(clockFollow.bpm) + ' BPM';
-      $('tempoVal').style.color = '#60a5fa';
-      $('tempoVal').title = 'A Ketron tempóját követi (MIDI órajel) — a tempót a Ketronon állítsd';
-      return;
-    }
-    $('tempoVal').title = '';
     const o = origBpm(), r = rate();
     let txt;
     if(o) txt = Math.round(o * r) + ' BPM' + (Math.abs(r - 1) < 1e-4 ? ' (eredeti)' : ' (eredeti: ' + Math.round(o) + ')');
@@ -767,7 +756,7 @@
     $('stopBtn').disabled  = !active();
     $('backBtn').disabled  = !active();
     $('fwdBtn').disabled   = !active();
-    ['tempoDown', 'tempoUp', 'tempoReset'].forEach(id => $(id).disabled = !ready || clockFollow.following);
+    ['tempoDown', 'tempoUp', 'tempoReset'].forEach(id => $(id).disabled = !ready);
     updateTempo();
   }
 
@@ -1285,16 +1274,8 @@
   }
   $('headsetToggle').addEventListener('click', enableHeadsetControls);
 
-  // ---- Tempó a Ketron órajeléből (ketron-ora.js — a MIDI hídon is ugyanez) ----
-  KetronOra.init({
-    db,
-    ui: { clockChk: $('clockChk'), clockState: $('clockState') },
-    key: 'karaokeMidiClock',
-    hasRhythm: url => midiRitmus.has(MidiRitmus.keyOfUrl(url)),
-    getTiming: () => (state && loadedUrl === state.url) ? (lrcTiming || (parseFloat(lrcMeta.tempo) > 0 ? karaokeTiming(lrcMeta) : null)) : null,
-    where: 'vezérlő',
-    onStatus: st => { clockFollow = st; updateButtons(); }
-  });
+  // a régi "Ketron órajel követése" bejegyzés törlése (a funkció megszűnt)
+  db.ref('karaokeOra').remove().catch(() => {});
 </script>
 </body>
 </html>

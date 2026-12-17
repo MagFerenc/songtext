@@ -185,14 +185,10 @@ A nézőknek elég **egy QR-kód: `viewer.html`**. Amelyik vezérlőn utoljára 
 magától arra lép át: Dal vezérlő → PDF-es kijelző, Karaoke vezérlő → karaoke kijelző (`nezo-valto.js`).
 A karaokén a Start / Szünet nem számít dalváltásnak. A régi `viewerKaraoke.html` QR-kód is ugyanígy működik.
 Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKaraoke.html?csak`) — az mindig a saját fajtáját mutatja.
-- **Tempó a Ketron órajeléből** (Karaoke vezérlő vagy MIDI híd — azon a gépen, amelyikre a Ketron rá van dugva; alapból KI):
-  a karaoke Startja (pedál) után a karaoke a Ketron MIDI órajelét (negyedenként 24 jel) követi, így akkor is együtt marad vele,
-  ha a Ketronon más a tempó vagy menet közben tempót váltanak. Csak azoknál a daloknál, amelyekhez van mentett ritmus és tempó adat —
-  a többi dal a megszokott módon megy. Gépenként megmarad. Csak egy helyen legyen bekapcsolva (két helyen az oldal figyelmeztet).
-  A Ketron a ritmusváltó parancsra (dalválasztáskor) magától indul; a Ketron Start/Stop gombját a program nem figyeli.
 - **A keyboard ritmusának indítása a karaokéval** (ritmus-panel, alapból BE): a karaoke Start gombja (pedál) MIDI Start-ot küld
-  a keyboardnak, a Szünet / Stop / dalváltás MIDI Stop-ot, a folytatás Continue-t. Elölről induláskor a karaoke a Start kiküldésének
-  pillanatától indul, hogy a szöveg és a ritmus együtt kezdődjön. Csak a ritmus-beállítással rendelkező daloknál, azon a gépen,
+  a keyboardnak, a Szünet / Stop / dalváltás MIDI Stop-ot, a folytatás Continue-t. Elölről induláskor mindig 5 mp visszaszámlálás van; ha a dalhoz meg van
+  adva az **intro hossza (ütem)**, a ritmus úgy indul, hogy az intró pontosan a visszaszámlálás végén érjen véget (hosszabb intrónál
+  azonnal, és az ének az intró végén kezdődik). Az intro a ritmus-panelen vagy az akkordszerkesztő 🎹 Ritmus fülén állítható. Csak a ritmus-beállítással rendelkező daloknál, azon a gépen,
   amelyikre a keyboard rá van dugva (vezérlő vagy MIDI híd).
   A parancs alapból a **Ketron Intro/Ending 1 gombja SysEx-ként** (`F0 26 79 03 0F 7F F7`, Ferenc „intro/ending1” makrójából;
   a sima Start/Stop gomb: `F0 26 79 03 12 7F F7`) — ugyanaz a
