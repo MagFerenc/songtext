@@ -43,20 +43,20 @@ code{background:#222;padding:1px 5px;border-radius:4px}
 
 <h2>Élőben</h2>
 <div class="live">
-  <a href="ControllerKaraoke.html" target="_blank">🎤 Karaoke vezérlő<small>új lapon nyílik</small></a>
+  <a href="ControllerKaraoke.html" target="_blank">🎤 Karaoke vezérlő<small>új lapon nyílik — karaoke, vagy 📄 szöveges nézet akkordokkal (lapozás a Start gombbal / pedállal)</small></a>
   <a href="controller.html" target="_blank">🎛️ Dal vezérlő (PDF-ek)<small>új lapon nyílik</small></a>
 </div>
 <div class="live">
   <a class="b" href="viewer.html" target="_blank">📱 Nézői kijelző<small>ezt látja a közönség — magától vált PDF és karaoke között (egy QR-kód)</small></a>
 </div>
 <div class="live">
-  <a class="b" href="MidiHid.html" target="_blank">🎹 MIDI híd<small>a keyboardra dugott telefonon / gépen nyisd meg — dalváltáskor innen megy a ritmus</small></a>
+  <a class="b" href="MidiHid.html" target="_blank">🎹 MIDI híd<small>a keyboardra dugott telefonon / gépen nyisd meg — dalváltáskor innen megy a ritmus; lábpedál; Ketron-tempó követése (egyszerre csak itt vagy a vezérlőn)</small></a>
 </div>
 
 <h2>Dalok</h2>
 <div class="tiles">
   <a href="KaraokeFeltoltes.html">⬆️ Új dal MIDI-ből<small>karaoke-MIDI (.mid / .kar) feltöltése — szöveg, akkordok, szám magától</small></a>
-  <a href="ChordAIKaraoke.html">🎹 Új dal Chord AI-ból<small>YouTube-ról, a Chord AI MIDI + ChordPro exportjából — a szöveg soronként halad</small></a>
+  <a href="ChordAIKaraoke.html">🎹 Új dal Chord AI-ból<small>YouTube-ról, a Chord AI MIDI + ChordPro exportjából — a szöveg soronként halad. Elmentett Chord AI dalnál itt csak a sorok időzítése (YouTube-hoz) igazítható</small></a>
   <a href="AkkordSzerkeszto.html">🎸 Akkordok és szöveg javítása<small>a karaoke vezérlőn épp kiválasztott dallal nyílik — akkordok (egy rész fel / le is), megjegyzések (pl. f#, lassan), ✏️ szöveg: elírások, sorok / szakaszok kihagyása, közjátékok hossza</small></a>
   <a href="KedvencekKaraoke.html">⭐ Kedvencek rendezése<small>K számok, sorrend</small></a>
   <a href="#" id="tileDel">🗑 Dal törlése<small>karaoke dal törlése minden fájljával (a kedvencek közül is)</small></a>
@@ -218,7 +218,7 @@ function delPick(s){
   delSong=s;$('delHits').innerHTML='';$('delLog').innerHTML='';
   const box=$('delSel');box.classList.remove('hidden');
   box.innerHTML='<div>Kiválasztva: <b>'+s.id+'</b> · '+esc(s.title)+(s.artist?' — '+esc(s.artist):'')+'<br><span class="small">'+esc(s.url)+'</span></div>'
-    +'<p style="margin-top:8px">Törlődik: a dal sora a <code>karaoke-songs.js</code>-ből, az <code>.lrc</code>, az <code>.akkord.lrc</code> (és ha van, az <code>.akkord.lrc.bak</code>) fájl, Chord AI-s dalnál a <code>.chordai.mid</code> / <code>.chordai.chordpro</code> is, és ha kedvenc, a kedvencek közül is.</p>'
+    +'<p style="margin-top:8px">Törlődik: a dal sora a <code>karaoke-songs.js</code>-ből, az <code>.lrc</code>, az <code>.akkord.lrc</code> (és ha van, az <code>.lrc.bak</code> és az <code>.akkord.lrc.bak</code>) fájl, Chord AI-s dalnál a <code>.chordai.mid</code> / <code>.chordai.chordpro</code> is, és ha kedvenc, a kedvencek közül is.</p>'
     +'<p id="delFav" style="margin-top:4px"></p>'
     +'<div class="row"><button class="red" id="delGo">🗑 Törlés</button><button class="sec" id="delNo">Mégse</button></div>';
   favsOfSong(s).then(fs=>{if(delSong===s&&$('delFav'))$('delFav').innerHTML=fs.length?'<span class="warn">⭐ Kedvenc ('+fs.map(f=>'K'+f.k).join(', ')+') — a kedvencek közül is kikerül.</span>':'';}).catch(()=>{});
@@ -261,6 +261,7 @@ async function deleteSong(song,attempt=1){
     if(hasLrc)entries.push({path:song.url,del:true});else lg('<span class="warn">Az .lrc fájl már nem volt meg, csak a lista sora törlődik.</span>');
     if(hasCh)entries.push({path:chord,del:true});
     if(chord!==song.url&&await fileExists(chord+'.bak',head))entries.push({path:chord+'.bak',del:true});   // az akkord szerkesztő mentése az eredetiről
+    if(await fileExists(song.url+'.bak',head))entries.push({path:song.url+'.bak',del:true});                  // a szöveg mód (✏️) mentése az eredeti szövegről
     // Chord AI-ból készült dal: a mellé mentett Chord AI MIDI és szöveg is törlődik
     const stem=song.url.replace(/\.lrc$/i,'');
     if(stem!==song.url)for(const x of ['.chordai.mid','.chordai.chordpro','.chordai.txt'])if(await fileExists(stem+x,head))entries.push({path:stem+x,del:true});
