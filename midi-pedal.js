@@ -54,7 +54,7 @@ window.MidiPedal = { init(o){
       kRef.update({ startedAt: Math.round(serverNow() + D - p * 1000 / rate()), pauseAt: null, pausedAt: null, minT: p });
       return 'folytatás';
     }
-    kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR });
+    kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ...(state.szoveg ? { szak: 0 } : {}) });   // szöveges nézet: az első szakasztól
     return 'indítás';
   }
 

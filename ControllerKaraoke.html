@@ -596,10 +596,12 @@
     updateButtons();
     if(on){ textView.refresh(); textView.setCur(typeof state.szak === 'number' ? state.szak : -1, true); }
   }
+  // szöveges nézetben az új indítás az első szakasztól kezd (a folytatás szünet után ott marad, ahol tartott)
+  const fromTop = () => textMode() ? { szak: 0 } : {};
   function start(){            // elejéről
-    if(ready() && !active()) kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR });
+    if(ready() && !active()) kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ...fromTop() });
   }
-  function restart(){ if(ready()) kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR }); }
+  function restart(){ if(ready()) kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ...fromTop() }); }
   // Szünet: D ms múlva áll meg — addigra minden telefon megkapja, így egyszerre, ugrás nélkül állnak meg
   function pause(){
     if(!running()) return;
