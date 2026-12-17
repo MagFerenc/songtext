@@ -84,7 +84,11 @@ window.MidiPedal = { init(o){
 
   // ---- beállítások (gépenként) ----
   const ls = (k, d) => { try{ const v = localStorage.getItem(KEY + k); return v === null ? d : v; }catch(e){ return d; } };
-  const put = (k, v) => { try{ localStorage.setItem(KEY + k, v); }catch(e){} };
+  // a parancsok kódjai és a két beállítás (FavOnly, Gap) a Firebase-ben is (midiParancsok) — minden gépen ugyanaz;
+  // a be/ki kapcsoló gépenként marad (csak azon a gépen figyeljen, amelyikhez a pedál csatlakozik)
+  const SHARED = /^(Cmd\w+|FavOnly|Gap)$/, pRef = db.ref('midiParancsok');
+  const putLocal = (k, v) => { try{ localStorage.setItem(KEY + k, v); }catch(e){} };
+  const put = (k, v) => { putLocal(k, v); if(SHARED.test(k)) pRef.child(k).set(v).catch(() => {}); };
   // dupla jel szűrése: egy gombnyomás néha kétszer jön meg — ennyi időn belül a második nem számít (pedálnál is)
   const gapMs = () => { const v = parseInt(ls('Gap', '600'), 10); return v >= 0 && v <= 5000 ? v : 600; };
     const kmsg = (t, warn) => { if(ui.kState){ ui.kState.textContent = t; ui.kState.style.color = warn ? '#f59e0b' : ''; } };
@@ -227,6 +231,21 @@ window.MidiPedal = { init(o){
     const gp = ui.cmdBox.querySelector('.mpGap');
     gp.value = gapMs(); gp.addEventListener('change', () => { put('Gap', String(Math.max(0, Math.min(5000, parseInt(gp.value, 10) || 0)))); gp.value = gapMs(); });
   }
+  // a Firebase-ből jövő (más gépen beállított) értékek → helyi tár + felület; az első alkalommal a helyi beállítás feltöltése
+  pRef.on('value', snap => {
+    const v = snap.val();
+    if(!v){
+      const up = {}; CMDS.forEach(c => { up['Cmd' + c.id] = ls('Cmd' + c.id, ''); }); up.FavOnly = ls('FavOnly', '1'); up.Gap = String(gapMs());
+      pRef.set(up).catch(() => {}); return;
+    }
+    Object.keys(v).forEach(k => { if(SHARED.test(k) && typeof v[k] === 'string') putLocal(k, v[k]); });
+    if(!ui.cmdBox) return;
+    const act = document.activeElement;
+    CMDS.forEach(c => { const row = c.el && c.el.t.closest('tr'); if(row && row.contains(act)) return;
+      const nc = ls('Cmd' + c.id, '').trim(); if(nc !== c.code){ c.code = nc; fill(c); } });
+    const fv = ui.cmdBox.querySelector('.mpFavChk'), gp = ui.cmdBox.querySelector('.mpGap');
+    fv.checked = ls('FavOnly', '1') === '1'; if(act !== gp) gp.value = gapMs();
+  });
   function layout(c, t){                                       // csak a típushoz kellő mezők látszanak
     const show = (k, on) => { const l = c.el[k].parentNode; if(on) l.style.removeProperty('display'); else l.style.setProperty('display', 'none', 'important'); };
     show('n', t === 'cc' || t === 'note' || t === 'pc'); show('v', t === 'cc'); show('ch', t === 'cc' || t === 'note' || t === 'pc'); show('hex', t === 'hex');
