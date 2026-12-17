@@ -75,9 +75,10 @@
       <label style="margin-top:8px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
       <div class="kNote">Pedál: csatorna <input type="number" id="pCh" min="1" max="16" style="width:60px; padding:4px;"> &nbsp; vezérlő (CC) <input type="number" id="pCc" min="0" max="127" style="width:70px; padding:4px;"> — alapból: 1-es csatorna, CC 19 (felváltva 127 / 0, mindkettő egy nyomás)</div>
       <label style="margin-top:14px;"><input type="checkbox" id="kbChk"> 🎛 MIDI-parancsok más eszközről (pedál, gomb…) <span id="kbState"></span></label>
-      <div class="kNote">A <b>🎓 Tanítás</b> után nyomd meg a gombot az eszközön — az az üzenet lesz a parancs. Kézzel is beírható hexában
-        (pl. <code>F0 26 79 03 0F 7F F7</code>, <code>FA</code> = MIDI Start, <code>B0 13 xx</code> = 1-es csatorna CC 19 bármilyen értékkel; <code>xx</code> = bármi).
-        Hogy mit küld egy gomb, a lenti 📟 MIDI-monitorban is látszik.</div>
+      <div class="kNote">A legegyszerűbb: <b>🎓 Tanítás</b>, aztán nyomd meg a gombot az eszközön — az lesz a parancs. Kézzel is beírható, így:
+        <b>Start</b> / <b>Stop</b> (MIDI Start/Stop) · <b>CC 19</b> (vezérlő 19, bármilyen értékkel) · <b>CC 19 = 127</b> (csak 127-tel) ·
+        <b>Program 5</b> · <b>Hang 60</b> (a 60-as hang = középső C leütése) — mindegyik után írható csatorna: <b>csat. 2</b> (ha nincs, az 1-es).
+        Minden más (pl. SysEx) hexában, ahogy a 📟 MIDI-monitor mutatja: <b>F0 26 79 03 0F 7F F7</b>.</div>
       <div id="kbCmds"></div>
     </div>
 
@@ -105,7 +106,7 @@
 <script src="karaoke-songs.js?v=202612091546"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-core.js?v=202612171530"></script>
-<script src="midi-pedal.js?v=202612171805"></script>
+<script src="midi-pedal.js?v=202612171835"></script>
 <script src="midi-ritmus.js?v=202612171725"></script>
 <script>
   const $ = id => document.getElementById(id);
