@@ -389,9 +389,6 @@
         const wasMine = was && wasUrl && setting(keyOfUrl(wasUrl));
         // az előző állapot megjegyzése MOST (a lenti kRef.update újra meghívja ezt — akkor már ne induljon újra)
         const prevWas = was; was = run; wasUrl = st.url || null;
-        // a keyboard saját Start gombjáról jött (MIDI híd → kbdAt): a ritmus ott már elindult / leállt — ne küldjünk rá semmit
-        const fromKbd = typeof st.kbdAt === 'number' && Math.abs(Date.now() + offs - st.kbdAt) < 5000;
-        if(fromKbd && run !== prevWas){ info(run ? 'A keyboardról indult' : 'A keyboardon leállt', 'mrOk'); return; }
         if(el.ss.checked && out && (mine || wasMine)){
           try {
             if(run && !prevWas && mine){

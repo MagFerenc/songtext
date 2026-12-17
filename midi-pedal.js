@@ -9,11 +9,8 @@
 //  A Ketron indítása / leállítása ebből már magától jön (ritmus-panel, midi-ritmus.js).
 //  Alapból KI; a csatorna és a vezérlő száma állítható; gépenként megmarad.
 //
-//  KEYBOARD START GOMB (opcionális): ha a keyboard a saját Start gombjánál MIDI-üzenetet küld
-//  (pl. Ketron: F0 26 79 03 0F 7F F7), az is indíthatja a karaoke-t. Az üzenet betanítható.
-//  Ilyenkor a ritmus már a keyboardon megy, ezért a szöveg a beállított intro után indul,
-//  és a ritmus-panel NEM küld vissza Start/Stop parancsot (kbdAt jelzés a karaoke állapotban).
-//      áll → indul,  megy → szünet (szöveges nézetben: dal vége),  szünet → folytatás.
+//  BETANÍTOTT GOMB (opcionális): bármilyen más MIDI-eszköz egy gombja (pl. egy Bluetooth-os pedál,
+//  ami SysEx-et küld: F0 26 79 03 0F 7F F7). Ugyanazt csinálja, mint a pedál. Az üzenet betanítható.
 //
 //  MidiPedal.init({ db, ui:{ chk, state, ch, cc, kChk?, kMsg?, kLearn?, kState? }, key })
 // ============================================================================
@@ -22,13 +19,7 @@ window.MidiPedal = { init(o){
   const SV = firebase.database.ServerValue;
   const D = typeof KARAOKE_SYNC_DELAY === 'number' ? KARAOKE_SYNC_DELAY : 400;
   const CLEAR = { pauseAt: null, pausedAt: null, minT: null };
-  let serverOffset = 0, state = null, access = null, lastAt = 0, lastOut = -1e9, learning = false;
-  // a saját kimenő MIDI-üzeneteink ideje: a keyboard erre visszaküldheti a saját Start-jelét — azt nem vesszük gombnyomásnak
-  if(window.MIDIOutput && MIDIOutput.prototype.send && !MIDIOutput.prototype._mpWrapped){
-    const orig = MIDIOutput.prototype.send;
-    MIDIOutput.prototype.send = function(){ window.__midiOutAt = performance.now(); return orig.apply(this, arguments); };
-    MIDIOutput.prototype._mpWrapped = true;
-  }
+  let serverOffset = 0, state = null, access = null, lastAt = 0, learning = false;
   db.ref('.info/serverTimeOffset').on('value', s => serverOffset = s.val() || 0);
   // szöveges nézet: a dal szakaszainak száma (ugyanúgy bontva, mint a vezérlőn)
   let stUrl = null, stN = null;
@@ -66,43 +57,27 @@ window.MidiPedal = { init(o){
       kRef.update({ startedAt: Math.round(serverNow() + D - p * 1000 / rate()), pauseAt: null, pausedAt: null, minT: p });
       return 'folytatás';
     }
-    kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, kbdAt: null, ketronAt: null, ...(state.szoveg ? { szak: 0 } : {}) });   // szöveges nézet: az első szakasztól
+    if(state.szoveg){ kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ketronAt: null, szak: 0 }); return 'indítás'; }   // szöveges nézet: az első szakasztól
+    startWithIntro(state.url, !!state.full, state.gap || 'none', rate());
     return 'indítás';
   }
-
-  // ---- a keyboard Start gombja: a ritmus már megy a keyboardon, a karaoke ehhez igazodik ----
-  function kbdToggle(){
-    if(!state || !state.url) return Promise.resolve('nincs kiválasztott karaoke dal');
-    const T0 = serverNow(), mark = { kbdAt: T0 };        // kbdAt: a ritmus-panel most ne küldjön semmit a keyboardnak
-    if(running()){
-      if(state.szoveg){ kRef.update({ startedAt: null, ...CLEAR, ...mark }); return Promise.resolve('dal vége'); }
-      const at = T0;
-      kRef.update({ pauseAt: at, pausedAt: (at - state.startedAt) / 1000 * rate(), minT: null, ...mark });
-      return Promise.resolve('szünet');
-    }
-    if(paused()){
-      const p = karaokeTime(state, T0);
-      kRef.update({ startedAt: Math.round(T0 - p * 1000 / rate()), pauseAt: null, pausedAt: null, minT: p, ...mark });
-      return Promise.resolve('folytatás');
-    }
-    if(state.szoveg){ kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ketronAt: null, szak: 0, ...mark }); return Promise.resolve('indítás'); }
-    // a szöveg az intro végén induljon: ugyanaz a számítás, mint a vezérlőn, csak a ritmus már most (T0) elindult
-    const url = state.url, full = !!state.full, gap = state.gap || 'none', r = rate();
-    const key = encodeURIComponent(url).replace(/\./g, '%2E');
-    return Promise.all([fetchLrc(url), db.ref('midiRitmus/dal/' + key + '/intro').once('value').then(x => x.val()).catch(() => null)])
+  // indítás ugyanúgy, mint a vezérlő Start gombja: 5 mp visszaszámlálás, és a ritmus úgy indul (ketronAt),
+  // hogy a dalhoz beállított intro a visszaszámlálás végén érjen véget. Ha nincs intro megadva: azonnal.
+  function startWithIntro(url, full, gap, r){
+    const key = encodeURIComponent(url).replace(/\./g, '%2E'), CD = typeof KARAOKE_COUNTDOWN === 'number' ? KARAOKE_COUNTDOWN : 5;
+    Promise.all([fetchLrc(url), db.ref('midiRitmus/dal/' + key + '/intro').once('value').then(x => x.val()).catch(() => null)])
       .then(([raw, N]) => {
-        let startedAt = T0;                                   // nincs intro megadva: a dal a ritmussal együtt indul (régi működés)
-        if(typeof N === 'number' && raw.lines.length){
-          const shown = full ? raw : compressKaraoke(raw, null, gap).lrc;
-          const TM = raw.timing || karaokeTiming(raw.meta), l0 = raw.lines[0];
-          const anc = karaokeLineAnchor(TM, l0), d = l0.syl[0].t - anc;
-          const A = shown.lines[0].syl[0].t - d, I = N * TM.barSec(Math.max(0, anc - 0.01)) / r;
-          startedAt = Math.round(T0 + I * 1000 - A / r * 1000);
-        }
-        kRef.update({ startedAt, ...CLEAR, ketronAt: T0, ...mark });
-        return 'indítás' + (typeof N === 'number' ? ' (intro ' + N + ' ütem)' : '');
-      }).catch(() => { kRef.update({ startedAt: T0, ...CLEAR, ketronAt: null, ...mark }); return 'indítás'; });
+        if(typeof N !== 'number' || !raw.lines.length) throw 0;
+        const shown = full ? raw : compressKaraoke(raw, null, gap).lrc;
+        if(!shown.lines.length) throw 0;
+        const TM = raw.timing || karaokeTiming(raw.meta), l0 = raw.lines[0];
+        const anc = karaokeLineAnchor(TM, l0), d = l0.syl[0].t - anc;
+        const A = shown.lines[0].syl[0].t - d, I = N * TM.barSec(Math.max(0, anc - 0.01)) / r;
+        const F = serverNow() + Math.max(CD - d / r, I) * 1000;
+        kRef.update({ startedAt: Math.round(F - A / r * 1000), ketronAt: Math.round(F - I * 1000), ...CLEAR });
+      }).catch(() => kRef.update({ startedAt: SV.TIMESTAMP, ketronAt: null, ...CLEAR }));
   }
+
 
   // ---- beállítások (gépenként) ----
   const ls = (k, d) => { try{ const v = localStorage.getItem(KEY + k); return v === null ? d : v; }catch(e){ return d; } };
@@ -120,7 +95,7 @@ window.MidiPedal = { init(o){
     ui.kMsg.addEventListener('change', () => { ui.kMsg.value = norm(ui.kMsg.value); put('KbdMsg', ui.kMsg.value); });
   }
   const kbdOn = () => !!(ui.kChk && ui.kChk.checked);
-  // keyboard-üzenet: tanítás vagy indítás
+  // betanított gomb: tanítás vagy nyomás (= pedálnyomás)
   function onKbd(d){
     if(d[0] === 0xF8 || d[0] === 0xFE) return false;          // órajel, active sensing
     const h = HEX(d);
@@ -131,10 +106,10 @@ window.MidiPedal = { init(o){
     }
     if(!kbdOn() || !ui.kMsg || h !== norm(ui.kMsg.value)) return false;
     const now = performance.now();
-    if(now - (window.__midiOutAt || -1e9) < 2000){ kmsg('— jött: ' + h + ' — kihagyva (mi küldtünk épp parancsot a keyboardnak)'); return true; }
-    if(now - lastAt < 600) return true;                         // dupla jel ellen
+    if(now - lastAt < 250) return true;                         // pergés ellen
     lastAt = now;
-    kbdToggle().then(r => kmsg('— keyboard Start → ' + r, r.indexOf('nincs') === 0));
+    const r = toggle();
+    kmsg('— gomb → ' + r, r.indexOf('nincs') === 0);
     return true;
   }
 

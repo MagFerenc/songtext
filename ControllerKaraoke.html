@@ -360,7 +360,7 @@
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612101710"></script>
-<script src="midi-ritmus.js?v=202612171715"></script>
+<script src="midi-ritmus.js?v=202612171725"></script>
 <script>
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
@@ -628,7 +628,7 @@
   function startTimes(){
     const key = state && state.url ? MidiRitmus.keyOfUrl(state.url) : null;
     const N = key && !textMode() ? midiRitmus.introBars(key) : null;
-    if(N == null || !rawLrc || !rawLrc.lines.length || !shownLrc || !shownLrc.lines.length) return { startedAt: SV.TIMESTAMP, ketronAt: null, kbdAt: null };
+    if(N == null || !rawLrc || !rawLrc.lines.length || !shownLrc || !shownLrc.lines.length) return { startedAt: SV.TIMESTAMP, ketronAt: null };
     const r = rate(), TM = rawLrc.timing || karaokeTiming(rawLrc.meta), l0 = rawLrc.lines[0];
     const anc = karaokeLineAnchor(TM, l0);                               // az első sor ütemvonala (felütés esetén utána)
     const d = l0.syl[0].t - anc;                                         // az első szótag ennyivel az ütemvonal után (felütésnél előtte: negatív)
@@ -636,7 +636,7 @@
     const I = N * TM.barSec(Math.max(0, anc - 0.01)) / r;                 // az intró hossza valós másodpercben (a tempóállítással)
     // az intró vége (= a dal első ütemvonala): legalább annyi, hogy az első szótagig 5 mp visszaszámlálás legyen
     const F = serverNow() + Math.max(KARAOKE_COUNTDOWN - d / r, I) * 1000;
-    return { startedAt: Math.round(F - A / r * 1000), ketronAt: Math.round(F - I * 1000), kbdAt: null };
+    return { startedAt: Math.round(F - A / r * 1000), ketronAt: Math.round(F - I * 1000) };
   }
   function start(){            // elejéről
     if(ready() && !active()) kRef.update({ ...startTimes(), ...CLEAR, ...fromTop() });

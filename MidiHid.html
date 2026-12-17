@@ -66,12 +66,11 @@
       <b>🦶 MIDI lábpedál</b> — csak ha a pedál MIDI üzemmódban EHHEZ a géphez csatlakozik:
       <label style="margin-top:8px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
       <div class="kNote">Pedál: csatorna <input type="number" id="pCh" min="1" max="16" style="width:60px; padding:4px;"> &nbsp; vezérlő (CC) <input type="number" id="pCc" min="0" max="127" style="width:70px; padding:4px;"> — alapból: 1-es csatorna, CC 19 (felváltva 127 / 0, mindkettő egy nyomás)</div>
-      <label style="margin-top:14px;"><input type="checkbox" id="kbChk"> 🎹 A keyboard Start gombja is indítsa a karaoke-t <span id="kbState"></span></label>
+      <label style="margin-top:14px;"><input type="checkbox" id="kbChk"> 🎛 Betanított gomb (más pedál / eszköz): ugyanaz, mint a pedál <span id="kbState"></span></label>
       <div class="kNote">Üzenet: <input type="text" id="kbMsg" spellcheck="false" style="width:210px; padding:4px; font-family:ui-monospace,Consolas,monospace;">
         <button type="button" id="kbLearn" style="padding:4px 10px;">🎓 Tanítás</button>
-        — a Tanítás után nyomd meg a gombot a keyboardon, és az az üzenet lesz a jel (alapból a Ketron Start: F0 26 79 03 0F 7F F7).
-        Áll → indul (a szöveg a dalnál beállított intro után jön), megy → szünet (szöveges nézetben: dal vége), szünet → folytatás.
-        Ilyenkor a ritmus-panel nem küld Start/Stop parancsot a keyboardnak, mert ott már elindult.</div>
+        — a Tanítás után nyomd meg a gombot az eszközön, és az az üzenet lesz a jel (most: F0 26 79 03 0F 7F F7).
+        Áll → indul, megy → szünet, szünet → folytatás; szöveges nézetben menet közben: következő szakasz, az utolsó után a dal vége.</div>
     </div>
 
     <!-- a ritmus-beállító panel (ugyanaz, mint a vezérlőkön): kimenet, számok, próba-küldés -->
@@ -96,8 +95,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-core.js?v=202612171530"></script>
-<script src="midi-pedal.js?v=202612171715"></script>
-<script src="midi-ritmus.js?v=202612171715"></script>
+<script src="midi-pedal.js?v=202612171725"></script>
+<script src="midi-ritmus.js?v=202612171725"></script>
 <script>
   const $ = id => document.getElementById(id);
   firebase.initializeApp(firebaseConfig);
