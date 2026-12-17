@@ -146,7 +146,7 @@ window.MidiPedal = { init(o){
     kRef.update({ szak: t }); return (t + 1) + '. szakasz';
   }
   const CMDS = [
-    { id: 'Start', label: '▶ Start / Szünet / Folytatás', note: 'mint a pedál; szöveges nézetben menet közben: következő szakasz', run: toggle },
+    { id: 'Start', label: '▶ Start / Szünet / Folytatás', note: 'szöveges nézetben menet közben: következő szakasz', run: toggle },
     { id: 'Stop',  label: '■ Stop', note: 'a dal leáll (a ritmus is)', run: () => { if(!state || !state.startedAt) return 'nem megy semmi'; kRef.update({ startedAt: null, ...CLEAR }); return 'stop'; } },
     { id: 'Next',  label: '⏭ Következő dal', run: () => song(+1) },
     { id: 'Prev',  label: '⏮ Előző dal', run: () => song(-1) },
@@ -204,7 +204,7 @@ window.MidiPedal = { init(o){
       '<td><button type="button" data-l="' + c.id + '">🎓 Tanítás</button> <button type="button" data-x="' + c.id + '" title="törlés">✖</button></td></tr>').join('') + '</table>' +
       '<label class="mpFav"><input type="checkbox" class="mpFavChk"> ⏮ ⏭ csak a kedvencek között (K1, K2, … sorrendben), ha vannak kedvencek</label>' +
       '<label class="mpFav">Dupla jel szűrése: <input type="number" class="mpGap" min="0" max="5000" step="50" style="width:80px; padding:4px;"> ms — ' +
-      'ha egy nyomás kétszer jön meg, ennyi időn belül a második nem számít (pl. nem lép két szakaszt). A lábpedálra is érvényes.</label>';
+      'ha egy nyomás kétszer jön meg, ennyi időn belül a második nem számít (pl. nem lép két szakaszt). Minden parancsra érvényes.</label>';
     CMDS.forEach(c => {
       const row = ui.cmdBox.querySelector('[data-r="' + c.id + '"]'), q = x => row.querySelector(x);
       c.el = { t: q('.mpT'), n: q('.mpNum'), v: q('.mpVal'), ch: q('.mpCh'), hex: q('.mpHex') };
