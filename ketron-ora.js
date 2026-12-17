@@ -14,11 +14,19 @@
 //  Alapból KI, gépenként megmarad. A Ketron Start/Stop gombját nem figyeli
 //  (a Ketron a ritmusváltó parancsra magától indul, a karaokét a pedál indítja).
 //
-//  KetronOra.init({ db, ui:{ clockChk, clockState }, key, hasRhythm: url => bool, getTiming?: () => timing|null })
+//  Egyszerre csak EGY eszköz követheti: ha valahol bekapcsolják, a többin magától kikapcsol
+//  (Firebase 'karaokeOra'). Ha nem jön órajel, nem csinál semmit (a karaoke a saját tempóján megy).
+//
+//  KetronOra.init({ db, ui:{ clockChk, clockState }, key, where: 'vezérlő', hasRhythm: url => bool,
+//                   getTiming?: () => timing|null, onStatus?: ({ following, bpm }) => void })
 // ============================================================================
 window.KetronOra = { init(o){
   const db = o.db, kRef = db.ref('karaoke'), ui = o.ui, KEY = o.key;
-  const ME = Math.random().toString(36).slice(2, 10);       // ez a példány (ha két helyen is követnék a Ketront)
+  // ez az eszköz (gépenként állandó, hogy újratöltéskor is a sajátjának ismerje fel a követést)
+  // (gép + oldal: ugyanazon a gépen a vezérlő és a MIDI híd is két külön követőnek számít)
+  const ME = (() => { try{ let v = localStorage.getItem('ketronOraId'); if(!v){ v = Math.random().toString(36).slice(2, 10); localStorage.setItem('ketronOraId', v); } return v; }catch(e){ return Math.random().toString(36).slice(2, 10); } })() + ':' + KEY;
+  const claimRef = db.ref('karaokeOra'), WHERE = o.where || 'másik eszköz';
+  let claim = null, claimKnown = false;
   let serverOffset = 0;
   db.ref('.info/serverTimeOffset').on('value', s => serverOffset = s.val() || 0);
   const evServer = ev => Date.now() - (performance.now() - ev.timeStamp) + serverOffset;   // az esemény pillanata szerveridőben
@@ -44,7 +52,15 @@ window.KetronOra = { init(o){
   const timing = () => o.getTiming ? o.getTiming() : (state && tKey && tKey.indexOf(state.url + '|') === 0 ? tVal : null);
 
   // ---- órajel követése ----
-  const clk = { run: false, sync: false, T: 0, n: 0, ticks: [], lastWrite: 0 };
+  const clk = { run: false, sync: false, T: 0, n: 0, ticks: [], lastWrite: 0, lastOk: 0, bpm: 0 };
+  // a követés állapota a vezérlőnek (pl. "🎹 128 BPM" a tempó helyén): csak ha az órajel tényleg jön és követi
+  let stShown = '';
+  function status(){
+    const f = clk.run && running() && clockUse() && performance.now() - clk.lastOk < 1500;
+    const k = f ? 'f' + Math.round(clk.bpm) : '';
+    if(k !== stShown){ stShown = k; if(o.onStatus) o.onStatus({ following: f, bpm: f ? clk.bpm : null }); }
+  }
+  setInterval(status, 500);
   const clockUse = () => clockOn() && !!state && !!state.url && !!timing() && o.hasRhythm(state.url);
   function msg(t, warn){ ui.clockState.textContent = t; ui.clockState.style.color = warn ? '#f59e0b' : ''; }
   function otherCheck(){
@@ -60,7 +76,8 @@ window.KetronOra = { init(o){
     const kBpm = 60000 / (clk.ticks[24] - clk.ticks[0]);
     if(!(kBpm > 20 && kBpm < 400)) return;
     const sb = TM.bpmAt(clk.T), rr = kBpm / sb;
-    if(rr < 0.5 || rr > 1.5){ msg('— a Ketron tempója (' + Math.round(kBpm) + ') nagyon eltér a dalétól (' + Math.round(sb) + '), nem követem', true); return; }
+    if(rr < 0.5 || rr > 1.5){ msg('— a Ketron tempója (' + Math.round(kBpm) + ') nagyon eltér a dalétól (' + Math.round(sb) + '), nem követem', true); clk.lastOk = 0; status(); return; }
+    clk.lastOk = performance.now(); clk.bpm = kBpm; status();
     const r = Math.round(rr * 10000) / 10000, now = evServer(ev), cur = karaokeTime(state, now);
     const drift = cur == null ? 1 : cur - clk.T;
     if(!(state.ora && state.ora !== ME)) msg('— Ketron: ' + Math.round(kBpm) + ' BPM, eltérés ' + Math.round(drift * 1000) + ' ms');
@@ -80,10 +97,16 @@ window.KetronOra = { init(o){
     else if(on && !clk.run) msg('— figyelve (' + access.inputs.size + ' eszköz); a karaoke Startja után követi a Ketront');
   }
   const lsPut = v => { try{ localStorage.setItem(KEY, v ? '1' : '0'); }catch(e){} };
+  function turnOff(text, warn){ ui.clockChk.checked = false; lsPut(false); clk.run = false; bind(false); msg(text || '', warn); status(); }
   ui.clockChk.addEventListener('change', () => {
     const on = ui.clockChk.checked;
     lsPut(on); msg('');
-    if(!on){ clk.run = false; bind(false); return; }
+    if(!on){ clk.run = false; bind(false); status(); if(claim && claim.id === ME) claimRef.remove(); return; }
+    // ez az eszköz követi mostantól — ha máshol be volt kapcsolva, ott kikapcsol
+    const other = claim && claim.id !== ME ? claim.hol : null;
+    claimRef.set({ id: ME, hol: WHERE, at: firebase.database.ServerValue.TIMESTAMP });
+    try{ claimRef.onDisconnect().remove(); }catch(e){}
+    if(other) setTimeout(() => msg('— bekapcsolva itt; a(z) ' + other + ' követése kikapcsolt'), 1500);
     if(!navigator.requestMIDIAccess){ msg('— ez a böngésző nem támogatja (Chrome / Edge kell)', true); ui.clockChk.checked = false; return; }
     navigator.requestMIDIAccess().then(a => {
       access = a; bind(ui.clockChk.checked);
@@ -101,6 +124,19 @@ window.KetronOra = { init(o){
     if(!r) clk.run = false;
     wasRunning = r;
   });
-  // induláskor a legutóbbi beállítás (alapból ki)
-  try{ if(localStorage.getItem(KEY) === '1'){ ui.clockChk.checked = true; ui.clockChk.dispatchEvent(new Event('change')); } }catch(e){}
+  // ha máshol kapcsolták be, itt kikapcsol
+  claimRef.on('value', s => {
+    claim = s.val();
+    if(clockOn() && claim && claim.id !== ME) turnOff('— kikapcsolva: most a(z) ' + (claim.hol || 'másik eszköz') + ' követi a Ketront', true);
+    if(!claimKnown){
+      claimKnown = true;
+      // induláskor a legutóbbi beállítás (alapból ki) — de csak ha nem egy másik eszköz követ éppen
+      try{
+        if(localStorage.getItem(KEY) === '1'){
+          if(claim && claim.id !== ME) msg('— most a(z) ' + (claim.hol || 'másik eszköz') + ' követi a Ketront');
+          else { ui.clockChk.checked = true; ui.clockChk.dispatchEvent(new Event('change')); }
+        }
+      }catch(e){}
+    }
+  });
 } };
