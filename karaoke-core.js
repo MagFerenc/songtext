@@ -345,7 +345,7 @@ function karaokeStanzas(lrc){
 function KaraokeTextView(box, opts){
   opts = opts || {};
   box.classList.add('kt');
-  let lrc = null, chords = null, st = [], cur = -1, onPick = null;
+  let lrc = null, chords = null, st = [], cur = -1, onPick = null, chKey = null;
   const lineEl = (l, next) => {
     const d = document.createElement('div'); d.className = 'kt-ln';
     if(!chords){ d.textContent = l.syl.map(x => x.s).join('').trim(); return d; }
@@ -402,8 +402,9 @@ function KaraokeTextView(box, opts){
   let rt = null;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if(lrc && box.offsetParent) render(); }, 200); });
   return {
-    load(x){ lrc = x; st = x ? karaokeStanzas(x) : []; cur = -1; render(); },
-    setChords(list){ chords = list && list.length ? list : null; render(); },
+    load(x){ lrc = x; st = x ? karaokeStanzas(x) : []; cur = -1; chKey = null; chords = null; render(); },
+    setChords(list){ const k = list && list.length ? JSON.stringify(list) : ''; if(k === chKey) return; chKey = k;   // ha nem változott, nem rajzol újra (a görgetés ne szakadjon meg)
+      chords = k ? list : null; render(); if(cur >= 0) this.setCur(cur, false); },
     refresh(){ render(); if(cur >= 0) this.setCur(cur, false); },
     clear(){ lrc = null; st = []; cur = -1; box.innerHTML = ''; },
     count(){ return st.length; },

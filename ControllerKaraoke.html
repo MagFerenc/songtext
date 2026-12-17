@@ -106,6 +106,7 @@
   #kt{display:none;}
   body.szoveg #kv{display:none;}
   body.szoveg #kt{display:block;}
+  body.szoveg #clock{display:none;}   /* szöveges nézetben nincs időzítés — az óra sem kell */
   body.szoveg #previewBox{display:block; text-align:left; justify-content:flex-start; overflow-y:auto; max-height:calc(100vh - 150px); min-height:300px; scroll-padding-top:10px;}
   .kt{font-size:1.4rem; color:#e5e7eb;}
   .kt-st{padding:.15em .5em .35em; margin:0 0 .6em; border-left:4px solid transparent; border-radius:4px; cursor:pointer;}
@@ -356,7 +357,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js?v=202611031110"></script>
 <script src="karaoke-songs.js?v=202612091546"></script>
-<script src="karaoke-core.js?v=202612171000"></script>
+<script src="karaoke-core.js?v=202612170955"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-hangnem.js?v=202611251500"></script>
 <script src="karaoke-hang.js?v=202612101710"></script>
@@ -588,16 +589,24 @@
   textView.onPick(n => { if(textMode()) kRef.update({ szak: n }); });
   let scT = null;
   $('previewBox').addEventListener('scroll', () => { if(!textMode()) return; clearTimeout(scT); scT = setTimeout(updateButtons, 150); }, { passive: true });
+  // csak bekapcsoláskor rajzol újra, és csak akkor görget, ha a szakasz tényleg változott
+  // (különben pl. a Ketron-követés másodpercenkénti igazításai félbeszakítanák a görgetést)
+  let wasText = false, shownSzak = null;
   function showMode(){
     const on = textMode();
     document.body.classList.toggle('szoveg', on);
     $('textBtn').classList.toggle('on', on);
     $('textBtn').textContent = on ? '🎤 Karaoke' : '📄 Szöveg';
+    if(on && !wasText){ textView.refresh(); shownSzak = null; }
+    wasText = on;
+    if(on){
+      const n = typeof state.szak === 'number' ? state.szak : -1;
+      if(n !== shownSzak){ textView.setCur(n, true); shownSzak = n; }
+    }
     updateButtons();
-    if(on){ textView.refresh(); textView.setCur(typeof state.szak === 'number' ? state.szak : -1, true); }
   }
   // szöveges nézetben az új indítás az első szakasztól kezd (a folytatás szünet után ott marad, ahol tartott)
-  const fromTop = () => textMode() ? { szak: 0 } : {};
+  const fromTop = () => { if(!textMode()) return {}; shownSzak = null; return { szak: 0 }; };   // (az elejére görget akkor is, ha már a 0. szakasz volt)
   function start(){            // elejéről
     if(ready() && !active()) kRef.update({ startedAt: SV.TIMESTAMP, ...CLEAR, ...fromTop() });
   }
@@ -750,7 +759,7 @@
         if(my !== loadToken) return;
         ch = karaokeEditChords(lrc, ch);                                                                 // kihagyott részek (Karaoke szerkesztő)
         songKey = hnDetectKey(ch, lrc.length); songHand = !!(ch && ch.handEdited);                       // a dal eredeti hangneme (becslés)
-        rawLrc = lrc; rawChords = ch; textView.load(lrc);                                              // szöveges nézethez: teljes hosszban
+        rawLrc = lrc; rawChords = ch; textView.load(lrc); shownSzak = null;                                              // szöveges nézethez: teljes hosszban
         if(!full) ({ lrc, chords: ch } = compressKaraoke(lrc, ch, gap));   // szöveg nélküli részek lerövidítve
         $('previewMsg').textContent = !lrc.lines.length ? 'A dalszöveg üres.' : /chord ai/i.test((lrc.meta && lrc.meta.by) || '') ? '🧪 Chord AI-ból készült dal — a szöveg soronként halad, az időzítés becsült.' : '';
         chordList = ch; songLength = lrc.length; lrcMeta = lrc.meta || {}; lrcTiming = lrc.timing || null;
