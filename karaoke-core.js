@@ -340,6 +340,20 @@ function karaokeStanzas(lrc){
   out.forEach(st => { if(st.length <= 6){ res.push(st); return; }
     const k = Math.ceil(st.length / 5), size = Math.ceil(st.length / k);
     for(let i = 0; i < st.length; i += size) res.push(st.slice(i, i + size)); });
+  // az 1–2 soros szakasz a szomszédjához kerül (ha együtt legfeljebb 6 sor) — kevesebb lapozás;
+  // inkább az előzőhöz, ha az kisebb vagy a következő nem fér
+  for(let changed = true; changed; ){
+    changed = false;
+    for(let i = 0; i < res.length; i++){
+      if(res[i].length > 2) continue;
+      const p = i > 0 && res[i - 1].length + res[i].length <= 6 ? res[i - 1].length : Infinity;
+      const n = i + 1 < res.length && res[i + 1].length + res[i].length <= 6 ? res[i + 1].length : Infinity;
+      if(p === Infinity && n === Infinity) continue;
+      if(p <= n){ res[i - 1] = res[i - 1].concat(res[i]); res.splice(i, 1); }
+      else { res[i + 1] = res[i].concat(res[i + 1]); res.splice(i, 1); }
+      changed = true; break;
+    }
+  }
   return res;
 }
 function KaraokeTextView(box, opts){
