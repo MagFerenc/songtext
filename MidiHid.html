@@ -75,10 +75,8 @@
     </div>
 
     <div class="ketron">
-      <b>🦶 MIDI lábpedál</b> — csak ha a pedál MIDI üzemmódban EHHEZ a géphez csatlakozik:
-      <label style="margin-top:8px;"><input type="checkbox" id="pChk"> 🦶 MIDI lábpedál: minden nyomás = karaoke Start / Szünet / Folytatás — csak ha a pedál MIDI üzemmódban EHHEZ a géphez van párosítva <span id="pState"></span></label>
-      <div class="kNote">Pedál: csatorna <input type="number" id="pCh" min="1" max="16" style="width:60px; padding:4px;"> &nbsp; vezérlő (CC) <input type="number" id="pCc" min="0" max="127" style="width:70px; padding:4px;"> — alapból: 1-es csatorna, CC 19 (felváltva 127 / 0, mindkettő egy nyomás)</div>
-      <label style="margin-top:14px;"><input type="checkbox" id="kbChk"> 🎛 MIDI-parancsok más eszközről (pedál, gomb…) <span id="kbState"></span></label>
+      <b>🦶 Pedál / gomb</b> — csak ha az eszköz MIDI-n EHHEZ a géphez csatlakozik (USB vagy Bluetooth):
+      <label style="margin-top:8px;"><input type="checkbox" id="kbChk"> 🎛 MIDI-parancsok pedálról / gombról <span id="kbState"></span></label>
       <div class="kNote">A legegyszerűbb: <b>🎓 Tanítás</b>, aztán nyomd meg a gombot az eszközön — kitölti magától.
         Kézzel: válaszd ki a <b>típust</b> (pl. <b>CC</b>), írd be a <b>számát</b> (pl. 19) és a <b>csatornát</b>; az <b>értéket</b> hagyd üresen, ha bármilyen érték jó.
         Hogy egy gomb mit küld, a lenti 📟 MIDI-monitorban látszik.</div>
@@ -109,7 +107,7 @@
 <script src="karaoke-songs.js?v=202612091546"></script>
 <script src="karaoke-kedvencek.js?v=202611041110"></script>
 <script src="karaoke-core.js?v=202612171530"></script>
-<script src="midi-pedal.js?v=202612171850"></script>
+<script src="midi-pedal.js?v=202612171900"></script>
 <script src="midi-ritmus.js?v=202612171725"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -117,7 +115,7 @@
   const db = firebase.database();
   const midiRitmus = MidiRitmus.init({ mount: $('midiRitmus'), db, open: true });
   // MIDI lábpedál (ha a pedál ehhez a géphez van párosítva) — alapból ki
-  MidiPedal.init({ db, ui: { chk: $('pChk'), state: $('pState'), ch: $('pCh'), cc: $('pCc'), kChk: $('kbChk'), kState: $('kbState'), cmdBox: $('kbCmds') }, key: 'hidPedal' });
+  MidiPedal.init({ db, ui: { kChk: $('kbChk'), kState: $('kbState'), cmdBox: $('kbCmds') }, key: 'hidPedal' });
 
   // ---- MIDI-monitor ----
   (function(){

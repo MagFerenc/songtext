@@ -200,6 +200,9 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
   ritmusgép-appjához (Turboboard), ha a Ketron helyett az iPad megy. A Start/Stop parancs „Nincs”-re is állítható (csak a CC menjen).
   **Ketron intro eltolás** (ki-be kapcsolható, mp-ben): indításkor a karaoke ennyivel később indul, hogy a Ketron intrója alatt
   ne fusson a szöveg. Minden gépen ugyanaz.
-- **MIDI lábpedál a MIDI hídon** (alapból KI): ha a Bluetooth-os pedál MIDI üzemmódban a híd gépéhez van párosítva, minden
-  nyomás (alapból: 1-es csatorna, CC 19, felváltva 127 / 0) = karaoke Start / Szünet / Folytatás — és ezzel együtt a Ketron
-  is indul / áll (ritmus-panel). A csatorna és a CC szám állítható; a kapcsoló mellett kiírja, mi érkezett. (`midi-pedal.js`)
+- **MIDI-parancsok pedálról / gombról a MIDI hídon** (alapból KI): bármilyen MIDI-eszköz (USB vagy Bluetooth) a híd gépéhez
+  csatlakoztatva. Parancsok: Start / Szünet / Folytatás (szöveges nézetben menet közben: következő szakasz), Stop,
+  következő / előző dal (alapból csak a kedvencek között), következő / előző szakasz. Mindegyikhez: típus (CC, hang, program,
+  MIDI Start/Stop, SysEx) + szám + csatorna, vagy 🎓 Tanítás. Dupla jel szűrése állítható (alap 600 ms); amit a híd épp
+  kiküldött, az visszhangként nem számít nyomásnak. A Start ugyanúgy indít, mint a vezérlő (intro + 5 mp visszaszámlálás). (`midi-pedal.js`)
+- **📟 MIDI-monitor a MIDI hídon**: az utolsó üzenetek ki / be, az órajel csak villogó pontként (BPM-mel).

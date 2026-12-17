@@ -1,19 +1,13 @@
 // ============================================================================
-//  MIDI LÁBPEDÁL — a karaoke Start / Szünet / Folytatás a pedálról (pl. CC 19)
+//  MIDI-PARANCSOK — a karaoke vezérlése pedálról / gombról (bármilyen MIDI-eszköz EHHEZ a géphez csatlakoztatva)
 // ----------------------------------------------------------------------------
-//  Ha a Bluetooth-os pedál MIDI üzemmódban EHHEZ a géphez (pl. a MIDI híd laptophoz)
-//  van párosítva: minden pedálnyomás (a pedál felváltva 127-et és 0-t küld — mindkettő
-//  egy-egy nyomás) ugyanaz, mint a karaoke vezérlő Start gombja:
-//      áll → indul,  megy → szünet,  szünet → folytatás.
-//  Szöveges nézetben, ha már megy: következő szakasz; az utolsó szakasz után: a dal vége (Stop).
-//  A Ketron indítása / leállítása ebből már magától jön (ritmus-panel, midi-ritmus.js).
-//  Alapból KI; a csatorna és a vezérlő száma állítható; gépenként megmarad.
+//  Parancsok: Start/Szünet/Folytatás (= a vezérlő Start gombja; szöveges nézetben menet közben: következő szakasz,
+//  az utolsó után a dal vége), Stop, következő / előző dal, következő / előző szakasz.
+//  Mindegyikhez egy MIDI-üzenet: típus (CC, hang, program, MIDI Start/Stop, SysEx) + szám + csatorna,
+//  vagy 🎓 Tanítás. Dupla jel szűrése állítható. Alapból KI; gépenként megmarad.
+//  A Ketron indítása / leállítása ebből magától jön (ritmus-panel, midi-ritmus.js).
 //
-//  MIDI-PARANCSOK (opcionális): bármilyen MIDI-eszköz gombjai (pl. Bluetooth-os pedál, ami SysEx-et küld)
-//  → Start/Szünet, Stop, következő / előző dal, következő / előző szakasz. Mindegyik kód betanítható
-//  vagy kézzel beírható (hexa, "xx" = bármilyen bájt). Gépenként megmarad.
-//
-//  MidiPedal.init({ db, ui:{ chk, state, ch, cc, kChk?, kState?, cmdBox? }, key })
+//  MidiPedal.init({ db, ui:{ kChk, kState, cmdBox }, key })
 // ============================================================================
 window.MidiPedal = { init(o){
   const db = o.db, kRef = db.ref('karaoke'), ui = o.ui, KEY = o.key;
@@ -93,11 +87,7 @@ window.MidiPedal = { init(o){
   const put = (k, v) => { try{ localStorage.setItem(KEY + k, v); }catch(e){} };
   // dupla jel szűrése: egy gombnyomás néha kétszer jön meg — ennyi időn belül a második nem számít (pedálnál is)
   const gapMs = () => { const v = parseInt(ls('Gap', '600'), 10); return v >= 0 && v <= 5000 ? v : 600; };
-  ui.ch.value = ls('Ch', '1'); ui.cc.value = ls('Cc', '19');
-  ui.ch.addEventListener('change', () => put('Ch', ui.ch.value));
-  ui.cc.addEventListener('change', () => put('Cc', ui.cc.value));
-  const msg = (t, warn) => { ui.state.textContent = t; ui.state.style.color = warn ? '#f59e0b' : ''; };
-  const kmsg = (t, warn) => { if(ui.kState){ ui.kState.textContent = t; ui.kState.style.color = warn ? '#f59e0b' : ''; } };
+    const kmsg = (t, warn) => { if(ui.kState){ ui.kState.textContent = t; ui.kState.style.color = warn ? '#f59e0b' : ''; } };
   const HEX = d => Array.from(d).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
   // A parancs kódja belül hexa minta ("xx" = bármilyen bájt, "+" = bármilyen, csak nem 0); a felületen típus + szám + csatorna.
   const H2 = n => n.toString(16).toUpperCase().padStart(2, '0');
@@ -165,6 +155,12 @@ window.MidiPedal = { init(o){
   ];
   // régi egygombos beállítás átvétele: az lesz a Start
   if(ls('CmdStart', null) === null) put('CmdStart', ls('KbdMsg', 'F0 26 79 03 0F 7F F7'));
+  // a régi külön lábpedál-sor (CC) megszűnt: ha be volt kapcsolva, a beállítása a Start sorba kerül (ha az üres)
+  if(ls('', '0') === '1'){
+    if(!ls('CmdStart', '')){ const ch = Math.min(16, Math.max(1, parseInt(ls('Ch', '1'), 10) || 1)), cc = parseInt(ls('Cc', '19'), 10) & 127;
+      put('CmdStart', 'B' + (ch - 1).toString(16).toUpperCase() + ' ' + cc.toString(16).toUpperCase().padStart(2, '0') + ' xx'); }
+    put('Kbd', '1'); put('', '0');
+  }
   let learnCmd = null;
   // ---- a parancsok sora: Típus legördülő + csak a szükséges mezők (nem kell hexát tudni) ----
   const TYPES = [['', '— nincs —'], ['cc', 'CC (vezérlő)'], ['note', 'Hang leütése'], ['pc', 'Programváltás'],
@@ -281,24 +277,10 @@ window.MidiPedal = { init(o){
     return true;
   }
 
-  const onMidi = m => {
-    if(!ui.chk.checked) return;
-    const [st, num, val] = m.data, type = st & 0xF0, ch = (st & 0x0F) + 1;
-    if(type !== 0xB0) return;                                   // csak vezérlő (CC) üzenet
-    const wantCh = parseInt(ui.ch.value, 10) || 1, wantCc = parseInt(ui.cc.value, 10);
-    const label = 'csatorna ' + ch + ', CC ' + num + ' = ' + val;
-    if(ch !== wantCh || num !== wantCc){ msg('— jött: ' + label + ' (nem ez van beállítva)'); return; }
-    const now = performance.now();
-    if(now - lastAt < gapMs()) return;                              // pergés ellen
-    lastAt = now;
-    const r = toggle();
-    msg('— pedál (' + label + ') → ' + r, r.indexOf('nincs') === 0);
-  };
   function bind(){
     if(!access) return;
-    access.inputs.forEach(i => { if(!i._mp){ i._mp = true; i.addEventListener('midimessage', e => { if(!onKbd(e.data)) onMidi(e); }); } });
+    access.inputs.forEach(i => { if(!i._mp){ i._mp = true; i.addEventListener('midimessage', e => { onKbd(e.data); }); } });
     const n = access.inputs.size;
-    if(ui.chk.checked) msg(n ? '— figyelve (' + n + ' MIDI eszköz) — nyomd meg a pedált' : '— nincs MIDI eszköz (párosítsd a pedált ezzel a géppel)', !n);
     if(kbdOn() && !learnCmd) kmsg(n ? '— figyelve (' + n + ' MIDI bemenet)' : '— nincs MIDI bemenet', !n);
   }
   // MIDI-hozzáférés (SysEx-szel, hogy a keyboard SysEx-üzenetei is beérjenek)
@@ -310,12 +292,6 @@ window.MidiPedal = { init(o){
       access = a; a.addEventListener('statechange', bind); return a;
     }).finally(() => { asking = null; }));
   }
-  ui.chk.addEventListener('change', () => {
-    put('', ui.chk.checked ? '1' : '0');
-    if(!ui.chk.checked){ msg(''); return; }
-    ensureAccess().then(bind).catch(e => { msg(e.message === 'nincs' ? '— ez a böngésző nem támogatja (Chrome / Edge kell)' : '— nincs engedély', true); ui.chk.checked = false; });
-  });
-  if(ls('', '0') === '1'){ ui.chk.checked = true; ui.chk.dispatchEvent(new Event('change')); }   // alapból KI
   if(ui.kChk){
     ui.kChk.addEventListener('change', () => {
       put('Kbd', ui.kChk.checked ? '1' : '0');
