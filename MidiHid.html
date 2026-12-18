@@ -83,6 +83,9 @@
       <div id="kbCmds"></div>
     </div>
 
+    <!-- MIDI továbbítás + átalakító táblázat (midi-thru.js) -->
+    <div id="midiThru"></div>
+
     <!-- a ritmus-beállító panel (ugyanaz, mint a vezérlőkön): kimenet, számok, próba-küldés -->
     <div id="midiRitmus"></div>
 
@@ -109,6 +112,7 @@
 <script src="karaoke-core.js?v=202612171530"></script>
 <script src="midi-pedal.js?v=202612181445"></script>
 <script src="midi-ritmus.js?v=202612171725"></script>
+<script src="midi-thru.js?v=202612181546"></script>
 <script>
   const $ = id => document.getElementById(id);
   firebase.initializeApp(firebaseConfig);
@@ -116,6 +120,8 @@
   const midiRitmus = MidiRitmus.init({ mount: $('midiRitmus'), db, open: true });
   // MIDI lábpedál (ha a pedál ehhez a géphez van párosítva) — alapból ki
   MidiPedal.init({ db, ui: { kChk: $('kbChk'), kState: $('kbState'), cmdBox: $('kbCmds') }, key: 'hidPedal' });
+  // MIDI továbbítás: minden parancs továbbmegy (ki-be), + átalakító táblázat (15 sor)
+  MidiThru.init({ db, mount: $('midiThru'), key: 'hidThru' });
 
   // ---- MIDI-monitor ----
   (function(){

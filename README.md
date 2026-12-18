@@ -206,3 +206,8 @@ Ha egy kijelzőn ezt nem akarod, nyisd meg `?csak` végződéssel (pl. `viewerKa
   MIDI Start/Stop, SysEx) + szám + csatorna, vagy 🎓 Tanítás. Dupla jel szűrése állítható (alap 600 ms); amit a híd épp
   kiküldött, az visszhangként nem számít nyomásnak. A Start ugyanúgy indít, mint a vezérlő (intro + 5 mp visszaszámlálás). (`midi-pedal.js`)
 - **📟 MIDI-monitor a MIDI hídon**: az utolsó üzenetek ki / be, az órajel csak villogó pontként (BPM-mel).
+- **MIDI továbbítás (MIDI híd, `midi-thru.js`):** „Mindent továbbküld” (ki-be): minden bejövő MIDI-parancs (órajel nélkül) kimegy a
+  kipipált kimenetekre — vissza ugyanarra az eszközre is (pl. Bluetooth-os Turboboard). Mellette egy 15 soros **átalakító táblázat**,
+  soronként ki-be: ha bejön X (CC / hang / program / Start / Stop / SysEx), kimegy Y is (pl. CC 19 → Ketron SysEx). A táblázat és a
+  kapcsoló közös (Firebase `midiRitmus/tovabb`), a kimenetek kiválasztása gépenként. Visszhang elleni védelem: ami épp tőlünk ment ki
+  és 0,4 mp-en belül ugyanúgy visszajön, azt nem küldi újra.
