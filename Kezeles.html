@@ -369,7 +369,7 @@ async function backup(){
 
 // ---------- ritmusok, tempók, hangnemek, kedvencek: Firebase ⇄ GitHub ----------
 const FB_FILE='Mentes/ritmusok-beallitasok.json';
-const FB_SECS=[['midiRitmus','Ritmusok a Ketronhoz (MIDI-parancsok)'],['karaokeTempo','Tempók (BPM) dalonként'],['karaokeHangnem','Hangnem-beállítások'],[FAV_PATH,'Kedvencek (K-számok)'],['midiParancsok','Pedál / gomb MIDI-parancsok (MIDI híd)']];
+const FB_SECS=[['midiRitmus','Ritmusok a Ketronhoz + pedál/gomb parancsok (MIDI)'],['karaokeTempo','Tempók (BPM) dalonként'],['karaokeHangnem','Hangnem-beállítások'],[FAV_PATH,'Kedvencek (K-számok)']];
 const fbCount=v=>v&&typeof v==='object'?Object.keys(v).length:0;
 const fbStable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
 async function fbRead(){

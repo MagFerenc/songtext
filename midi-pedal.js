@@ -84,9 +84,9 @@ window.MidiPedal = { init(o){
 
   // ---- beállítások (gépenként) ----
   const ls = (k, d) => { try{ const v = localStorage.getItem(KEY + k); return v === null ? d : v; }catch(e){ return d; } };
-  // a parancsok kódjai és a két beállítás (FavOnly, Gap) a Firebase-ben is (midiParancsok) — minden gépen ugyanaz;
+  // a parancsok kódjai és a két beállítás (FavOnly, Gap) a Firebase-ben is (midiRitmus/parancsok) — minden gépen ugyanaz;
   // a be/ki kapcsoló gépenként marad (csak azon a gépen figyeljen, amelyikhez a pedál csatlakozik)
-  const SHARED = /^(Cmd\w+|FavOnly|Gap)$/, pRef = db.ref('midiParancsok');
+  const SHARED = /^(Cmd\w+|FavOnly|Gap)$/, pRef = db.ref('midiRitmus/parancsok');   // a midiRitmus alá: ide van írási jog, és a ritmus-mentésbe is bekerül
   const putLocal = (k, v) => { try{ localStorage.setItem(KEY + k, v); }catch(e){} };
   const put = (k, v) => { putLocal(k, v); if(SHARED.test(k)) pRef.child(k).set(v).catch(() => {}); };
   // dupla jel szűrése: egy gombnyomás néha kétszer jön meg — ennyi időn belül a második nem számít (pedálnál is)
