@@ -51,6 +51,12 @@
   .mpCmd td:last-child{white-space:nowrap; width:1%;}
   .mpNote{font-size:.78rem; color:#94a3b8;}
   .mpFav{display:block; margin-top:8px; font-size:.9rem;}
+  .bt{margin-top:16px; padding:14px; border:2px solid #3b82f6; border-radius:12px; background:#0f1b33; font-size:1rem; line-height:1.45;}
+  .btT{font-size:1.15rem; font-weight:700; margin-bottom:6px;}
+  .btRow{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0;}
+  .btRow code{font-size:1.15rem; padding:8px 12px; background:#111827; border:1px solid #374151; border-radius:8px; user-select:all;}
+  .btRow span{color:var(--accent); font-size:.9rem;}
+  .btN{font-size:.85rem; color:var(--muted);}
 </style>
 </head>
 <body>
@@ -97,6 +103,17 @@
         <span style="font-size:.8rem; color:#94a3b8;">→ ki (a keyboard felé) · ← be (keyboardtól / pedáltól) · az órajelet csak a zöld pont jelzi</span></div>
     </details>
 
+    <!-- Bluetooth MIDI bekapcsolása a Chrome-ban (Windows) -->
+    <div class="bt">
+      <div class="btT">📶 Bluetooth MIDI bekapcsolása (Windows + Chrome)</div>
+      <div>Ha egy Bluetooth-os MIDI-eszköz (pl. Turboboard, pedál) a Windowsban párosítva van, de itt nem jelenik meg:
+        másold be ezt a címet a Chrome címsorába, állítsd <b>Enabled</b>-re, majd nyomd meg alul a <b>Relaunch</b> gombot.</div>
+      <div class="btRow"><code id="btFlag">chrome://flags/#use-winrt-midi-api</code>
+        <button type="button" id="btCopy">📋 Cím másolása</button><span id="btOk"></span></div>
+      <div class="btN">Visszakapcsolás ugyanott: <b>Default</b> + Relaunch. Bekapcsolás után lehet, hogy a kimeneteket (ritmus-panel, „Hova küldje”) újra ki kell választani,
+        és a 📟 MIDI-monitorban érdemes megnézni, hogy a bejövő jelek is megjönnek-e. (A Chrome biztonsági okból nem engedi, hogy ez a cím kattintásra megnyíljon — ezért kell bemásolni.)</div>
+    </div>
+
     <div class="help">
       <b>Használat:</b> dugd a telefont USB OTG adapterrel a keyboard USB-csatlakozójára, nyisd meg ezt az oldalt Chrome-ban,
       nyomd meg a <b>🎹 MIDI bekapcsolása</b> gombot (először engedélyt kér), és hagyd nyitva. A képernyőt ébren tartja, amíg az oldal elöl van —
@@ -122,6 +139,12 @@
   MidiPedal.init({ db, ui: { kChk: $('kbChk'), kState: $('kbState'), cmdBox: $('kbCmds') }, key: 'hidPedal' });
   // MIDI továbbítás: minden parancs továbbmegy (ki-be), + átalakító táblázat (15 sor)
   MidiThru.init({ db, mount: $('midiThru'), key: 'hidThru' });
+  // Bluetooth MIDI: a Chrome-kapcsoló címének másolása
+  $('btCopy').addEventListener('click', () => {
+    const t = $('btFlag').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $('btOk').textContent = '✔ kimásolva — illeszd be a címsorba (Ctrl+V)')
+      .catch(() => { const r = document.createRange(); r.selectNodeContents($('btFlag')); getSelection().removeAllRanges(); getSelection().addRange(r); $('btOk').textContent = 'kijelölve — Ctrl+C'; });
+  });
 
   // ---- MIDI-monitor ----
   (function(){
