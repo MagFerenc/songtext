@@ -3815,5 +3815,6 @@ const KARAOKE_SONGS = [
   { id: 96001, title: "Szép nyári nap", artist: "Neoton Familia", url: "Karaoke/960-ChordAI/96001-Neoton Familia - Szép nyári nap.lrc", chordai: true },
   { id: 96002, title: "Apám hitte", artist: "Zorán", url: "Karaoke/960-ChordAI/96002-Zorán - Apám hitte.lrc", chordai: true },
   { id: 96003, title: "Schneider Fáni", artist: "Lagzi Lajcsi", url: "Karaoke/960-ChordAI/96003-Lagzi Lajcsi - Schneider Fáni.lrc", chordai: true },
-  { id: 96004, title: "Sej, Haj Rozi", artist: "Lagzi Lajcsi", url: "Karaoke/960-ChordAI/96004-Lagzi Lajcsi - Sej, Haj Rozi.lrc", chordai: true }
+  { id: 96004, title: "Sej, Haj Rozi", artist: "Lagzi Lajcsi", url: "Karaoke/960-ChordAI/96004-Lagzi Lajcsi - Sej, Haj Rozi.lrc", chordai: true },
+  { id: 96005, title: "Oppadirida - Remaster", artist: "Cimbaliband", url: "Karaoke/960-ChordAI/96005-Cimbaliband - Oppadirida - Remaster.lrc", chordai: true }
 ];
